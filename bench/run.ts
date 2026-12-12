@@ -11,10 +11,11 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { record } from '../src/record.ts';
 
-const SCENARIOS = ['render', 'render-long', 'startup', 'ci-load'] as const;
+const SCENARIOS = ['render', 'render-long', 'reel', 'startup', 'ci-load'] as const;
 const DESCRIBE: Record<string, string> = {
   render: 'render the 28 s demo take at 1080p60, with steps',
   'render-long': 'render a 3-minute take (the demo looped)',
+  reel: 'join the demo take into a reel: title card, fades, trims, a side-by-side clip',
   startup: 'record a 3 s take: time spent outside the take',
   'ci-load': 'ci with 6 short takes, recorded and rendered',
 };

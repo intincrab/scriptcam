@@ -5,6 +5,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ci } from '../src/ci.ts';
 import { loadTake, record } from '../src/record.ts';
+import { recordReel } from '../src/reel.ts';
 import { render } from '../src/render.ts';
 import type { Track, TrackEvent } from '../src/types.ts';
 
@@ -55,6 +56,32 @@ switch (name) {
     await longTrack(dir);
     const r = await render({ outDir: dir, look: await look() });
     result = { frames: r.frames, videoS: +(r.durationMs / 1000).toFixed(1) };
+    break;
+  }
+  case 'reel': {
+    // The cached demo take, reused as a recording: this times the edit, not the filming.
+    const dir = path.join(cache, 'reel');
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(path.join(dir, 'tasks'), { recursive: true });
+    const base = JSON.parse(await readFile(path.join(cache, 'tasks/track.json'), 'utf8')) as Track;
+    const { render: _r, video: _v, ...rest } = base;
+    const track: Track = { ...rest, script: path.relative(path.join(dir, 'tasks'), demo), frames: base.frames.map((f) => ({ ...f, file: path.join('..', '..', 'tasks', f.file) })) };
+    await writeFile(path.join(dir, 'tasks/track.json'), JSON.stringify(track));
+    const reel = path.join(dir, 'bench.reel.ts');
+    const demoFile = JSON.stringify(demo);
+    await writeFile(
+      reel,
+      `export default { reel: { fade: 400, clips: [
+        { title: 'Benchmark reel', sub: 'title, fades, trims, side by side', ms: 2000 },
+        { take: ${demoFile}, to: 14000 },
+        { side: [{ take: ${demoFile}, label: 'Left' }, { take: ${demoFile}, from: 6000, label: 'Right' }] },
+        { take: ${demoFile}, from: 14000 },
+      ] } };
+`,
+    );
+    const r = await recordReel({ script: reel, outDir: dir, reuse: true });
+    if (r.recorded.length) throw new Error('the reel filmed a take instead of reusing the cached one');
+    result = { frames: r.frames, videoS: +(r.durationMs / 1000).toFixed(1), clips: r.clips.length };
     break;
   }
   case 'startup': {
