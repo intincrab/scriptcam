@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture</title>
+    <style>
+      body { margin: 0; font: 16px system-ui, sans-serif; }
+      .bar { position: sticky; top: 0; background: #eee; padding: 12px 24px; }
+      main { padding: 40px 24px; }
+      .spacer { height: 1600px; background: linear-gradient(#fff, #ccd); }
+      button { margin-left: 300px; padding: 12px 20px; font: inherit; }
+      #note { width: 320px; padding: 8px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="bar"><a href="/next.html">Next page</a></div>
+    <main>
+      <p><input id="note" type="text" placeholder="Write a note" /></p>
+      <p><label><input id="agree" type="checkbox" /> I agree</label></p>
+      <p><button id="go" type="button"><span>Go</span></button></p>
+      <div class="spacer"></div>
+    </main>
+    <script>
+      document.getElementById('go').addEventListener('click', () => {
+        document.body.style.background = '#ffe';
+      });
+    </script>
+  </body>
+</html>

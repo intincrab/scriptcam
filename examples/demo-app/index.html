@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Acme Tasks</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Acme Tasks</strong>
+      <nav>
+        <a href="/" aria-current="page">Tasks</a>
+        <a href="/settings.html">Settings</a>
+      </nav>
+    </header>
+    <main>
+      <h1>This week</h1>
+      <p class="sub">Everything the team is shipping before Friday.</p>
+      <div class="card">
+        <form class="add" id="add">
+          <input type="text" id="new-task" placeholder="Add a task" autocomplete="off" />
+          <button type="submit">Add</button>
+        </form>
+        <div class="toolbar">
+          <span id="count"></span>
+          <select id="filter" aria-label="Filter tasks">
+            <option value="all">All tasks</option>
+            <option value="open">Open</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <ul class="tasks" id="tasks" data-testid="task-list"></ul>
+      </div>
+    </main>
+    <script>
+      const titles = [
+        'Draft the release notes', 'Fix login redirect on Safari', 'Review the pricing page copy',
+        'Ship dark mode for settings', 'Record onboarding walkthrough', 'Update the API changelog',
+        'Triage support inbox', 'Plan Q1 roadmap review', 'Migrate billing webhooks',
+        'Write the incident postmortem', 'Refresh the README screenshots', 'Add CSV export to reports',
+        'Profile the dashboard query', 'Clean up feature flags', 'Translate the help center',
+        'Rotate the staging API keys', 'Design the empty states', 'Test the mobile checkout',
+        'Archive last quarter\'s docs', 'Book the team offsite',
+      ];
+      const list = document.getElementById('tasks');
+      const filter = document.getElementById('filter');
+      const tasks = titles.map((title, i) => ({ title, done: i % 5 === 3 }));
+
+      function render(newIndex) {
+        list.innerHTML = '';
+        tasks.forEach((task, i) => {
+          if (filter.value === 'open' && task.done) return;
+          if (filter.value === 'done' && !task.done) return;
+          const li = document.createElement('li');
+          li.className = (task.done ? 'done ' : '') + (i === newIndex ? 'new' : '');
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = task.done;
+          box.setAttribute('aria-label', task.title);
+          box.addEventListener('change', () => { task.done = box.checked; render(); });
+          const text = document.createElement('span');
+          text.textContent = task.title;
+          li.append(box, text);
+          list.append(li);
+        });
+        const open = tasks.filter((t) => !t.done).length;
+        document.getElementById('count').textContent = `${open} open · ${tasks.length - open} done`;
+      }
+
+      document.getElementById('add').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('new-task');
+        const title = input.value.trim();
+        if (!title) return;
+        tasks.unshift({ title, done: false });
+        input.value = '';
+        render(0);
+      });
+      filter.addEventListener('change', () => render());
+      render();
+    </script>
+  </body>
+</html>

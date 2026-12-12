@@ -1,0 +1,183 @@
+/**
+ * Runs inside the page (added with `addInitScript`, so it survives navigation)
+ * and reports every user-visible action to Node through a binding. Times are
+ * epoch milliseconds from the event itself, on the same clock as Chrome's
+ * screencast timestamps.
+ *
+ * This function is serialised with `toString()`: it must not reference anything
+ * outside its own body.
+ */
+export function pageInstrument(binding: string): void {
+  if (window !== window.top) return; // boxes inside iframes would be in the wrong coordinates
+  const flag = '__scriptcamInstalled';
+  const win = window as unknown as Record<string, unknown>;
+  if (win[flag]) return;
+  win[flag] = true;
+
+  const emit = (payload: object): void => {
+    const fn = win[binding];
+    if (typeof fn === 'function') (fn as (p: object) => unknown)(payload);
+  };
+  const at = (e: Event): number => performance.timeOrigin + e.timeStamp;
+
+  const LABEL_MAX = 60;
+  const clean = (s: string | null | undefined): string | undefined => {
+    const v = (s ?? '').replace(/\s+/g, ' ').trim();
+    if (!v) return undefined;
+    return v.length > LABEL_MAX ? v.slice(0, LABEL_MAX - 1) + '…' : v;
+  };
+
+  // Inputs you type into, not checkboxes, radios, sliders or buttons (which also fire `input`).
+  const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
+  const isEditable = (el: Element): boolean =>
+    (el instanceof HTMLInputElement && TEXT_INPUTS.has(el.type)) ||
+    el instanceof HTMLTextAreaElement ||
+    (el instanceof HTMLElement && el.isContentEditable);
+
+  const labelOf = (el: Element): string | undefined => {
+    const aria = el.getAttribute('aria-label');
+    if (aria) return clean(aria);
+    const labelledBy = el.getAttribute('aria-labelledby');
+    if (labelledBy) {
+      const text = labelledBy
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      if (clean(text)) return clean(text);
+    }
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      const forLabel = el.labels?.[0]?.textContent;
+      if (clean(forLabel)) return clean(forLabel);
+      const ph = el.getAttribute('placeholder');
+      if (ph) return clean(ph);
+      return clean(el.getAttribute('name'));
+    }
+    // Never read the text of an editable region: that is what the user typed.
+    if (!isEditable(el) && el instanceof HTMLElement) {
+      const text = clean(el.innerText);
+      if (text) return text;
+    }
+    return clean(el.getAttribute('title') ?? el.getAttribute('alt'));
+  };
+
+  const selectorOf = (el: Element): string => {
+    const parts: string[] = [];
+    let node: Element | null = el;
+    while (node && node !== document.documentElement && parts.length < 8) {
+      if (node.id) {
+        parts.unshift(`#${CSS.escape(node.id)}`);
+        break;
+      }
+      const testId = node.getAttribute('data-testid');
+      if (testId) {
+        parts.unshift(`[data-testid="${CSS.escape(testId)}"]`);
+        break;
+      }
+      const tag = node.tagName.toLowerCase();
+      const parent: Element | null = node.parentElement;
+      if (!parent) {
+        parts.unshift(tag);
+        break;
+      }
+      const same = Array.from(parent.children).filter((c) => c.tagName === node!.tagName);
+      parts.unshift(same.length > 1 ? `${tag}:nth-of-type(${same.indexOf(node) + 1})` : tag);
+      node = parent;
+    }
+    return parts.join(' > ');
+  };
+
+  // Clicks often land on an icon or span inside the real control; report the control.
+  const INTERACTIVE = 'a,button,input,select,textarea,label,summary,[role],[contenteditable=""],[contenteditable="true"],[tabindex]';
+  const actionable = (el: Element): Element => el.closest(INTERACTIVE) ?? el;
+
+  const describe = (raw: EventTarget | null): object | undefined => {
+    if (!(raw instanceof Element)) return undefined;
+    const el = actionable(raw);
+    const r = el.getBoundingClientRect();
+    return {
+      tag: el.tagName.toLowerCase(),
+      label: labelOf(el),
+      role: el.getAttribute('role') ?? undefined,
+      id: el.id || undefined,
+      testId: el.getAttribute('data-testid') ?? undefined,
+      selector: selectorOf(el),
+      box: { x: r.x, y: r.y, width: r.width, height: r.height },
+    };
+  };
+
+  const opts = { capture: true, passive: true } as const;
+
+  window.addEventListener(
+    'pointerdown',
+    (e) => emit({ kind: 'click', at: at(e), x: e.clientX, y: e.clientY, button: e.button, target: describe(e.target) }),
+    opts,
+  );
+
+  let lastMove = 0;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      const t = at(e);
+      if (t - lastMove < 16) return; // one sample per frame is plenty
+      lastMove = t;
+      emit({ kind: 'cursor', at: t, x: e.clientX, y: e.clientY });
+    },
+    opts,
+  );
+
+  window.addEventListener(
+    'input',
+    (e) => {
+      if (!(e.target instanceof Element) || !isEditable(e.target)) return;
+      const ie = e as InputEvent;
+      const chars = ie.inputType?.startsWith('insert') ? (ie.data?.length ?? 1) : 0;
+      emit({ kind: 'input', at: at(e), chars, target: describe(e.target) });
+    },
+    opts,
+  );
+
+  const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (MODIFIERS.has(e.key)) return;
+      const chord = e.ctrlKey || e.metaKey || e.altKey;
+      // Printable characters show up as typing; only named keys and shortcuts are worth a chip.
+      if (e.key.length === 1 && !chord) return;
+      const combo = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Meta', e.key]
+        .filter(Boolean)
+        .join('+');
+      const target = e.target instanceof Element && e.target !== document.body ? describe(e.target) : undefined;
+      emit({ kind: 'key', at: at(e), key: combo, target });
+    },
+    opts,
+  );
+
+  window.addEventListener(
+    'change',
+    (e) => {
+      const el = e.target;
+      let state: string | undefined;
+      if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+        state = el.checked ? 'checked' : 'unchecked';
+      } else if (el instanceof HTMLSelectElement) {
+        state = 'selected';
+      }
+      if (state) emit({ kind: 'change', at: at(e), state, target: describe(el) });
+    },
+    opts,
+  );
+
+  window.addEventListener(
+    'scroll',
+    (e) => {
+      const el = e.target;
+      if (el === document || el === document.documentElement || el === document.body) {
+        emit({ kind: 'scroll', at: at(e), x: window.scrollX, y: window.scrollY });
+      } else if (el instanceof Element) {
+        emit({ kind: 'scroll', at: at(e), x: el.scrollLeft, y: el.scrollTop, target: describe(el) });
+      }
+    },
+    opts,
+  );
+}

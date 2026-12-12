@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { record, TakeError, type RecordResult } from '../src/record.ts';
+import type { ClickEvent, Track } from '../src/types.ts';
+import { expected } from './fixtures/basic.take.ts';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const out = mkdtempSync(path.join(tmpdir(), 'scriptcam-test-'));
+let result: RecordResult;
+let track: Track;
+
+before(async () => {
+  result = await record({ script: path.join(here, 'fixtures/basic.take.ts'), outDir: path.join(out, 'basic'), fps: 30 });
+  track = JSON.parse(readFileSync(result.track, 'utf8')) as Track;
+});
+after(() => rmSync(out, { recursive: true, force: true }));
+
+const t0 = () => Date.parse(track.startedAt);
+const clicks = () => track.events.filter((e): e is ClickEvent => e.kind === 'click');
+
+test('frames are captured at the device scale factor', () => {
+  assert.deepEqual(track.viewport, { width: 960, height: 600 });
+  assert.equal(track.deviceScaleFactor, 2);
+  assert.deepEqual(track.frameSize, { width: 1920, height: 1200 });
+  assert.ok(track.frames.length > 10, `only ${track.frames.length} frames`);
+  for (const f of track.frames) assert.ok(existsSync(path.join(result.outDir, f.file)), f.file);
+  const times = track.frames.map((f) => f.t);
+  assert.deepEqual(times, times.slice().sort((a, b) => a - b), 'frame times are sorted');
+  assert.equal(times[0], 0);
+});
+
+test('each click logs the box Playwright measured for that element, at the right time', () => {
+  const byLabel = new Map(clicks().map((c) => [c.target.label, c]));
+  const names: Record<string, string> = { note: 'Write a note', agree: 'I agree', go: 'Go' };
+  assert.deepEqual(
+    expected.map((e) => e.name),
+    ['note', 'agree', 'go'],
+    'the take shares its measurements with this test',
+  );
+  for (const exp of expected) {
+    const click = byLabel.get(names[exp.name]);
+    assert.ok(click, `no click logged for ${exp.name}: ${[...byLabel.keys()].join(', ')}`);
+    for (const k of ['x', 'y', 'width', 'height'] as const) {
+      assert.ok(Math.abs(click.target.box[k] - exp.box[k]) < 1, `${exp.name}.${k}: ${click.target.box[k]} vs ${exp.box[k]}`);
+    }
+    // The page's clock and Node's agree to within a frame.
+    const at = t0() + click.t;
+    assert.ok(at >= exp.before - 20 && at <= exp.after + 20, `${exp.name} at ${at} outside ${exp.before}–${exp.after}`);
+    // The pointer landed inside the element.
+    const b = click.target.box;
+    assert.ok(click.x >= b.x && click.x <= b.x + b.width && click.y >= b.y && click.y <= b.y + b.height);
+  }
+});
+
+test('a click on an icon inside a button is reported as the button', () => {
+  const go = clicks().find((c) => c.target.label === 'Go');
+  assert.equal(go?.target.tag, 'button');
+  assert.equal(go?.target.selector, '#go');
+});
+
+test('typing, keys, checkboxes, scrolling and navigation are each logged once', () => {
+  const kinds = track.events.map((e) => e.kind);
+  const types = track.events.filter((e) => e.kind === 'type');
+  assert.equal(types.length, 1, 'checking a box must not count as typing');
+  assert.ok(types[0]?.kind === 'type' && types[0].chars === 5);
+  assert.ok(track.events.some((e) => e.kind === 'key' && e.key === 'Enter'));
+  assert.ok(track.events.some((e) => e.kind === 'change' && e.state === 'checked'));
+  const scrolls = track.events.filter((e) => e.kind === 'scroll');
+  assert.equal(scrolls.length, 1, `wheel steps should form one gesture, got ${scrolls.length}`);
+  assert.ok(scrolls[0]?.kind === 'scroll' && scrolls[0].to.y > 400);
+  const nav = track.events.find((e) => e.kind === 'navigate');
+  assert.ok(nav?.kind === 'navigate' && nav.url.endsWith('/next.html'));
+  assert.deepEqual(
+    track.events.filter((e) => e.kind === 'mark').map((e) => e.kind === 'mark' && e.label),
+    ['start', 'end'],
+  );
+  assert.ok(kinds.indexOf('type') > kinds.indexOf('click'));
+  assert.ok(track.cursor.length > 0);
+});
+
+test('typed text is never written to the track', () => {
+  assert.ok(!readFileSync(result.track, 'utf8').includes('hello'));
+});
+
+test('the MP4 is constant frame rate and as long as the recording', () => {
+  assert.ok(result.video && existsSync(result.video));
+  const probe = execFileSync('ffprobe', [
+    '-v', 'error',
+    '-select_streams', 'v:0',
+    '-show_entries', 'stream=width,height,r_frame_rate:format=duration',
+    '-of', 'json',
+    result.video,
+  ]);
+  const info = JSON.parse(probe.toString()) as {
+    streams: { width: number; height: number; r_frame_rate: string }[];
+    format: { duration: string };
+  };
+  assert.equal(info.streams[0]?.r_frame_rate, '30/1');
+  assert.equal(info.streams[0]?.width, 1920);
+  const seconds = Number(info.format.duration);
+  assert.ok(Math.abs(seconds * 1000 - track.durationMs) <= 1000 / 30 + 1, `${seconds}s vs ${track.durationMs}ms`);
+});
+
+test('a failing step rejects with a screenshot of the moment it broke', async () => {
+  const outDir = path.join(out, 'broken');
+  await assert.rejects(record({ script: path.join(here, 'fixtures/broken.take.ts'), outDir }), (err: unknown) => {
+    assert.ok(err instanceof TakeError);
+    assert.ok(err.screenshot && existsSync(err.screenshot));
+    return true;
+  });
+});

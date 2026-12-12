@@ -1,0 +1,162 @@
+import type { BrowserContext, Page } from 'playwright';
+
+/** Size in CSS pixels. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** A rectangle in CSS pixels, relative to the top-left of the viewport. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface TakeConfig {
+  /** Viewport in CSS pixels. Default 1280×800. */
+  viewport?: Size;
+  /** Device pixel ratio the frames are captured at. Default 2. */
+  deviceScaleFactor?: number;
+  /**
+   * Serve a folder of static files and use it as the base URL.
+   * Resolved relative to the script file.
+   */
+  serve?: string;
+  /** Base URL for relative `page.goto` calls. Ignored when `serve` is set. */
+  baseURL?: string;
+  /**
+   * Page to open before the clock starts, so the video begins on a loaded page
+   * instead of a blank tab. Relative to the base URL.
+   */
+  url?: string;
+  /** Delay Playwright inserts before every action, in ms. Default 300. */
+  slowMo?: number;
+  /** How long to keep filming after the script ends, in ms. Default 1000. */
+  tail?: number;
+  /** JPEG quality of captured frames, 1–100. Default 92. */
+  quality?: number;
+}
+
+export interface TakeContext {
+  page: Page;
+  context: BrowserContext;
+  /** Labels a moment in the track, for chapters and captions later. */
+  mark: (label: string) => void;
+  /** Holds the camera still for `ms` milliseconds. */
+  pause: (ms: number) => Promise<void>;
+}
+
+export type TakeFn = (ctx: TakeContext) => Promise<void>;
+
+export interface Take {
+  config: TakeConfig;
+  run: TakeFn;
+}
+
+/** What the recorder knows about the element an action landed on. */
+export interface TargetInfo {
+  tag: string;
+  /** Short human label: aria-label, visible text, placeholder or name. */
+  label?: string;
+  role?: string;
+  id?: string;
+  testId?: string;
+  /** A CSS path that can find the element again. */
+  selector: string;
+  box: Box;
+}
+
+interface EventBase {
+  /** Milliseconds since the first frame of the video. */
+  t: number;
+}
+
+export interface ClickEvent extends EventBase {
+  kind: 'click';
+  /** Pointer position in CSS pixels. */
+  x: number;
+  y: number;
+  button: number;
+  target: TargetInfo;
+}
+
+export interface TypeEvent extends EventBase {
+  kind: 'type';
+  /** When the last character of this burst landed. */
+  end: number;
+  /** Characters inserted. Values are never recorded, only their length. */
+  chars: number;
+  target: TargetInfo;
+}
+
+export interface KeyEvent extends EventBase {
+  kind: 'key';
+  /** e.g. "Enter", "Meta+K", "Shift+Tab". */
+  key: string;
+  target?: TargetInfo;
+}
+
+export interface ChangeEvent extends EventBase {
+  kind: 'change';
+  /** "checked", "unchecked" or "selected". */
+  state: string;
+  target: TargetInfo;
+}
+
+export interface ScrollEvent extends EventBase {
+  kind: 'scroll';
+  end: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** Absent when the window itself scrolled. */
+  target?: TargetInfo;
+}
+
+export interface NavigateEvent extends EventBase {
+  kind: 'navigate';
+  url: string;
+}
+
+export interface MarkEvent extends EventBase {
+  kind: 'mark';
+  label: string;
+}
+
+export type TrackEvent =
+  | ClickEvent
+  | TypeEvent
+  | KeyEvent
+  | ChangeEvent
+  | ScrollEvent
+  | NavigateEvent
+  | MarkEvent;
+
+export interface CursorSample {
+  t: number;
+  x: number;
+  y: number;
+}
+
+export interface FrameRef {
+  file: string;
+  t: number;
+}
+
+/** The integration contract other renderers read. Version bumps on breaking change. */
+export interface Track {
+  version: 1;
+  tool: { name: 'scriptcam'; version: string };
+  script: string;
+  startedAt: string;
+  durationMs: number;
+  viewport: Size;
+  deviceScaleFactor: number;
+  /** Size of the captured frames in device pixels. */
+  frameSize: Size;
+  frames: FrameRef[];
+  video?: { file: string; fps: number };
+  events: TrackEvent[];
+  cursor: CursorSample[];
+}

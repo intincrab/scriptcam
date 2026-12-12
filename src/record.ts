@@ -1,0 +1,175 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium, type Browser } from 'playwright';
+import { startCapture, type FrameCapture } from './capture.ts';
+import { buildEvents, type RawEvent } from './collector.ts';
+import { encodeFrames, hasFfmpeg } from './encode.ts';
+import { pageInstrument } from './instrument.ts';
+import { serveStatic, type StaticServer } from './serve.ts';
+import type { Take, Track } from './types.ts';
+import { VERSION } from './version.ts';
+
+const BINDING = '__scriptcam_emit';
+const CLOCK_SLACK_MS = 50;
+
+export interface RecordOptions {
+  /** Path to a `.take.ts` / `.take.js` file whose default export is `defineTake(...)`. */
+  script: string;
+  /** Output folder. Its previous frames are replaced. */
+  outDir: string;
+  /** Frame rate of the MP4. Default 60. */
+  fps?: number;
+  /** Show the browser window while recording. */
+  headed?: boolean;
+  /** Skip the MP4 and keep only frames + track. */
+  noVideo?: boolean;
+}
+
+export interface RecordResult {
+  outDir: string;
+  track: string;
+  video?: string;
+  frames: number;
+  events: number;
+  durationMs: number;
+  /** Set when the MP4 was skipped, with the reason. */
+  warning?: string;
+}
+
+/** Thrown when the take's own steps fail. Carries a screenshot of the moment it broke. */
+export class TakeError extends Error {
+  readonly screenshot?: string;
+  constructor(message: string, screenshot: string | undefined, cause: unknown) {
+    super(message, { cause });
+    this.name = 'TakeError';
+    this.screenshot = screenshot;
+  }
+}
+
+export async function loadTake(script: string): Promise<Take> {
+  const mod: { default?: unknown } = await import(pathToFileURL(path.resolve(script)).href);
+  const take = mod.default as Partial<Take> | undefined;
+  if (!take || typeof take.run !== 'function' || typeof take.config !== 'object') {
+    throw new Error(`${script} must \`export default defineTake(...)\``);
+  }
+  return take as Take;
+}
+
+export async function record(opts: RecordOptions): Promise<RecordResult> {
+  const scriptPath = path.resolve(opts.script);
+  const take = await loadTake(scriptPath);
+  const cfg = take.config;
+  const viewport = cfg.viewport ?? { width: 1280, height: 800 };
+  const dpr = cfg.deviceScaleFactor ?? 2;
+  const fps = opts.fps ?? 60;
+  const outDir = path.resolve(opts.outDir);
+  const framesDir = path.join(outDir, 'frames');
+  await rm(framesDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
+
+  let server: StaticServer | undefined;
+  let browser: Browser | undefined;
+  let capture: FrameCapture | undefined;
+  const raw: RawEvent[] = [];
+
+  try {
+    if (cfg.serve) server = await serveStatic(path.resolve(path.dirname(scriptPath), cfg.serve));
+    const baseURL = server?.url ?? cfg.baseURL;
+
+    browser = await chromium.launch({
+      headless: !opts.headed,
+      slowMo: cfg.slowMo ?? 300,
+      // Without this, headless Chrome sends screencast frames at 1× whatever the context's scale factor.
+      args: [`--force-device-scale-factor=${dpr}`],
+    });
+    const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, ...(baseURL ? { baseURL } : {}) });
+    await context.exposeBinding(BINDING, (_source, payload: RawEvent) => {
+      raw.push(payload);
+    });
+    await context.addInitScript(pageInstrument, BINDING);
+
+    const page = await context.newPage();
+    if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
+
+    capture = await startCapture(page, framesDir, {
+      maxSize: { width: viewport.width * dpr, height: viewport.height * dpr },
+      quality: cfg.quality ?? 92,
+    });
+    const t0 = await capture.firstFrame(5000);
+    // Only what happens on camera belongs in the track.
+    raw.length = 0;
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) raw.push({ kind: 'navigate', at: Date.now(), url: frame.url() });
+    });
+
+    try {
+      await take.run({
+        page,
+        context,
+        mark: (label) => raw.push({ kind: 'mark', at: Date.now(), label }),
+        pause: (ms) => page.waitForTimeout(ms),
+      });
+    } catch (err) {
+      const shot = path.join(outDir, 'failure.png');
+      const saved = await page
+        .screenshot({ path: shot })
+        .then(() => shot)
+        .catch(() => undefined);
+      throw new TakeError(err instanceof Error ? err.message : String(err), saved, err);
+    }
+
+    await page.waitForTimeout(cfg.tail ?? 1000);
+    const endEpoch = Date.now();
+    const captured = await capture.stop();
+    const frameSize = capture.frameSize();
+    capture = undefined;
+
+    const durationMs = Math.round(endEpoch - t0);
+    // Chrome stamps frames up to ~10 ms ahead of Node's clock, so an event from the
+    // very start can look like it came before the first frame. Keep it, at t = 0.
+    const { events, cursor } = buildEvents(
+      raw.filter((e) => e.at >= t0 - CLOCK_SLACK_MS),
+      t0,
+    );
+    const track: Track = {
+      version: 1,
+      tool: { name: 'scriptcam', version: VERSION },
+      script: path.relative(outDir, scriptPath),
+      startedAt: new Date(t0).toISOString(),
+      durationMs,
+      viewport,
+      deviceScaleFactor: dpr,
+      frameSize,
+      frames: captured.map((f) => ({ file: `frames/${f.file}`, t: Math.max(0, Math.round((f.epochMs - t0) * 10) / 10) })),
+      events,
+      cursor,
+    };
+
+    let warning: string | undefined;
+    if (!opts.noVideo) {
+      if (await hasFfmpeg()) {
+        await encodeFrames({ outDir, frames: track.frames, durationMs, fps, file: 'raw.mp4' });
+        track.video = { file: 'raw.mp4', fps };
+      } else {
+        warning = 'ffmpeg was not found on PATH, so raw.mp4 was not written';
+      }
+    }
+
+    const trackFile = path.join(outDir, 'track.json');
+    await writeFile(trackFile, JSON.stringify(track, null, 2) + '\n');
+    return {
+      outDir,
+      track: trackFile,
+      ...(track.video ? { video: path.join(outDir, track.video.file) } : {}),
+      frames: track.frames.length,
+      events: events.length,
+      durationMs,
+      ...(warning ? { warning } : {}),
+    };
+  } finally {
+    await capture?.stop().catch(() => {});
+    await browser?.close().catch(() => {});
+    await server?.close();
+  }
+}
