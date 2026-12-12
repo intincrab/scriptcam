@@ -149,6 +149,13 @@ import { sceneFrame } from 'scriptcam/scene';
 const { source, crop, cursor, ripples, chip } = sceneFrame(scene, k);
 ```
 
+## Remotion, HyperFrames, fframes
+
+scriptcam's own video is one way to finish a take. The adapters put the same footage, with the same camera, cursor and ripples, inside a video framework, so you can add titles, captions and transitions around real product footage:
+
+- **Remotion:** [`@scriptcam/remotion`](adapters/remotion) has `<ScriptcamClip scene={scene} />`, and `useScriptcamStep` for captions. Example: [`examples/remotion`](examples/remotion).
+- **HyperFrames:** `scriptcam hyperframes out/tasks my-video/` writes the take into a HyperFrames project as a scene (`compositions/tasks.html`, a paused GSAP timeline) and its video (`assets/tasks.mp4`), and prints the host element to place. Example: [`examples/hyperframes`](examples/hyperframes).
+
 ## How it works
 
 - **Frames:** Chrome's screencast sends a frame only when the page repaints, stamped with the time it was drawn. `--force-device-scale-factor` makes headless Chrome send them at full device resolution; without it they arrive at 1×.

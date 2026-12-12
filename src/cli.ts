@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
+import { exportHyperframes } from './hyperframes.ts';
 import { loadTake, record, TakeError } from './record.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
@@ -16,11 +17,15 @@ Usage:
   scriptcam render <out-dir> [options]          render an earlier recording again
   scriptcam ci <script.take.ts>... [options]    film several takes, compare each with a
                                                 baseline, write out/summary.md and ci.json
+  scriptcam hyperframes <out-dir> <project-dir>  write a take into a HyperFrames project as a
+                                                scene (compositions/) and its video (assets/)
 
 Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
                     for ci, the folder that holds one folder per take (default: out)
       --baseline <dir>  ci: an out folder from an earlier run to compare with
+      --name <id>   hyperframes: the scene's id and file name (default: the out folder's name)
+      --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
       --raw         Also write the unedited screen as raw.mp4 (record)
@@ -65,6 +70,8 @@ async function main(argv: string[]): Promise<number> {
       json: { type: 'boolean' },
       strict: { type: 'boolean' },
       baseline: { type: 'string' },
+      name: { type: 'string' },
+      width: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -80,7 +87,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(HELP);
     return values.help ? 0 : 1;
   }
-  if ((command !== 'record' && command !== 'render' && command !== 'ci') || !target) {
+  if (!['record', 'render', 'ci', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
     return 1;
   }
@@ -92,6 +99,27 @@ async function main(argv: string[]): Promise<number> {
   const rel = (p: string) => path.relative(process.cwd(), p) || '.';
 
   try {
+    if (command === 'hyperframes') {
+      const width = values.width ? Number(values.width) : undefined;
+      if (width !== undefined && !(width >= 100 && width <= 7680)) {
+        console.error(`--width must be between 100 and 7680, got ${values.width}`);
+        return 1;
+      }
+      const result = await exportHyperframes({
+        takeDir: target,
+        projectDir: positionals[2]!,
+        ...(values.name ? { name: values.name } : {}),
+        ...(width ? { width } : {}),
+      });
+      if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
+      else {
+        console.log(`Wrote a ${result.durationS.toFixed(1)} s HyperFrames scene`);
+        console.log(`  scene  ${rel(result.composition)}`);
+        console.log(`  video  ${rel(result.video)}`);
+        console.log(`Place it in index.html (and raise the root's data-duration to fit):\n\n  ${result.snippet}\n`);
+      }
+      return 0;
+    }
     if (command === 'ci') {
       const result = await ci({
         scripts: positionals.slice(1),

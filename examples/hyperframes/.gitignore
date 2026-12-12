@@ -1,0 +1,8 @@
+# Written by `npm run take`
+take/
+assets/tasks.mp4
+compositions/tasks.html
+renders/
+
+# HyperFrames keeps local preview, check and render state here
+.hyperframes/

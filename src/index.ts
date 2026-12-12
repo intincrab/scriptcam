@@ -12,6 +12,8 @@ export type { CameraOptions } from './camera.ts';
 export type { IdleOptions } from './timeline.ts';
 export type { RecordOptions, RecordResult } from './record.ts';
 export { ci, compareSteps } from './ci.ts';
+export { exportHyperframes } from './hyperframes.ts';
+export type { HyperframesOptions, HyperframesResult } from './hyperframes.ts';
 export type { CiOptions, CiResult, CiTake, Comparison, StepChange } from './ci.ts';
 export type { Issue, Step, StepRecord, StepsReport } from './steps.ts';
 

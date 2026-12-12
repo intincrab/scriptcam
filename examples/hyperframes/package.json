@@ -1,0 +1,11 @@
+{
+  "name": "scriptcam-hyperframes-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "take": "node ../../src/cli.ts record ../tasks.take.ts --out take && node ../../src/cli.ts hyperframes take . --name tasks",
+    "check": "npx --yes hyperframes@0.10.39 check",
+    "dev": "npx --yes hyperframes@0.10.39 preview",
+    "render": "npx --yes hyperframes@0.10.39 render --output renders/product-video.mp4"
+  }
+}
