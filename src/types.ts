@@ -39,6 +39,12 @@ export interface TakeConfig {
   tail?: number;
   /** JPEG quality of captured frames, 1–100. Default 92. */
   quality?: number;
+  /**
+   * `'real'` (default) films the page as Chrome paints it. `'virtual'` steps the page's
+   * own clock one frame at a time and shoots each frame, so a slow or busy machine
+   * cannot drop or stretch frames; see the README.
+   */
+  clock?: 'real' | 'virtual';
   /** How the finished video looks: size, background, zoom, cursor. */
   look?: LookOptions;
 }
@@ -187,6 +193,8 @@ export interface Track {
   deviceScaleFactor: number;
   /** Size of the captured frames in device pixels. */
   frameSize: Size;
+  /** Set when the take ran on the page's virtual clock: frames are evenly spaced, one per step. */
+  clock?: 'virtual';
   frames: FrameRef[];
   /** The unedited screen, when recorded with `--raw`. */
   video?: { file: string; fps: number };

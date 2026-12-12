@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Busy</title>
+    <style>
+      body { margin: 0; font: 16px system-ui, sans-serif; background: #fff; }
+      /* 300 CSS px a second: 10 px per frame at 30 fps. */
+      #bar { position: absolute; top: 100px; left: 0; width: 40px; height: 40px; background: #f00; animation: slide 3s linear forwards; }
+      @keyframes slide { from { transform: translateX(0); } to { transform: translateX(900px); } }
+      #go { position: absolute; top: 300px; left: 100px; padding: 12px 20px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <button id="go" type="button">Go</button>
+    <script>
+      // A slow app on a slow machine: tens of ms of work every frame.
+      let sink = 0;
+      (function work() {
+        for (let i = 0; i < 4e6; i++) sink += Math.sqrt(i);
+        requestAnimationFrame(work);
+      })();
+    </script>
+  </body>
+</html>

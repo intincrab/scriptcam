@@ -28,6 +28,8 @@ Options:
       --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
+      --clock <c>   real or virtual: virtual steps the page's clock a frame at a
+                    time, so a busy machine can't drop frames (record, ci)
       --raw         Also write the unedited screen as raw.mp4 (record)
       --headed      Show the browser while recording (record)
       --no-video    Write frames and track.json only (record)
@@ -63,6 +65,7 @@ async function main(argv: string[]): Promise<number> {
     options: {
       out: { type: 'string', short: 'o' },
       fps: { type: 'string' },
+      clock: { type: 'string' },
       gif: { type: 'boolean' },
       raw: { type: 'boolean' },
       headed: { type: 'boolean' },
@@ -89,6 +92,11 @@ async function main(argv: string[]): Promise<number> {
   }
   if (!['record', 'render', 'ci', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
+    return 1;
+  }
+  const clock = values.clock;
+  if (clock !== undefined && clock !== 'real' && clock !== 'virtual') {
+    console.error(`--clock must be real or virtual, got ${clock}`);
     return 1;
   }
   const fps = values.fps ? Number(values.fps) : 60;
@@ -126,6 +134,7 @@ async function main(argv: string[]): Promise<number> {
         outDir: values.out ?? 'out',
         ...(values.baseline ? { baseline: values.baseline } : {}),
         fps,
+        ...(clock ? { clock } : {}),
         gif: values.gif ?? false,
         strict: values.strict ?? false,
       });
@@ -156,6 +165,7 @@ async function main(argv: string[]): Promise<number> {
       script: target,
       outDir: values.out ?? path.join('out', name),
       fps,
+      ...(clock ? { clock } : {}),
       headed: values.headed ?? false,
       noVideo: values['no-video'] ?? false,
       raw: values.raw ?? false,

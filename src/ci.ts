@@ -101,6 +101,8 @@ export interface CiOptions {
   baseline?: string;
   fps?: number;
   gif?: boolean;
+  /** Overrides each take's `clock`. */
+  clock?: 'real' | 'virtual';
   /** Count issues (app errors, blank pages, off-screen actions) as failures. */
   strict?: boolean;
   /** Print cells that must change for a step to count as changed. Default 4. */
@@ -122,7 +124,7 @@ export async function ci(opts: CiOptions): Promise<CiResult> {
     const baseFile = opts.baseline ? path.join(path.resolve(opts.baseline), name, 'steps.json') : undefined;
     const base = baseFile && existsSync(baseFile) ? (JSON.parse(await readFile(baseFile, 'utf8')) as StepsReport) : undefined;
     try {
-      const r = await record({ script, outDir, fps: opts.fps ?? 60, gif: opts.gif ?? false });
+      const r = await record({ script, outDir, fps: opts.fps ?? 60, gif: opts.gif ?? false, ...(opts.clock ? { clock: opts.clock } : {}) });
       const steps = r.steps;
       const comparison = base && steps ? compareSteps(base.steps, steps.steps, opts.threshold) : undefined;
       takes.push({

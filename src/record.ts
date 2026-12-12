@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
+import { keepNativeFrames, startVirtualCapture, type VirtualCapture } from './virtual.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
 import { encodeFrames } from './encode.ts';
 import { hasCommand } from './proc.ts';
@@ -33,6 +34,8 @@ export interface RecordOptions {
   raw?: boolean;
   /** Also write a GIF of the finished video. */
   gif?: boolean;
+  /** Overrides the take's `clock`. */
+  clock?: 'real' | 'virtual';
 }
 
 export interface RecordResult {
@@ -80,6 +83,8 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const viewport = cfg.viewport ?? { width: 1280, height: 800 };
   const dpr = cfg.deviceScaleFactor ?? 2;
   const fps = opts.fps ?? 60;
+  const clock = opts.clock ?? cfg.clock ?? 'real';
+  if (clock !== 'real' && clock !== 'virtual') throw new Error(`clock must be 'real' or 'virtual', got ${String(clock)}`);
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
@@ -91,6 +96,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   let server: StaticServer | undefined;
   let browser: Browser | undefined;
   let capture: FrameCapture | undefined;
+  let virtual: VirtualCapture | undefined;
+  // Event times: the wall clock, or on the virtual clock the page's own time.
+  const now = (): number => virtual?.now() ?? Date.now();
   const raw: RawEvent[] = [];
 
   try {
@@ -129,7 +137,10 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const pending: Promise<void>[] = [];
     // Actions that move the video to their tab; a tab scrolling or hovering on its own does not.
     const SWITCHES = new Set<RawEvent['kind']>(['click', 'input', 'key', 'change']);
-    await context.exposeBinding(BINDING, (source, payload: RawEvent) => {
+    await context.exposeBinding(BINDING, (source, sent: RawEvent) => {
+      // The page stamps its events with its own clock, which only agrees with the
+      // frames on the wall clock; on the virtual one, stamp them here.
+      const payload: RawEvent = virtual ? { ...sent, at: virtual.now() } : sent;
       if (source.page !== onCamera) {
         if (!SWITCHES.has(payload.kind)) return; // not on camera
         film(source.page, false, payload.at - 1);
@@ -141,10 +152,15 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       }
     });
     await context.addInitScript(pageInstrument, BINDING);
+    // The fake clock has to be in place before the app's first timer.
+    if (clock === 'virtual') {
+      await context.addInitScript(keepNativeFrames);
+      await context.clock.install();
+    }
 
     const problems: (Omit<PageProblem, 't'> & { at: number })[] = [];
     const note = (p: Omit<PageProblem, 't'>) => {
-      if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: Date.now() });
+      if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: now() });
     };
     const watch = (p: Page): void => {
       tabs.set(p, tabs.size);
@@ -168,29 +184,32 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       });
       p.on('framenavigated', (frame) => {
         // Only what happens on camera belongs in the track.
-        if (capture && p === onCamera && frame === p.mainFrame()) raw.push({ kind: 'navigate', at: Date.now(), url: frame.url() });
+        if (capture && p === onCamera && frame === p.mainFrame()) raw.push({ kind: 'navigate', at: now(), url: frame.url() });
       });
       p.on('close', () => {
         forget(p);
         const back = seen.at(-1);
         if (p === onCamera && back) {
           onCamera = undefined;
-          film(back, false, Date.now());
+          film(back, false, now());
         }
       });
     };
     context.on('page', (p) => {
       watch(p);
-      film(p, true, Date.now());
+      film(p, true, now());
     });
 
     const page = await context.newPage();
     if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
 
-    capture = await startCapture(page, framesDir, {
-      maxSize: { width: viewport.width * dpr, height: viewport.height * dpr },
-      quality: cfg.quality ?? 92,
-    });
+    const shots = { maxSize: { width: viewport.width * dpr, height: viewport.height * dpr }, quality: cfg.quality ?? 92 };
+    if (clock === 'virtual') {
+      // A frame every 33 ms of page time; the render fills a 60 fps video from them.
+      capture = virtual = await startVirtualCapture(context, page, framesDir, { ...shots, fps: Math.min(fps, VIRTUAL_FPS) });
+    } else {
+      capture = await startCapture(page, framesDir, shots);
+    }
     const t0 = await capture.firstFrame(5000);
     // Only what happens on camera belongs in the track.
     raw.length = 0;
@@ -211,13 +230,13 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       await take.run({
         page,
         context,
-        mark: (label) => raw.push({ kind: 'mark', at: Date.now(), label }),
-        pause: (ms) => page.waitForTimeout(ms),
+        mark: (label) => raw.push({ kind: 'mark', at: now(), label }),
+        pause: (ms) => (virtual ? virtual.wait(ms) : page.waitForTimeout(ms)),
         // scroll() always scrolls the tab on camera.
         scroll: async (dy, scrollOpts) => {
           await switching;
           const p = filmed();
-          await smoothScroll(await input(p), p, pointer(), dy, scrollOpts);
+          await smoothScroll(await input(p), p, pointer(), dy, scrollOpts, virtual);
         },
       });
     } catch (err) {
@@ -231,12 +250,14 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
 
     await switching;
     // Not page.waitForTimeout: the take may have closed the first tab.
-    await new Promise((resolve) => setTimeout(resolve, cfg.tail ?? 1000));
-    const endEpoch = Date.now();
+    const tail = cfg.tail ?? 1000;
+    await (virtual ? virtual.wait(tail) : new Promise((resolve) => setTimeout(resolve, tail)));
+    const endEpoch = now();
     await Promise.all(pending);
     const captured = await capture.stop();
     const frameSize = capture.frameSize();
     capture = undefined;
+    virtual = undefined;
 
     const durationMs = Math.round(endEpoch - t0);
     // Chrome stamps frames up to ~10 ms ahead of Node's clock, so an event from the
@@ -254,6 +275,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       viewport,
       deviceScaleFactor: dpr,
       frameSize,
+      ...(clock === 'virtual' ? { clock } : {}),
       frames: captured.map((f) => ({ file: `frames/${f.file}`, t: Math.max(0, Math.round((f.epochMs - t0) * 10) / 10) })),
       events,
       cursor,
@@ -297,6 +319,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await server?.close();
   }
 }
+
+/** Frame rate of the virtual clock: each step costs a full screenshot. */
+const VIRTUAL_FPS = 30;
 
 /** The most problems kept from one take: a broken loop could log thousands. */
 const MAX_PROBLEMS = 50;
