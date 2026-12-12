@@ -1,5 +1,5 @@
 import { ScriptcamClip, useScriptcamStep } from '@scriptcam/remotion';
-import { AbsoluteFill, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Scene } from 'scriptcam/scene';
 
 /** Frames of title card before the take, and of end card after it. */
@@ -14,7 +14,8 @@ export function ProductVideo(props: { scene: Scene | null }) {
   if (!scene) return null;
   const take = durationInFrames - INTRO - OUTRO;
   return (
-    <AbsoluteFill style={{ background: 'radial-gradient(120% 120% at 20% 0%, #24305e 0%, #0d1024 60%)', fontFamily: font }}>
+    <AbsoluteFill style={{ background: '#0d1024', fontFamily: font }}>
+      <Backdrop take={take} />
       <Sequence durationInFrames={INTRO + 10}>
         <Title kicker="Acme Tasks" title="Your week, in one list" />
       </Sequence>
@@ -28,6 +29,31 @@ export function ProductVideo(props: { scene: Scene | null }) {
   );
 }
 
+/**
+ * A halftone picture (examples/backgrounds, copied into public/ by `npm run take`),
+ * drifting slowly closer. A dark wash keeps the white type readable: deeper behind
+ * the title cards, lighter while the take plays, and always darker at the bottom
+ * where the captions sit.
+ */
+function Backdrop(props: { take: number }) {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const start = INTRO;
+  const end = INTRO + props.take;
+  const wash = interpolate(frame, [start - 15, start + 15, end - 15, end + 15], [0.62, 0.28, 0.28, 0.62], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const zoom = interpolate(frame, [0, durationInFrames], [1, 1.08]);
+  return (
+    <AbsoluteFill>
+      <Img src={staticFile('background.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom})` }} />
+      <AbsoluteFill style={{ background: `rgba(10, 12, 30, ${wash})` }} />
+      <AbsoluteFill style={{ background: 'linear-gradient(to bottom, rgba(10,12,30,0) 70%, rgba(10,12,30,0.75) 100%)' }} />
+    </AbsoluteFill>
+  );
+}
+
 function Title(props: { kicker: string; title: string }) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -36,8 +62,8 @@ function Title(props: { kicker: string; title: string }) {
   return (
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: Math.min(enter, exit) }}>
       <div style={{ transform: `translateY(${(1 - enter) * 40}px)`, textAlign: 'center' }}>
-        <div style={{ color: '#9db0ff', fontSize: 34, fontWeight: 600, letterSpacing: 1 }}>{props.kicker}</div>
-        <div style={{ color: '#fff', fontSize: 96, fontWeight: 750, letterSpacing: -2, marginTop: 8 }}>{props.title}</div>
+        <div style={{ color: '#ffd59e', fontSize: 34, fontWeight: 600, letterSpacing: 1, textShadow: '0 2px 16px rgba(0,0,0,0.6)' }}>{props.kicker}</div>
+        <div style={{ color: '#fff', fontSize: 96, fontWeight: 750, letterSpacing: -2, marginTop: 8, textShadow: '0 4px 32px rgba(0,0,0,0.6)' }}>{props.title}</div>
       </div>
     </AbsoluteFill>
   );
@@ -82,9 +108,10 @@ function Caption(props: { scene: Scene }) {
         fontWeight: 600,
         opacity: fade,
         transform: `translateY(${(1 - fade) * 10}px)`,
+        textShadow: '0 2px 14px rgba(0,0,0,0.7)',
       }}
     >
-      <span style={{ color: '#9db0ff', marginRight: 16 }}>{step.n}</span>
+      <span style={{ color: '#ffd59e', marginRight: 16 }}>{step.n}</span>
       {step.label}
     </div>
   );

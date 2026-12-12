@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "take": "node ../../src/cli.ts record ../tasks.take.ts --out public/take",
+    "take": "node ../../src/cli.ts record ../tasks.take.ts --out public/take && cp ../backgrounds/varanasi-ghats.jpg public/background.jpg",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts ProductVideo out/product-video.mp4"
   },

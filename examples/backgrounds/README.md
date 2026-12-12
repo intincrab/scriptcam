@@ -4,7 +4,7 @@ Halftone illustrations of places in India, from the collection [20 Indian halfto
 
 | File | Used by |
 | --- | --- |
-| `varanasi-ghats.jpg` | [`../tasks.take.ts`](../tasks.take.ts) |
+| `varanasi-ghats.jpg` | [`../tasks.take.ts`](../tasks.take.ts), [`../remotion`](../remotion) |
 | `kolkata-tram.jpg` | [`../gallery/excalidraw.take.ts`](../gallery/excalidraw.take.ts) |
 | `tiger.jpg` | [`../gallery/squoosh.take.ts`](../gallery/squoosh.take.ts) |
 | `peacock.jpg` | [`../gallery/hoppscotch.take.ts`](../gallery/hoppscotch.take.ts) |
