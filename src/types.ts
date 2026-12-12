@@ -33,6 +33,11 @@ export interface TakeConfig {
    * instead of a blank tab. Relative to the base URL.
    */
   url?: string;
+  /**
+   * A saved session to start from (Playwright's storage state: cookies and local storage),
+   * such as one `scriptcam login` wrote. Resolved relative to the script file.
+   */
+  storageState?: string;
   /** Delay Playwright inserts before every action, in ms. Default 300. */
   slowMo?: number;
   /** How long to keep filming after the script ends, in ms. Default 1000. */

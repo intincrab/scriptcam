@@ -69,6 +69,8 @@ The steps are ordinary Playwright code. The recorder doesn't wrap Playwright's A
 
 Besides `page`, a script gets `mark(label)` to name a moment, `pause(ms)` to hold the camera still, and `scroll(dy, { at, duration, dx })` to scroll like a trackpad. Use `scroll` rather than a loop of `page.mouse.wheel`: `slowMo` delays every wheel call, so the loop shows on video as a jump every few hundred milliseconds. `scroll` eases over half a second or more and gets a frame every 16–33 ms.
 
+For an app behind a sign-in, run `scriptcam login https://app.example.com --save auth.json`. Sign in by hand in the window it opens, then close it. Set `storageState: './auth.json'` in the take and it starts signed in. The file holds live session tokens, so keep it out of git.
+
 The video films one tab at a time. A tab the take opens (a `target="_blank"` link, `window.open`, `context.newPage()`) comes on camera at once; a click, key or typing in another tab brings that tab back; closing the filmed tab returns to the one before it. `scroll` always scrolls the tab on camera, and the steps read "Open /help in a new tab" and "Go back to the tab with /tasks".
 
 | Option | Default | |

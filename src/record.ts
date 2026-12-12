@@ -111,7 +111,12 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       // Without this, headless Chrome sends screencast frames at 1× whatever the context's scale factor.
       args: [`--force-device-scale-factor=${dpr}`],
     });
-    const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, ...(baseURL ? { baseURL } : {}) });
+    const context = await browser.newContext({
+      viewport,
+      deviceScaleFactor: dpr,
+      ...(baseURL ? { baseURL } : {}),
+      ...(cfg.storageState ? { storageState: path.resolve(path.dirname(scriptPath), cfg.storageState) } : {}),
+    });
     // The video films one tab at a time: the first, then any tab the take opens,
     // acts in or comes back to when the filmed one closes.
     const tabs = new Map<Page, number>();

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
 import { exportHyperframes } from './hyperframes.ts';
+import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
@@ -19,6 +20,8 @@ Usage:
                                                 baseline, write out/summary.md and ci.json
   scriptcam hyperframes <out-dir> <project-dir>  write a take into a HyperFrames project as a
                                                 scene (compositions/) and its video (assets/)
+  scriptcam login <url> --save <file>           open a window to sign in by hand; the session
+                                                is saved for a take's storageState
 
 Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
@@ -75,6 +78,7 @@ async function main(argv: string[]): Promise<number> {
       baseline: { type: 'string' },
       name: { type: 'string' },
       width: { type: 'string' },
+      save: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -89,6 +93,16 @@ async function main(argv: string[]): Promise<number> {
   if (values.help || !command) {
     console.log(HELP);
     return values.help ? 0 : 1;
+  }
+  if (command === 'login') {
+    if (!target || !values.save) {
+      console.error('Usage: scriptcam login <url> --save <file>');
+      return 1;
+    }
+    console.log('Sign in in the window that opened, then close it.');
+    const result = await login(target, values.save);
+    console.log(`Saved ${result.cookies} cookies to ${path.relative(process.cwd(), result.file)}. It holds live session tokens: keep it out of git.`);
+    return 0;
   }
   if (!['record', 'render', 'ci', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
