@@ -2,7 +2,7 @@
 
 **VHS for web apps.** Write a Playwright script; get a polished video of your real app, with zooms, a smooth cursor and a framed window, plus a log of every click, keystroke, scroll and page change with the exact on-screen box of each element it touched.
 
-> Status: pre-release. Recording, the action log, the finished video, step checks and the GitHub Action work. Adapters for Remotion, HyperFrames and fframes are next.
+> Status: pre-release. Recording, the action log, the finished video, step checks, the GitHub Action and the Remotion, HyperFrames and fframes adapters work.
 
 ```bash
 node src/cli.ts record examples/tasks.take.ts --gif   # → out/tasks/video.mp4, video.gif, track.json, frames/
@@ -87,7 +87,7 @@ CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write
 
 ## `track.json`
 
-This is the contract other renderers (Remotion, HyperFrames, fframes) will read. All times are milliseconds from the first frame, and all boxes are CSS pixels relative to the viewport.
+This is the raw record of the take; renderers read `scene.json` (below), which is planned from it. All times are milliseconds from the first frame, and all boxes are CSS pixels relative to the viewport.
 
 ```jsonc
 {
@@ -123,7 +123,7 @@ Typed text is never recorded, only how many characters were typed. A select's ch
 
 ## `scene.json`: the video, frame by frame
 
-`render` also writes `scene.json`, everything needed to draw the finished video with no camera, timing or cursor code of your own. It is what the Remotion, HyperFrames and fframes adapters read, and what any other renderer can use. One row per output frame:
+`render` also writes `scene.json`, everything needed to draw the finished video with no camera, timing or cursor code of your own. It is what the Remotion, HyperFrames and fframes integrations read, and what any other renderer can use. One row per output frame:
 
 ```jsonc
 {
