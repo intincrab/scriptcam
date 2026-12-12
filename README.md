@@ -2,11 +2,12 @@
 
 **VHS for web apps.** Write a Playwright script; get a polished video of your real app, with zooms, a smooth cursor and a framed window, plus a log of every click, keystroke, scroll and page change with the exact on-screen box of each element it touched.
 
-> Status: pre-release. Recording, the action log and the finished video work. Agent-friendly checks, a GitHub Action and adapters for Remotion, HyperFrames and fframes are next.
+> Status: pre-release. Recording, the action log, the finished video, step checks and the GitHub Action work. Adapters for Remotion, HyperFrames and fframes are next.
 
 ```bash
 node src/cli.ts record examples/tasks.take.ts --gif   # → out/tasks/video.mp4, video.gif, track.json, frames/
 node src/cli.ts render out/tasks                      # re-render the same recording with a different look
+node src/cli.ts ci examples/*.take.ts --baseline out  # film every take, say what changed since the last run
 ```
 
 ## What the finished video does
@@ -16,6 +17,40 @@ node src/cli.ts render out/tasks                      # re-render the same recor
 - **Shows shortcuts.** Enter, ⌘K and similar keys appear as chips at the bottom.
 - **Speeds up the waiting.** The middle of long pauses plays 6× faster; the moments before and after each action keep normal speed.
 - **Frames it.** 1920×1080, a soft gradient, a rounded window with a shadow. Change any of it with `look`.
+
+## Check every step at a glance
+
+Every take also writes `steps/`: for each step, the finished frame that shows its result and a full-resolution close-up of the element it touched, plus `sheet.jpg`, one image of every step with its number and a plain label (`Type 21 characters into "Add a task"`, `Choose "Dark" in "Theme"`, `Check "Email me a weekly digest"`). An AI agent that wrote the take can look at one picture instead of watching a video; so can a reviewer.
+
+`steps.json` lists the steps and any **issues**:
+
+- **App errors:** uncaught exceptions, `console.error`, failed requests and 4xx/5xx responses, each pinned to the step that was running (`During step 7 (Open /next.html): Uncaught error chart data was undefined`). Query strings are dropped, since they can hold tokens.
+- **Blank pages** after a step.
+- **Actions outside the window**, on elements cut off by its edge, or on elements with no size.
+
+The CLI prints issues after each take; `--strict` makes them fail the run (exit code 2).
+
+## In CI
+
+`scriptcam ci` films several takes and compares each step with a baseline from an earlier run, matched by label so an added step doesn't shift the rest. A step counts as changed when its page clearly looks different: a 128×80 greyscale print of every step is kept in `steps.json`, and rendering is deterministic, so a rerun of the same code reads exactly 0. It writes `out/summary.md` and `out/ci.json` (`changed`, `failed`), and inside GitHub Actions adds the summary to the run page.
+
+```bash
+node src/cli.ts ci scriptcam/*.take.ts --out out --baseline last-run --strict
+```
+
+The GitHub Action wraps that; [`examples/github-workflow.yml`](examples/github-workflow.yml) is a complete workflow that comments on pull requests with what looks different from main, keeps main's steps as the baseline in the Actions cache, and uploads the videos only when the UI changed or something broke:
+
+```yaml
+- id: film
+  uses: intincrab/scriptcam@main
+  with:
+    takes: scriptcam/*.take.ts   # globs, space-separated
+    baseline: scriptcam-baseline # an earlier out folder; only steps.json is read
+    strict: true
+# outputs: changed, failed, out, summary
+```
+
+Takes in your repo `import { defineTake } from 'scriptcam'`; the Action makes that resolve. It installs Chromium and, if missing, FFmpeg.
 
 ## A take
 
@@ -48,7 +83,7 @@ The steps are ordinary Playwright code. The recorder doesn't wrap Playwright's A
 defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
 ```
 
-CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--json` (one JSON object for agents; a failed step also returns a screenshot path).
+CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).
 
 ## `track.json`
 
@@ -74,6 +109,7 @@ This is the contract other renderers (Remotion, HyperFrames, fframes) will read.
     { "kind": "mark", "t": 27563, "label": "Change a setting" }
   ],
   "cursor": [{ "t": 1076, "x": 512, "y": 205 }],
+  "problems": [{ "t": 3180, "kind": "http", "message": "404 Not Found", "url": "/missing.json", "status": 404 }],
   "render": {                                                    // written by render
     "file": "video.mp4", "size": { "width": 1920, "height": 1080 }, "fps": 60, "durationMs": 32150,
     "window": { "x": 218, "y": 76, "width": 1485, "height": 928 },
@@ -83,7 +119,7 @@ This is the contract other renderers (Remotion, HyperFrames, fframes) will read.
 }
 ```
 
-Typed text is never recorded, only how many characters were typed. A click on an icon inside a button is reported as the button.
+Typed text is never recorded, only how many characters were typed. A select's chosen option text is recorded, since it is part of the app. A click on an icon inside a button is reported as the button. `problems` lists the app's errors while filming (`exception`, `console`, `network`, `http`), with URLs cut to their path.
 
 ## How it works
 
@@ -101,6 +137,6 @@ Iframes are skipped (their boxes would be in the wrong coordinates). Only the fi
 
 ```bash
 npm install && npx playwright install chromium
-npm test            # camera, cursor and timing unit tests, plus a recording test that checks boxes and timing against Playwright's own measurements
+npm test            # camera, cursor, timing, step and comparison unit tests, plus a recording test that checks boxes, timing and app errors against a real page
 npm run typecheck
 ```

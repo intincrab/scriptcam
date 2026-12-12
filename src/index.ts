@@ -8,6 +8,9 @@ export type { LookOptions } from './look.ts';
 export type { CameraOptions } from './camera.ts';
 export type { IdleOptions } from './timeline.ts';
 export type { RecordOptions, RecordResult } from './record.ts';
+export { ci, compareSteps } from './ci.ts';
+export type { CiOptions, CiResult, CiTake, Comparison, StepChange } from './ci.ts';
+export type { Issue, Step, StepRecord, StepsReport } from './steps.ts';
 
 /** Declares a take: the page setup plus the Playwright steps to film. */
 export function defineTake(config: TakeConfig, run: TakeFn): Take;

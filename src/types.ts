@@ -105,6 +105,8 @@ export interface ChangeEvent extends EventBase {
   kind: 'change';
   /** "checked", "unchecked" or "selected". */
   state: string;
+  /** For a select, the visible text of the chosen option. */
+  option?: string;
   target: TargetInfo;
 }
 
@@ -148,6 +150,16 @@ export interface FrameRef {
 }
 
 /** The integration contract other renderers read. Version bumps on breaking change. */
+export interface PageProblem {
+  /** ms from the first frame; problems from before it count as 0. */
+  t: number;
+  /** An uncaught exception, a console.error, a request that failed, or a 4xx/5xx response. */
+  kind: 'exception' | 'console' | 'network' | 'http';
+  message: string;
+  url?: string;
+  status?: number;
+}
+
 export interface Track {
   version: 1;
   tool: { name: 'scriptcam'; version: string };
@@ -163,6 +175,8 @@ export interface Track {
   video?: { file: string; fps: number };
   events: TrackEvent[];
   cursor: CursorSample[];
+  /** Errors the app raised while filming. Query strings are dropped from URLs. */
+  problems: PageProblem[];
   /** Written by `render`: the finished video and the camera that made it. */
   render?: {
     file: string;

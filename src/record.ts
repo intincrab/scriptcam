@@ -7,9 +7,10 @@ import { buildEvents, type RawEvent } from './collector.ts';
 import { encodeFrames } from './encode.ts';
 import { hasCommand } from './proc.ts';
 import { render } from './render.ts';
+import type { StepsReport } from './steps.ts';
 import { pageInstrument } from './instrument.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
-import type { Take, Track } from './types.ts';
+import type { PageProblem, Take, Track } from './types.ts';
 import { VERSION } from './version.ts';
 
 const BINDING = '__scriptcam_emit';
@@ -38,6 +39,8 @@ export interface RecordResult {
   /** The finished video: zoomed, framed, with cursor. */
   video?: string;
   gif?: string;
+  /** steps.json: every step with its still and crop, the contact sheet, and any issues found. */
+  steps?: StepsReport;
   /** The unedited screen, with `raw`. */
   raw?: string;
   frames: number;
@@ -78,7 +81,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
-  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json']) {
+  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json']) {
     await rm(path.join(outDir, old), { recursive: true, force: true });
   }
   await mkdir(outDir, { recursive: true });
@@ -105,6 +108,28 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await context.addInitScript(pageInstrument, BINDING);
 
     const page = await context.newPage();
+    const problems: (Omit<PageProblem, 't'> & { at: number })[] = [];
+    const note = (p: Omit<PageProblem, 't'>) => {
+      if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: Date.now() });
+    };
+    page.on('pageerror', (err) => note({ kind: 'exception', message: err.message }));
+    page.on('console', (msg) => {
+      // Chrome echoes every failed request to the console; the response handler has it already.
+      if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+        note({ kind: 'console', message: msg.text() });
+      }
+    });
+    page.on('requestfailed', (req) => {
+      const reason = req.failure()?.errorText ?? 'failed';
+      // Navigating away aborts requests in flight; that is not the app's fault.
+      if (!/ERR_ABORTED/.test(reason)) note({ kind: 'network', message: reason, url: bareUrl(req.url(), server?.url) });
+    });
+    page.on('response', (res) => {
+      const url = res.url();
+      if (res.status() >= 400 && !/\/favicon\.ico$/.test(new URL(url).pathname)) {
+        note({ kind: 'http', message: `${res.status()} ${res.statusText()}`.trim(), url: bareUrl(url, server?.url), status: res.status() });
+      }
+    });
     if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
 
     capture = await startCapture(page, framesDir, {
@@ -159,6 +184,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       frames: captured.map((f) => ({ file: `frames/${f.file}`, t: Math.max(0, Math.round((f.epochMs - t0) * 10) / 10) })),
       events,
       cursor,
+      problems: problems.map(({ at, ...p }) => ({ t: Math.max(0, Math.round(at - t0)), ...p })),
     };
 
     const trackFile = path.join(outDir, 'track.json');
@@ -185,6 +211,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       track: trackFile,
       ...(rendered ? { video: rendered.video, videoDurationMs: rendered.durationMs } : {}),
       ...(rendered?.gif ? { gif: rendered.gif } : {}),
+      ...(rendered?.steps ? { steps: rendered.steps } : {}),
       ...(track.video ? { raw: path.join(outDir, track.video.file) } : {}),
       frames: track.frames.length,
       events: events.length,
@@ -195,5 +222,22 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await capture?.stop().catch(() => {});
     await browser?.close().catch(() => {});
     await server?.close();
+  }
+}
+
+/** The most problems kept from one take: a broken loop could log thousands. */
+const MAX_PROBLEMS = 50;
+
+/**
+ * A URL without its query string or fragment, which can hold tokens. On the
+ * folder scriptcam serves itself, just the path: the port changes every run.
+ */
+function bareUrl(url: string, served?: string): string {
+  try {
+    const u = new URL(url);
+    if (served && u.origin === new URL(served).origin) return u.pathname;
+    return u.origin + u.pathname;
+  } catch {
+    return url.split(/[?#]/)[0]!;
   }
 }

@@ -1,0 +1,110 @@
+name: scriptcam
+description: Film Playwright takes as product videos, check every step for app errors, and say whether the UI changed.
+author: intincrab
+branding:
+  icon: video
+  color: purple
+
+inputs:
+  takes:
+    description: Take scripts to film, as space-separated paths or globs (`**` works).
+    default: scriptcam/*.take.ts
+  out:
+    description: Folder for the videos, one folder per take, plus summary.md and ci.json.
+    default: scriptcam-out
+  baseline:
+    description: An out folder from an earlier run (only its steps.json files are needed). Each take is compared with it.
+    default: ''
+  strict:
+    description: Fail when a take has issues (app errors, blank pages, actions outside the window), not only when it breaks.
+    default: 'false'
+  gif:
+    description: Also write a GIF of each take.
+    default: 'false'
+  fps:
+    description: Frame rate of the videos.
+    default: '60'
+
+outputs:
+  changed:
+    description: '"true" when any take is new or looks different from the baseline. Use it to publish videos only when the UI changed.'
+    value: ${{ steps.film.outputs.changed }}
+  failed:
+    description: '"true" when a take broke (or, with strict, had issues).'
+    value: ${{ steps.film.outputs.failed }}
+  out:
+    description: The out folder.
+    value: ${{ steps.film.outputs.out }}
+  summary:
+    description: Path of summary.md, ready to post as a pull request comment.
+    value: ${{ steps.film.outputs.summary }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+
+    - name: Install scriptcam, Chromium and FFmpeg
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --no-audit --no-fund --loglevel=error
+        npm run build --silent
+        npx playwright install --with-deps --only-shell chromium
+        if ! command -v ffmpeg >/dev/null; then
+          if command -v apt-get >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          elif command -v brew >/dev/null; then brew install ffmpeg
+          else echo "::error::scriptcam needs ffmpeg on PATH" && exit 1
+          fi
+        fi
+
+    - name: Make `import ... from 'scriptcam'` work in takes
+      shell: bash
+      run: |
+        if [ ! -e node_modules/scriptcam ]; then
+          mkdir -p node_modules
+          ln -s "$GITHUB_ACTION_PATH" node_modules/scriptcam
+        fi
+
+    - id: film
+      name: Film the takes
+      shell: bash
+      env:
+        TAKES: ${{ inputs.takes }}
+        OUT: ${{ inputs.out }}
+        BASELINE: ${{ inputs.baseline }}
+        STRICT: ${{ inputs.strict }}
+        GIF: ${{ inputs.gif }}
+        FPS: ${{ inputs.fps }}
+      run: |
+        shopt -s globstar nullglob 2>/dev/null || shopt -s nullglob
+        # Word-splitting and globbing of TAKES is intended: it is a list of globs.
+        # shellcheck disable=SC2206
+        scripts=($TAKES)
+        if [ ${#scripts[@]} -eq 0 ]; then
+          echo "::error::No take scripts match: $TAKES" && exit 1
+        fi
+        args=(ci "${scripts[@]}" --out "$OUT" --fps "$FPS")
+        if [ -n "$BASELINE" ] && [ -d "$BASELINE" ]; then args+=(--baseline "$BASELINE"); fi
+        if [ "$STRICT" = "true" ]; then args+=(--strict); fi
+        if [ "$GIF" = "true" ]; then args+=(--gif); fi
+
+        set +e
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
+        status=$?
+        set -e
+
+        if [ -f "$OUT/ci.json" ]; then
+          node -e '
+            const r = require(require("path").resolve(process.argv[1], "ci.json"));
+            console.log(`changed=${r.changed}`);
+            console.log(`failed=${r.failed}`);
+          ' "$OUT" >> "$GITHUB_OUTPUT"
+          echo "summary=$OUT/summary.md" >> "$GITHUB_OUTPUT"
+        else
+          echo "failed=true" >> "$GITHUB_OUTPUT"
+        fi
+        echo "out=$OUT" >> "$GITHUB_OUTPUT"
+        exit $status

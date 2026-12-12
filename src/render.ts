@@ -6,6 +6,7 @@ import { chipText, Compositor } from './compose.ts';
 import { CursorPath, cursorAt } from './cursor.ts';
 import { resolveLook, windowRect, type LookOptions } from './look.ts';
 import { pipeTo, run, write } from './proc.ts';
+import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
 import { Timeline } from './timeline.ts';
 import type { Track, TrackEvent } from './types.ts';
 
@@ -19,6 +20,8 @@ export interface RenderOptions {
   gif?: boolean | { width?: number; fps?: number };
   /** File name of the MP4. Default video.mp4. */
   file?: string;
+  /** Write steps/ (a still and a crop per step, a contact sheet) and steps.json. Default true. */
+  steps?: boolean;
   ffmpeg?: string;
 }
 
@@ -27,6 +30,7 @@ export interface RenderResult {
   gif?: string;
   durationMs: number;
   frames: number;
+  steps?: StepsReport;
 }
 
 /** How long a shortcut chip stays up, ms. */
@@ -60,6 +64,15 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   const views = followCamera(outKeys, viewport, outTimes);
   const cursorPath = new CursorPath(track.cursor, viewport);
   const chips = look.keys ? track.events.filter((e): e is Extract<TrackEvent, { kind: 'key' }> => e.kind === 'key') : [];
+
+  // The tick that shows each step's result, so its still comes straight from the finished video.
+  const steps = opts.steps === false ? [] : pickSteps(track.events, track.durationMs);
+  const stillTicks = new Map<number, number[]>();
+  for (const st of steps) {
+    const k = Math.min(ticks - 1, Math.round((timeline.toOutput(st.at) / 1000) * fps));
+    stillTicks.set(k, [...(stillTicks.get(k) ?? []), st.n]);
+  }
+  const stills = new Map<number, { jpeg: Buffer; outT: number }>();
 
   const file = opts.file ?? 'video.mp4';
   const video = path.join(outDir, file);
@@ -98,6 +111,9 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
       const chip = chipAt(chips, src);
       compositor.draw({ source: image, view: views[k]!, cursor, ripples, chip });
       await write(enc.stdin, compositor.pixels());
+      for (const n of stillTicks.get(k) ?? []) {
+        stills.set(n, { jpeg: compositor.canvas.encodeSync('jpeg', 82), outT: Math.round(outTimes[k]!) });
+      }
     }
   } finally {
     enc.stdin.end();
@@ -123,7 +139,9 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     timeline: timeline.segments,
   };
   await writeFile(trackFile, JSON.stringify(track, null, 2) + '\n');
-  return { video, ...(gif ? { gif } : {}), durationMs, frames: ticks };
+  await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
+  const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills });
+  return { video, ...(gif ? { gif } : {}), durationMs, frames: ticks, ...(report ? { steps: report } : {}) };
 }
 
 /** Spans worth watching at normal speed: every action, and the camera settling after each key. */

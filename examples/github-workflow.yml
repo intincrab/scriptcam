@@ -1,0 +1,66 @@
+# Copy to .github/workflows/product-video.yml.
+#
+# On every pull request: film the takes in scriptcam/, fail if one breaks or
+# the app throws while filming, and comment with what looks different from main.
+# On main: keep the latest steps as the baseline, and publish the videos only
+# when the UI changed.
+name: Product video
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment; drop it and the comment step if you don't want one
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Start your app here if the takes don't `serve` a folder themselves, e.g.
+      # - run: npm ci && npm run build && (npm start &) && npx wait-on http://localhost:3000
+
+      # The last steps.json from main: small, so a cache is enough.
+      - uses: actions/cache/restore@v4
+        with:
+          path: scriptcam-baseline
+          key: scriptcam-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: scriptcam-${{ github.base_ref || github.ref_name }}-
+
+      - id: film
+        uses: intincrab/scriptcam@main
+        with:
+          takes: scriptcam/*.take.ts
+          baseline: scriptcam-baseline
+          strict: true
+
+      - name: Comment on the pull request
+        if: always() && github.event_name == 'pull_request' && steps.film.outputs.summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SUMMARY: ${{ steps.film.outputs.summary }}
+        run: gh pr comment "$PR" --body-file "$SUMMARY" --edit-last --create-if-none
+
+      # Videos, contact sheets and close-ups of every step. Download them from the run page.
+      - uses: actions/upload-artifact@v4
+        if: always() && (steps.film.outputs.changed == 'true' || steps.film.outputs.failed == 'true')
+        with:
+          name: product-video
+          path: scriptcam-out
+
+      - name: Keep these steps as the next baseline
+        if: github.event_name == 'push' && steps.film.outputs.failed != 'true'
+        run: |
+          rm -rf scriptcam-baseline
+          cd scriptcam-out && find . -name steps.json -exec install -D {} ../scriptcam-baseline/{} \;
+
+      - uses: actions/cache/save@v4
+        if: github.event_name == 'push' && steps.film.outputs.failed != 'true'
+        with:
+          path: scriptcam-baseline
+          key: scriptcam-${{ github.ref_name }}-${{ github.sha }}

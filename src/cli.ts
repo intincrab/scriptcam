@@ -2,8 +2,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { ci } from './ci.ts';
 import { loadTake, record, TakeError } from './record.ts';
 import { render } from './render.ts';
+import type { StepsReport } from './steps.ts';
 import type { Track } from './types.ts';
 import { VERSION } from './version.ts';
 
@@ -12,21 +14,42 @@ const HELP = `scriptcam ${VERSION}: film a Playwright script as a product video
 Usage:
   scriptcam record <script.take.ts> [options]   film the script, then render it
   scriptcam render <out-dir> [options]          render an earlier recording again
+  scriptcam ci <script.take.ts>... [options]    film several takes, compare each with a
+                                                baseline, write out/summary.md and ci.json
 
 Options:
-  -o, --out <dir>   Output folder for record (default: out/<script name>)
+  -o, --out <dir>   Output folder for record (default: out/<script name>);
+                    for ci, the folder that holds one folder per take (default: out)
+      --baseline <dir>  ci: an out folder from an earlier run to compare with
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
       --raw         Also write the unedited screen as raw.mp4 (record)
       --headed      Show the browser while recording (record)
       --no-video    Write frames and track.json only (record)
+      --strict      Exit with code 2 when the take has issues (app errors,
+                    blank pages, actions outside the window)
       --json        Print one JSON object instead of text
   -h, --help        Show this help
   -v, --version     Print the version
 
 record writes <out>/video.mp4 (zoomed, framed, with cursor), <out>/track.json
 (every click, keystroke, scroll and navigation with the element's box) and
-<out>/frames/.`;
+<out>/frames/, and <out>/steps/: a still and a close-up per step, plus sheet.jpg,
+one image of every step to check at a glance. steps.json lists them with any
+issues found.`;
+
+let strict = false;
+
+function exitFor(steps: StepsReport | undefined): number {
+  return strict && steps && steps.issues.length > 0 ? 2 : 0;
+}
+
+function printSteps(steps: StepsReport | undefined, video: string | undefined): void {
+  if (!steps || !video) return;
+  const dir = path.dirname(video);
+  console.log(`  steps  ${path.relative(process.cwd(), path.join(dir, steps.sheet))} (${steps.steps.length} steps)`);
+  for (const issue of steps.issues) console.warn(`  issue  ${issue.message}`);
+}
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -40,11 +63,14 @@ async function main(argv: string[]): Promise<number> {
       headed: { type: 'boolean' },
       'no-video': { type: 'boolean' },
       json: { type: 'boolean' },
+      strict: { type: 'boolean' },
+      baseline: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
   });
 
+  strict = values.strict ?? false;
   if (values.version) {
     console.log(VERSION);
     return 0;
@@ -54,7 +80,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(HELP);
     return values.help ? 0 : 1;
   }
-  if ((command !== 'record' && command !== 'render') || !target) {
+  if ((command !== 'record' && command !== 'render' && command !== 'ci') || !target) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
     return 1;
   }
@@ -66,6 +92,19 @@ async function main(argv: string[]): Promise<number> {
   const rel = (p: string) => path.relative(process.cwd(), p) || '.';
 
   try {
+    if (command === 'ci') {
+      const result = await ci({
+        scripts: positionals.slice(1),
+        outDir: values.out ?? 'out',
+        ...(values.baseline ? { baseline: values.baseline } : {}),
+        fps,
+        gif: values.gif ?? false,
+        strict: values.strict ?? false,
+      });
+      if (values.json) console.log(JSON.stringify({ ok: !result.failed, ...result, summary: undefined }));
+      else console.log(result.summary);
+      return result.failed ? 1 : 0;
+    }
     if (command === 'render') {
       const outDir = path.resolve(target);
       const track = JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track;
@@ -79,8 +118,9 @@ async function main(argv: string[]): Promise<number> {
         console.log(`Rendered ${(result.durationMs / 1000).toFixed(1)} s, ${result.frames} frames`);
         console.log(`  video  ${rel(result.video)}`);
         if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
+        printSteps(result.steps, result.video);
       }
-      return 0;
+      return exitFor(result.steps);
     }
 
     const name = path.basename(target).replace(/(\.take)?\.[cm]?[jt]s$/, '');
@@ -106,9 +146,10 @@ async function main(argv: string[]): Promise<number> {
       if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
       if (result.raw) console.log(`  raw    ${rel(result.raw)}`);
       console.log(`  track  ${rel(result.track)}`);
+      printSteps(result.steps, result.video);
       if (result.warning) console.warn(`  note   ${result.warning}`);
     }
-    return 0;
+    return exitFor(result.steps);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const screenshot = err instanceof TakeError ? err.screenshot : undefined;

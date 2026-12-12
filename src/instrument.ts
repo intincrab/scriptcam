@@ -158,12 +158,14 @@ export function pageInstrument(binding: string): void {
     (e) => {
       const el = e.target;
       let state: string | undefined;
+      let option: string | undefined;
       if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
         state = el.checked ? 'checked' : 'unchecked';
       } else if (el instanceof HTMLSelectElement) {
         state = 'selected';
+        option = el.selectedOptions[0]?.textContent?.trim().slice(0, 80) || undefined;
       }
-      if (state) emit({ kind: 'change', at: at(e), state, target: describe(el) });
+      if (state) emit({ kind: 'change', at: at(e), state, ...(option ? { option } : {}), target: describe(el) });
     },
     opts,
   );

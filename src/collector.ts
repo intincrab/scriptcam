@@ -6,7 +6,7 @@ export type RawEvent =
   | { kind: 'cursor'; at: number; x: number; y: number }
   | { kind: 'input'; at: number; chars: number; target?: TargetInfo }
   | { kind: 'key'; at: number; key: string; target?: TargetInfo }
-  | { kind: 'change'; at: number; state: string; target?: TargetInfo }
+  | { kind: 'change'; at: number; state: string; option?: string; target?: TargetInfo }
   | { kind: 'scroll'; at: number; x: number; y: number; target?: TargetInfo }
   | { kind: 'navigate'; at: number; url: string }
   | { kind: 'mark'; at: number; label: string };
@@ -61,7 +61,7 @@ export function buildEvents(raw: RawEvent[], t0: number): { events: TrackEvent[]
         events.push({ kind: 'key', t, key: e.key, ...(e.target ? { target: e.target } : {}) });
         break;
       case 'change':
-        if (e.target) events.push({ kind: 'change', t, state: e.state, target: e.target });
+        if (e.target) events.push({ kind: 'change', t, state: e.state, ...(e.option ? { option: e.option } : {}), target: e.target });
         break;
       case 'scroll': {
         const key = e.target?.selector ?? 'window';

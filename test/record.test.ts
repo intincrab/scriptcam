@@ -124,6 +124,46 @@ test('the finished video is 1080p, matches its timeline, and the track records t
   assert.ok(r.window.width > 0 && r.window.x + r.window.width <= 1920);
 });
 
+test('app errors are logged without query strings and pinned to the step that caused them', () => {
+  const http = track.problems.find((p) => p.kind === 'http');
+  assert.equal(http?.status, 404);
+  assert.equal(http.url, '/missing.json', 'the served origin and its random port are left out');
+  assert.ok(!JSON.stringify(track).includes('secret-123'), 'the query string stays out of the track');
+  assert.ok(track.problems.some((p) => p.kind === 'exception' && p.message.includes('chart data was undefined')));
+
+  const steps = result.steps!;
+  const open = steps.steps.find((s) => s.label === 'Open /next.html');
+  assert.ok(open, steps.steps.map((s) => s.label).join(', '));
+  const errors = steps.issues.filter((i) => i.kind === 'error');
+  // The 404 once (not again as Chrome's console echo of it), and the exception.
+  assert.equal(errors.length, 2, errors.map((e) => e.message).join('\n'));
+  for (const e of errors) assert.equal(e.step, open.n, e.message);
+});
+
+test('each step has a still, a close-up and a place on the contact sheet', () => {
+  const steps = result.steps!;
+  assert.deepEqual(
+    steps.steps.map((s) => s.label),
+    [
+      'Type 5 characters into "Write a note"',
+      'Press ↵ Enter',
+      'Check "I agree"',
+      'Click "Go"',
+      'Scroll down 600 px',
+      'Click "Next page"',
+      'Open /next.html',
+    ],
+  );
+  for (const s of steps.steps) {
+    assert.ok(existsSync(path.join(result.outDir, s.still)), s.still);
+    assert.ok(existsSync(path.join(result.outDir, s.crop)), s.crop);
+    assert.ok(s.at >= s.t && s.outT <= result.videoDurationMs!);
+  }
+  assert.ok(existsSync(path.join(result.outDir, steps.sheet)));
+  // Nothing in this take is off-screen or blank; the only issues are the page's own errors.
+  assert.deepEqual([...new Set(steps.issues.map((i) => i.kind))], ['error']);
+});
+
 test('a failing step rejects with a screenshot of the moment it broke', async () => {
   const outDir = path.join(out, 'broken');
   await assert.rejects(record({ script: path.join(here, 'fixtures/broken.take.ts'), outDir }), (err: unknown) => {

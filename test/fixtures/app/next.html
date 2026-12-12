@@ -6,5 +6,12 @@
   </head>
   <body style="font: 16px system-ui, sans-serif; padding: 24px">
     <h1>Second page</h1>
+    <script>
+      // Deliberately broken, so the recording test can check that problems are logged.
+      fetch('/missing.json?token=secret-123');
+      setTimeout(() => {
+        throw new Error('chart data was undefined');
+      }, 50);
+    </script>
   </body>
 </html>
