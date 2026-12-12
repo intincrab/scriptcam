@@ -14,6 +14,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./scene": {
+      "types": "./dist/scene-frame.d.ts",
+      "default": "./dist/scene-frame.js"
     }
   },
   "files": [

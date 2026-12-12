@@ -121,11 +121,39 @@ This is the contract other renderers (Remotion, HyperFrames, fframes) will read.
 
 Typed text is never recorded, only how many characters were typed. A select's chosen option text is recorded, since it is part of the app. A click on an icon inside a button is reported as the button. `problems` lists the app's errors while filming (`exception`, `console`, `network`, `http`), with URLs cut to their path.
 
+## `scene.json`: the video, frame by frame
+
+`render` also writes `scene.json`, everything needed to draw the finished video with no camera, timing or cursor code of your own. It is what the Remotion, HyperFrames and fframes adapters read, and what any other renderer can use. One row per output frame:
+
+```jsonc
+{
+  "fps": 60, "frames": 1928, "durationMs": 32133,
+  "viewport": { "width": 1280, "height": 800 }, "deviceScaleFactor": 2,
+  "window": { "x": 218, "y": 76, "width": 1485, "height": 928 },   // where the built-in look puts the page
+  "sources": ["frames/000000.jpg", "…"],
+  "rows": [
+    [0, 0, 0, 1280, 800, 793.6, 576, 1],        // [source, cropX, cropY, cropW, cropH, cursorX, cursorY, press]
+    [41, 247.3, 117.1, 785.2, 490.8, 640, 297, 0.82]
+  ],
+  "ripples": [{ "t": 4120, "end": 4620, "x": 1062, "y": 166 }],
+  "chips": [{ "t": 7651, "end": 8751, "text": "↵ Enter" }],
+  "steps": [{ "n": 1, "label": "Type 21 characters into \"Add a task\"", "t": 1350, "outT": 3700 }],
+  "cursorPath": "M0 0L0 17L4.2 13.2…", "cursorScale": { "base": 1.25, "max": 1.5 }
+}
+```
+
+Crops and cursor are page CSS px; draw `sources[source]` cropped to the crop rectangle (times `deviceScaleFactor` in image pixels) into wherever the page goes. `sceneFrame(scene, k)` from `scriptcam/scene`, a module with no Node dependencies, resolves frame k with its ripples and chip:
+
+```ts
+import { sceneFrame } from 'scriptcam/scene';
+const { source, crop, cursor, ripples, chip } = sceneFrame(scene, k);
+```
+
 ## How it works
 
 - **Frames:** Chrome's screencast sends a frame only when the page repaints, stamped with the time it was drawn. `--force-device-scale-factor` makes headless Chrome send them at full device resolution; without it they arrive at 1×.
 - **Actions:** an init script listens in the capture phase for `pointerdown`, `pointermove`, `input`, `keydown`, `change` and `scroll`. It reports the actionable element's box through a Playwright binding, using the page's high-resolution clock, which agrees with Chrome's frame clock to within ~10 ms.
-- **Video:** each output frame is drawn with Skia (`@napi-rs/canvas`): background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays, piped as raw pixels to FFmpeg. A 36-second recording renders in about 15 seconds on an M-series Mac. GIFs use a two-pass palette.
+- **Video:** the camera, timing and cursor are planned into `scene.json` first, then each output frame is drawn from its row with Skia (`@napi-rs/canvas`): background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays, piped as raw pixels to FFmpeg. A 36-second recording renders in about 15 seconds on an M-series Mac. GIFs use a two-pass palette.
 
 Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `ffmpeg` on PATH for video.
 

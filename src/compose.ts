@@ -1,14 +1,17 @@
-import { createCanvas, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
-import { viewRect, type View } from './camera.ts';
-import type { CursorState, Ripple } from './cursor.ts';
+import { createCanvas, Path2D, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { windowRect, type Look } from './look.ts';
+import type { SceneFrame } from './scene-frame.ts';
 import type { Box, Size } from './types.ts';
+
+/** The pointer as an SVG path, tip at (0, 0), about 12.6 × 19.8 units. */
+export const CURSOR_PATH = 'M0 0L0 17L4.2 13.2L7.2 19.8L10 18.6L7.1 12.2L12.6 12.2Z';
 
 export interface FrameInput {
   source: Image;
-  view: View;
-  cursor?: CursorState;
-  ripples: Ripple[];
+  /** The part of the page in view, CSS px. */
+  crop: Box;
+  cursor?: SceneFrame['cursor'];
+  ripples: SceneFrame['ripples'];
   /** Shortcut chip and its opacity, 0–1. */
   chip?: { text: string; alpha: number };
 }
@@ -20,12 +23,10 @@ export class Compositor {
   private readonly base: Canvas;
   private readonly win: Box;
   private readonly look: Look;
-  private readonly viewport: Size;
   private readonly deviceScaleFactor: number;
 
   constructor(look: Look, viewport: Size, deviceScaleFactor: number) {
     this.look = look;
-    this.viewport = viewport;
     this.deviceScaleFactor = deviceScaleFactor;
     this.canvas = createCanvas(look.size.width, look.size.height);
     this.ctx = this.canvas.getContext('2d');
@@ -68,7 +69,7 @@ export class Compositor {
   draw(f: FrameInput): void {
     const ctx = this.ctx;
     const w = this.win;
-    const rect = viewRect(f.view, this.viewport);
+    const rect = f.crop;
     const s = this.deviceScaleFactor;
     ctx.drawImage(this.base, 0, 0);
 
@@ -93,9 +94,7 @@ export class Compositor {
     }
     if (f.cursor) {
       const [x, y] = toOut(f.cursor.x, f.cursor.y);
-      // Grow with the zoom, but less than the page does, so it never looks huge.
-      const size = Math.min(1.5, Math.sqrt(k)) * f.cursor.press * 1.25;
-      drawArrow(ctx, x, y, size);
+      drawArrow(ctx, x, y, f.cursor.scale);
     }
     ctx.restore();
 
@@ -142,25 +141,17 @@ function drawArrow(ctx: SKRSContext2D, x: number, y: number, scale: number): voi
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, 17);
-  ctx.lineTo(4.2, 13.2);
-  ctx.lineTo(7.2, 19.8);
-  ctx.lineTo(10, 18.6);
-  ctx.lineTo(7.1, 12.2);
-  ctx.lineTo(12.6, 12.2);
-  ctx.closePath();
+  const arrow = new Path2D(CURSOR_PATH);
   ctx.shadowColor = 'rgba(0,0,0,0.35)';
   ctx.shadowBlur = 3;
   ctx.shadowOffsetY = 1;
   ctx.fillStyle = '#111';
-  ctx.fill();
+  ctx.fill(arrow);
   ctx.shadowColor = 'transparent';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = '#fff';
-  ctx.stroke();
+  ctx.stroke(arrow);
   ctx.restore();
 }
 

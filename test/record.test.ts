@@ -6,6 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { record, TakeError, type RecordResult } from '../src/record.ts';
+import type { Scene } from '../src/scene-frame.ts';
 import type { ClickEvent, Track } from '../src/types.ts';
 import { expected } from './fixtures/basic.take.ts';
 
@@ -122,6 +123,18 @@ test('the finished video is 1080p, matches its timeline, and the track records t
   assert.equal(r.timeline.at(-1)?.src1, track.durationMs);
   assert.ok(r.camera.some((k) => k.reason === 'focus'), 'the camera zoomed in at least once');
   assert.ok(r.window.width > 0 && r.window.x + r.window.width <= 1920);
+});
+
+test('scene.json has one row for every frame of the finished video', () => {
+  const scene = JSON.parse(readFileSync(path.join(result.outDir, 'scene.json'), 'utf8')) as Scene;
+  const frames = Number(
+    execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', result.video!])
+      .toString()
+      .trim(),
+  );
+  assert.equal(scene.rows.length, frames);
+  assert.equal(scene.durationMs, track.render!.durationMs);
+  assert.ok(scene.rows.every((r) => r[0] < scene.sources.length));
 });
 
 test('app errors are logged without query strings and pinned to the step that caused them', () => {
