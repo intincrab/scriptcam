@@ -102,7 +102,35 @@ defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a',
 defineTake({ url: '/', look: { background: './backgrounds/varanasi-ghats.jpg' } }, async ({ page }) => { /* … */ });
 ```
 
-CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--jobs <n>` (ci), `--clock real|virtual`, `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).
+CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--jobs <n>` (ci, reel), `--reuse` (reel), `--clock real|virtual`, `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).
+
+## Reels: several takes in one video
+
+A reel joins takes into one edited video, with cuts, crossfades, title cards and takes side by side. Keep each take short and about one thing; the reel puts them in order:
+
+```ts
+// launch.reel.ts
+import { defineReel } from 'scriptcam';
+
+export default defineReel({
+  look: { background: './halftone.jpg' }, // every clip and title card; a take's own look fills in the rest
+  clips: [
+    { title: 'Grouping, in 20 seconds', sub: 'Bug tracker', ms: 1800 },
+    { fade: 400 },                                        // a crossfade into the next clip; without one, a cut
+    { take: './group.take.ts', from: 'Group by', to: 'Done' }, // trim to two mark()s, or to ms of the take's video
+    './collapse.take.ts',
+    { fade: 300 },
+    { side: [{ take: './admin.take.ts', label: 'Admin' }, { take: './customer.take.ts', label: 'Customer' }] },
+  ],
+});
+```
+
+```bash
+node src/cli.ts reel launch.reel.ts             # films the takes side by side, then joins them
+node src/cli.ts reel launch.reel.ts --reuse     # edit the reel, join again without filming (about a second)
+```
+
+It writes `out/launch/video.mp4`, and `reel.json` with each clip's start and end and every step on the reel's clock. `sheet.jpg` shows every step of every take. Each take keeps its own folder with frames, `track.json`, `scene.json` and steps. A side-by-side clip plays its takes at once, each from its own start, and lasts as long as the longest; a take that ends first holds its last frame. They were filmed apart, so for two people acting on each other's work use `window()` in one take instead. `fade` on the reel crossfades every join, and a fade never takes more than half of either clip.
 
 ## `track.json`
 

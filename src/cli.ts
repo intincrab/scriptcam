@@ -6,6 +6,7 @@ import { ci } from './ci.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
+import { recordReel } from './reel.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import type { Track } from './types.ts';
@@ -18,6 +19,9 @@ Usage:
   scriptcam render <out-dir> [options]          render an earlier recording again
   scriptcam ci <script.take.ts>... [options]    film several takes, compare each with a
                                                 baseline, write out/summary.md and ci.json
+  scriptcam reel <film.reel.ts> [options]       film the takes a reel names and join them into
+                                                one video: cuts, crossfades, title cards and
+                                                side-by-side clips
   scriptcam hyperframes <out-dir> <project-dir>  write a take into a HyperFrames project as a
                                                 scene (compositions/) and its video (assets/)
   scriptcam login <url> --save <file>           open a window to sign in by hand; the session
@@ -31,8 +35,10 @@ Options:
       --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
-      --jobs <n>    ci: takes recorded at once (default: from cores and memory);
+      --jobs <n>    ci, reel: takes recorded at once (default: from cores and memory);
                     renders still run one at a time
+      --reuse       reel: keep a take's earlier recording in the out folder instead
+                    of filming it again, to re-edit in seconds
       --clock <c>   real or virtual: virtual steps the page's clock a frame at a
                     time, so a busy machine can't drop frames (record, ci)
       --raw         Also write the unedited screen as raw.mp4 (record)
@@ -72,6 +78,7 @@ async function main(argv: string[]): Promise<number> {
       fps: { type: 'string' },
       clock: { type: 'string' },
       jobs: { type: 'string' },
+      reuse: { type: 'boolean' },
       gif: { type: 'boolean' },
       raw: { type: 'boolean' },
       headed: { type: 'boolean' },
@@ -107,7 +114,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Saved ${result.cookies} cookies to ${path.relative(process.cwd(), result.file)}. It holds live session tokens: keep it out of git.`);
     return 0;
   }
-  if (!['record', 'render', 'ci', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
+  if (!['record', 'render', 'ci', 'reel', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
     return 1;
   }
@@ -145,7 +152,7 @@ async function main(argv: string[]): Promise<number> {
       }
       return 0;
     }
-    if (command === 'ci' && values.jobs !== undefined && !(Number(values.jobs) >= 1 && Number.isInteger(Number(values.jobs)))) {
+    if ((command === 'ci' || command === 'reel') && values.jobs !== undefined && !(Number(values.jobs) >= 1 && Number.isInteger(Number(values.jobs)))) {
       console.error(`--jobs must be a whole number of 1 or more, got ${values.jobs}`);
       return 1;
     }
@@ -163,6 +170,29 @@ async function main(argv: string[]): Promise<number> {
       if (values.json) console.log(JSON.stringify({ ok: !result.failed, ...result, summary: undefined }));
       else console.log(result.summary);
       return result.failed ? 1 : 0;
+    }
+    if (command === 'reel') {
+      const name = path.basename(target).replace(/(\.reel)?\.[cm]?[jt]s$/, '');
+      const result = await recordReel({
+        script: target,
+        outDir: values.out ?? path.join('out', name),
+        fps,
+        gif: values.gif ?? false,
+        headed: values.headed ?? false,
+        reuse: values.reuse ?? false,
+        ...(values.jobs ? { jobs: Number(values.jobs) } : {}),
+      });
+      if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
+      else {
+        const parts = [`${result.clips.length} clips`, `${result.steps.length} steps`];
+        if (result.reused.length) parts.push(`reused ${result.reused.join(', ')}`);
+        console.log(`Joined ${(result.durationMs / 1000).toFixed(1)} s: ${parts.join(', ')}`);
+        console.log(`  video  ${rel(result.video)}`);
+        if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
+        console.log(`  steps  ${rel(result.sheet)}`);
+        for (const issue of result.issues) console.warn(`  issue  ${issue.take}: ${issue.message}`);
+      }
+      return strict && result.issues.length > 0 ? 2 : 0;
     }
     if (command === 'render') {
       const outDir = path.resolve(target);

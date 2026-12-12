@@ -13,6 +13,8 @@ export type { CameraOptions } from './camera.ts';
 export type { IdleOptions } from './timeline.ts';
 export type { RecordOptions, RecordResult } from './record.ts';
 export { ci, compareSteps } from './ci.ts';
+export { defineReel, recordReel } from './reel.ts';
+export type { Reel, ReelConfig, ReelItem, ReelTake, ReelTitle, ReelSide, ReelFade, ReelOptions, ReelResult } from './reel.ts';
 export { exportHyperframes } from './hyperframes.ts';
 export type { HyperframesOptions, HyperframesResult } from './hyperframes.ts';
 export type { CiOptions, CiResult, CiTake, Comparison, StepChange } from './ci.ts';

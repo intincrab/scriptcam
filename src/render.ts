@@ -4,11 +4,11 @@ import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { resolveLook, type LookOptions } from './look.ts';
 import { run } from './proc.ts';
-import { renderPart, type PartJob, type PartResult } from './render-part.ts';
+import { renderPart, type Clip, type PartJob, type PartResult, type StillRequest, type TakeSource } from './render-part.ts';
 import { buildScene } from './scene.ts';
 import type { Scene } from './scene-frame.ts';
 import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
-import type { Track } from './types.ts';
+import type { Size, Track } from './types.ts';
 
 export interface RenderOptions {
   /** A folder written by `record`, holding track.json and frames/. */
@@ -48,12 +48,12 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
 
   // The tick that shows each step's result, so its still comes straight from the finished video.
   const steps = opts.steps === false ? [] : pickSteps(track.events, track.durationMs);
-  const stillTicks = new Map<number, number[]>();
-  for (const st of scene.steps) {
-    const k = Math.round((st.outT / 1000) * fps);
-    stillTicks.set(k, [...(stillTicks.get(k) ?? []), st.n]);
-  }
-  const stills = new Map<number, { jpeg: Buffer; outT: number }>();
+  const stills: StillRequest[] = scene.steps.map((st) => ({
+    tick: Math.min(ticks - 1, Math.round((st.outT / 1000) * fps)),
+    key: String(st.n),
+    clip: 0,
+    shot: 0,
+  }));
 
   const file = opts.file ?? 'video.mp4';
   const video = path.join(outDir, file);
@@ -62,58 +62,25 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     typeof look.background === 'string'
       ? path.resolve(path.dirname(path.resolve(outDir, track.script)), look.background)
       : undefined;
-  if (backdrop) {
-    await access(backdrop).catch((err: Error) => {
-      throw new Error(`Couldn't load the background image ${look.background}: ${err.message}`);
-    });
-  }
   const ffmpeg = opts.ffmpeg ?? 'ffmpeg';
-
-  // The video is cut into parts, each drawn and encoded by its own worker, then joined
-  // without re-encoding. Short videos are one part: a worker costs more than it saves.
-  const cores = availableParallelism();
-  // A count asked for is kept (one frame a part at most); the default leaves short videos whole.
-  const count = Math.max(
-    1,
-    opts.workers ? Math.min(opts.workers, ticks) : Math.min(defaultWorkers(cores, freemem()), Math.floor(ticks / MIN_PART_TICKS) || 1),
-  );
-  const threads = Math.max(1, Math.floor(cores / count));
-  const partDir = path.join(outDir, '.render');
-  await rm(partDir, { recursive: true, force: true });
-  await mkdir(partDir, { recursive: true });
-  const jobs: PartJob[] = [];
-  for (let i = 0; i < count; i++) {
-    const from = Math.round((ticks * i) / count);
-    const to = Math.round((ticks * (i + 1)) / count);
-    jobs.push({
-      outDir,
-      scene,
-      look,
-      viewport: track.viewport,
-      deviceScaleFactor: track.deviceScaleFactor,
-      ...(backdrop ? { backdrop } : {}),
-      from,
-      to,
-      fps,
-      file: path.join(partDir, `part-${String(i).padStart(3, '0')}.mp4`),
-      stills: [...stillTicks].filter(([k]) => k >= from && k < to),
-      ffmpeg,
-      threads,
-    });
-  }
-  try {
-    const parts = await Promise.all(jobs.map((job) => (count === 1 ? renderPart(job) : inWorker(job))));
-    for (const part of parts) for (const [n, still] of part.stills) stills.set(n, still);
-    if (count === 1) {
-      await run(ffmpeg, ['-y', '-loglevel', 'error', '-i', jobs[0]!.file, '-c', 'copy', '-movflags', '+faststart', video]);
-    } else {
-      const list = path.join(partDir, 'parts.txt');
-      await writeFile(list, jobs.map((j) => `file '${path.basename(j.file)}'`).join('\n') + '\n');
-      await run(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', video]);
-    }
-  } finally {
-    await rm(partDir, { recursive: true, force: true });
-  }
+  const take: TakeSource = {
+    outDir,
+    scene,
+    look,
+    viewport: track.viewport,
+    deviceScaleFactor: track.deviceScaleFactor,
+    ...(backdrop ? { backdrop } : {}),
+  };
+  const got = await renderClips({
+    clips: [{ kind: 'take', start: 0, frames: ticks, take, from: 0 }],
+    size: look.size,
+    fps,
+    stills,
+    video,
+    ffmpeg,
+    ...(opts.workers ? { workers: opts.workers } : {}),
+  });
+  const byStep = new Map([...got].map(([key, still]) => [Number(key), still]));
 
   let gif: string | undefined;
   if (opts.gif) {
@@ -137,8 +104,84 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   // Rows one per line: readable in a diff, and far smaller than pretty-printing every number.
   await writeFile(path.join(outDir, 'scene.json'), sceneJson(scene));
   await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
-  const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills });
+  const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills: byStep });
   return { video, ...(gif ? { gif } : {}), durationMs, frames: ticks, ...(report ? { steps: report } : {}) };
+}
+
+/** Draws and encodes clips into one MP4, in parallel parts. */
+export interface ClipsJob {
+  clips: Clip[];
+  size: Size;
+  fps: number;
+  stills: StillRequest[];
+  /** The MP4 to write. */
+  video: string;
+  ffmpeg: string;
+  /** Worker threads. Default: from cores and free memory, one for short videos. */
+  workers?: number;
+}
+
+/**
+ * Cuts the video into parts, draws and encodes each in its own worker, then joins
+ * them without re-encoding. Short videos are one part: a worker costs more than it saves.
+ * Returns the stills asked for, by key.
+ */
+export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Buffer; outT: number }>> {
+  const ticks = Math.max(0, ...job.clips.map((c) => c.start + c.frames));
+  for (const b of new Set(job.clips.flatMap(backdrops))) {
+    await access(b).catch((err: Error) => {
+      throw new Error(`Couldn't load the background image ${b}: ${err.message}`);
+    });
+  }
+  const cores = availableParallelism();
+  // A count asked for is kept (one frame a part at most); the default leaves short videos whole.
+  const count = Math.max(
+    1,
+    job.workers ? Math.min(job.workers, ticks) : Math.min(defaultWorkers(cores, freemem()), Math.floor(ticks / MIN_PART_TICKS) || 1),
+  );
+  const threads = Math.max(1, Math.floor(cores / count));
+  const partDir = path.join(path.dirname(job.video), `.render-${path.basename(job.video)}`);
+  await rm(partDir, { recursive: true, force: true });
+  await mkdir(partDir, { recursive: true });
+  const parts: PartJob[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.round((ticks * i) / count);
+    const to = Math.round((ticks * (i + 1)) / count);
+    parts.push({
+      // Each part gets only the clips it shows: a scene holds a row per frame.
+      clips: job.clips.map((c) => (c.start < to && c.start + c.frames > from ? c : null)),
+      size: job.size,
+      from,
+      to,
+      fps: job.fps,
+      file: path.join(partDir, `part-${String(i).padStart(3, '0')}.mp4`),
+      stills: job.stills.filter((r) => r.tick >= from && r.tick < to),
+      ffmpeg: job.ffmpeg,
+      threads,
+    });
+  }
+  const stills = new Map<string, { jpeg: Buffer; outT: number }>();
+  try {
+    const results = await Promise.all(parts.map((part) => (count === 1 ? renderPart(part) : inWorker(part))));
+    for (const r of results) for (const [key, still] of r.stills) stills.set(key, still);
+    const { ffmpeg, video } = job;
+    if (count === 1) {
+      await run(ffmpeg, ['-y', '-loglevel', 'error', '-i', parts[0]!.file, '-c', 'copy', '-movflags', '+faststart', video]);
+    } else {
+      const list = path.join(partDir, 'parts.txt');
+      await writeFile(list, parts.map((j) => `file '${path.basename(j.file)}'`).join('\n') + '\n');
+      await run(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', video]);
+    }
+  } finally {
+    await rm(partDir, { recursive: true, force: true });
+  }
+  return stills;
+}
+
+function backdrops(c: Clip): string[] {
+  if (c.kind === 'title') return c.backdrop ? [c.backdrop] : [];
+  const shots = c.kind === 'side' ? c.shots : [c];
+  return shots.flatMap((s) => (s.take.backdrop ? [s.take.backdrop] : []));
 }
 
 /** A part shorter than this many frames isn't worth a worker of its own. */
@@ -164,7 +207,7 @@ function inWorker(job: PartJob): Promise<PartResult> {
       settled = true;
       if (msg.ok) {
         // Buffers arrive as plain Uint8Arrays.
-        resolve({ stills: msg.result.stills.map(([n, s]) => [n, { ...s, jpeg: Buffer.from(s.jpeg) }]) });
+        resolve({ stills: msg.result.stills.map(([key, s]) => [key, { ...s, jpeg: Buffer.from(s.jpeg) }]) });
       } else reject(new Error(msg.error));
       void worker.terminate();
     });
@@ -174,7 +217,7 @@ function inWorker(job: PartJob): Promise<PartResult> {
 }
 
 /** GIFs need their own palette to look decent: build one from the video, then map to it. */
-async function toGif(bin: string, video: string, gif: string, width: number, fps: number): Promise<void> {
+export async function toGif(bin: string, video: string, gif: string, width: number, fps: number): Promise<void> {
   const palette = gif.replace(/\.gif$/, '.palette.png');
   const filters = `fps=${fps},scale=${width}:-1:flags=lanczos`;
   await run(bin, ['-y', '-loglevel', 'error', '-i', video, '-vf', `${filters},palettegen=stats_mode=diff`, palette]);

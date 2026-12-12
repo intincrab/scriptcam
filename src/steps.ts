@@ -266,6 +266,8 @@ export async function writeSteps(opts: {
   track: Track;
   steps: Step[];
   stills: Map<number, { jpeg: Buffer; outT: number }>;
+  /** Where the page sits in the stills, for the contact sheet. Default: as the take's render put it. */
+  window?: Box;
 }): Promise<StepsReport> {
   const { outDir, track, steps, stills } = opts;
   const dir = path.join(outDir, 'steps');
@@ -304,14 +306,14 @@ export async function writeSteps(opts: {
 
   const sheet = 'steps/sheet.jpg';
   const flagged = new Set(issues.flatMap((i) => (i.step ? [i.step] : [])));
-  await writeFile(path.join(outDir, sheet), await contactSheet(records, outDir, track.render?.window, flagged));
+  await writeFile(path.join(outDir, sheet), await contactSheet(records, outDir, opts.window ?? track.render?.window, flagged));
   const report: StepsReport = { version: 1, steps: records, issues, sheet };
   await writeFile(path.join(outDir, 'steps.json'), JSON.stringify(report, null, 2) + '\n');
   return report;
 }
 
 /** Every step's finished frame in a grid, numbered and labelled, for a human or a model to scan. */
-async function contactSheet(steps: StepRecord[], outDir: string, window: Box | undefined, flagged: Set<number>): Promise<Buffer> {
+export async function contactSheet(steps: StepRecord[], outDir: string, window: Box | undefined, flagged: Set<number>): Promise<Buffer> {
   const cols = 3;
   const cellW = 560;
   // Only the app window: the background around it says nothing about the step.

@@ -1,56 +1,275 @@
 import { readFile } from 'node:fs/promises';
-import { setImmediate as nextTurn } from 'node:timers/promises';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { loadImage, type Image } from '@napi-rs/canvas';
-import { Compositor } from './compose.ts';
+import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
+import { Compositor, drawBackground } from './compose.ts';
 import type { Look } from './look.ts';
 import { pipeTo, write } from './proc.ts';
 import { sceneFrame, type Scene } from './scene-frame.ts';
-import type { Size } from './types.ts';
+import type { Box, Size } from './types.ts';
 
-/** One stretch of the finished video, drawn and encoded on its own. */
-export interface PartJob {
+/** A recorded take, planned and ready to draw. */
+export interface TakeSource {
+  /** The take's out folder: scene sources are relative to it. */
   outDir: string;
   scene: Scene;
   look: Look;
   viewport: Size;
   deviceScaleFactor: number;
-  /** The background image file, when the look names one. */
+  /** The background image, an absolute path, when the look names one. */
   backdrop?: string;
-  /** Ticks from (inclusive) to (exclusive). */
+}
+
+/** A take shown from scene frame `from` on. */
+export interface TakeShot {
+  take: TakeSource;
+  from: number;
+  /** Shown above the window instead of the take's own window labels. */
+  label?: string;
+}
+
+/**
+ * A stretch of the output video, `frames` long from output frame `start`. Clips that
+ * overlap crossfade: the later one fades in over the earlier.
+ */
+export type Clip =
+  | ({ kind: 'take'; start: number; frames: number } & TakeShot)
+  | { kind: 'side'; start: number; frames: number; shots: TakeShot[] }
+  | { kind: 'title'; start: number; frames: number; title: string; sub?: string; look: Look; backdrop?: string };
+
+/** Keep the frame of one take at output frame `tick` as a still, drawn alone in its usual layout. */
+export interface StillRequest {
+  tick: number;
+  key: string;
+  clip: number;
+  /** For a side-by-side clip, which of its shots. */
+  shot: number;
+}
+
+/** One stretch of the finished video, drawn and encoded on its own. */
+export interface PartJob {
+  /** Every clip of the video, by index; clips outside this part are null. */
+  clips: (Clip | null)[];
+  size: Size;
+  /** Output frames from (inclusive) to (exclusive). */
   from: number;
   to: number;
   fps: number;
   /** The MP4 to write. */
   file: string;
-  /** Ticks that show a step's result: their frame is kept as that step's still. */
-  stills: [tick: number, steps: number[]][];
+  stills: StillRequest[];
   ffmpeg: string;
   /** Encoder threads for this part. */
   threads: number;
 }
 
 export interface PartResult {
-  stills: [step: number, still: { jpeg: Buffer; outT: number }][];
+  stills: [key: string, still: { jpeg: Buffer; outT: number }][];
 }
 
 /** x264 settings for every part: `veryfast` is about twice as fast as `medium` on screen footage, at no cost in size. */
 export const X264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18'];
 
-/** Draws ticks [from, to) and encodes them to `file`. */
+/** Windows side by side, each at its page's aspect ratio, as large as the padding allows. */
+export function sideRects(look: Look, viewports: Size[]): Box[] {
+  const { width: W, height: H } = look.size;
+  const pad = Math.round(Math.min(W, H) * look.padding);
+  const gap = Math.round(pad * 0.6);
+  const n = viewports.length;
+  const cellW = (W - 2 * pad - gap * (n - 1)) / n;
+  // Room above for the label pills.
+  const cellH = H - 2 * pad - Math.round(H * 0.05);
+  const sizes = viewports.map((v) => {
+    let w = cellW;
+    let h = (w * v.height) / v.width;
+    if (h > cellH) {
+      h = cellH;
+      w = (h * v.width) / v.height;
+    }
+    return { w: Math.round(w), h: Math.round(h) };
+  });
+  const total = sizes.reduce((s, z) => s + z.w, 0) + gap * (n - 1);
+  let x = Math.round((W - total) / 2);
+  return sizes.map((z) => {
+    const box = { x, y: Math.round((H - z.h) / 2 + H * 0.02), width: z.w, height: z.h };
+    x += z.w + gap;
+    return box;
+  });
+}
+
+/** Draws one take's frames through a compositor, decoding the next captured frame ahead. */
+class TakeDrawer {
+  readonly compositor: Compositor;
+  private readonly shot: TakeShot;
+  private loaded = -1;
+  private image: Image | undefined;
+  private next: { source: number; image: Promise<Image> } | undefined;
+
+  private constructor(shot: TakeShot, compositor: Compositor) {
+    this.shot = shot;
+    this.compositor = compositor;
+  }
+
+  static async create(shot: TakeShot, layout: ConstructorParameters<typeof Compositor>[4] = {}): Promise<TakeDrawer> {
+    const t = shot.take;
+    const backdrop = t.backdrop && !layout.shareWith ? await loadImage(t.backdrop) : undefined;
+    return new TakeDrawer(shot, new Compositor(t.look, t.viewport, t.deviceScaleFactor, backdrop, layout));
+  }
+
+  private decode(source: number): Promise<Image> {
+    const { outDir, scene } = this.shot.take;
+    return readFile(path.join(outDir, scene.sources[source]!)).then((bytes) => loadImage(bytes));
+  }
+
+  /** Draws scene frame `k` (held on the last frame past the end). */
+  async draw(k: number): Promise<void> {
+    const { scene } = this.shot.take;
+    const f = sceneFrame(scene, k);
+    if (f.source !== this.loaded || !this.image) {
+      this.image = this.next?.source === f.source ? await this.next.image : await this.decode(f.source);
+      this.loaded = f.source;
+      let upcoming: number | undefined;
+      for (let j = Math.max(0, k + 1); j < scene.rows.length; j++) {
+        const s = scene.rows[j]![0];
+        if (s !== f.source) {
+          upcoming = s;
+          break;
+        }
+      }
+      this.next = upcoming === undefined ? undefined : { source: upcoming, image: this.decode(upcoming) };
+    }
+    this.compositor.draw({
+      source: this.image,
+      crop: f.crop,
+      cursor: f.cursor,
+      ripples: f.ripples,
+      chip: f.chip,
+      label: this.shot.label ?? f.label,
+    });
+  }
+}
+
+/** Draws a clip at its own frame `local` (0 = the clip's first). */
+interface ClipDrawer {
+  canvas: Canvas;
+  draw(local: number): Promise<void>;
+  /** A still of one of its takes at `local`, as that take looks on its own. */
+  still(shot: number, local: number): Promise<Canvas>;
+}
+
+const offset = (s: TakeShot, local: number) => s.from + local;
+
+async function takeDrawer(clip: Extract<Clip, { kind: 'take' }>): Promise<ClipDrawer> {
+  const d = await TakeDrawer.create(clip);
+  return {
+    canvas: d.compositor.canvas,
+    draw: (local) => d.draw(offset(clip, local)),
+    async still(_shot, local) {
+      await d.draw(offset(clip, local));
+      return d.compositor.canvas;
+    },
+  };
+}
+
+async function sideDrawer(clip: Extract<Clip, { kind: 'side' }>, size: Size): Promise<ClipDrawer> {
+  const look = { ...clip.shots[0]!.take.look, size };
+  const rects = sideRects(look, clip.shots.map((s) => s.take.viewport));
+  const first = await TakeDrawer.create(clip.shots[0]!, { window: rects[0]!, shadows: rects });
+  const rest: TakeDrawer[] = [];
+  for (const [i, shot] of clip.shots.slice(1).entries()) {
+    rest.push(await TakeDrawer.create(shot, { window: rects[i + 1]!, shareWith: first.compositor }));
+  }
+  const solo = new Map<number, TakeDrawer>();
+  return {
+    canvas: first.compositor.canvas,
+    async draw(local) {
+      await first.draw(offset(clip.shots[0]!, local));
+      for (const [i, d] of rest.entries()) await d.draw(offset(clip.shots[i + 1]!, local));
+    },
+    async still(shot, local) {
+      let d = solo.get(shot);
+      if (!d) solo.set(shot, (d = await TakeDrawer.create(clip.shots[shot]!)));
+      await d.draw(offset(clip.shots[shot]!, local));
+      return d.compositor.canvas;
+    },
+  };
+}
+
+async function titleDrawer(clip: Extract<Clip, { kind: 'title' }>, fps: number): Promise<ClipDrawer> {
+  const { width: W, height: H } = clip.look.size;
+  const base = createCanvas(W, H);
+  drawBackground(base.getContext('2d'), clip.look, clip.backdrop ? await loadImage(clip.backdrop) : undefined);
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  return {
+    canvas,
+    async draw(local) {
+      ctx.drawImage(base, 0, 0);
+      // The text rises into place and fades in over the first 600 ms.
+      const p = Math.min(1, (local * 1000) / fps / 600);
+      const e = 1 - (1 - p) ** 3;
+      drawTitle(ctx, W, H, clip.title, clip.sub, e, (1 - e) * H * 0.025);
+    },
+    still: async () => canvas,
+  };
+}
+
+const FONT = '-apple-system, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif';
+
+function drawTitle(ctx: SKRSContext2D, W: number, H: number, title: string, sub: string | undefined, alpha: number, dy: number): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(20, 16, 60, 0.45)';
+  ctx.shadowBlur = H * 0.03;
+  const lines = title.split('\n');
+  // Shrink until the widest line fits in 84% of the frame.
+  let size = Math.round(H * 0.085);
+  for (;;) {
+    ctx.font = `700 ${size}px ${FONT}`;
+    if (size <= 12 || Math.max(...lines.map((l) => ctx.measureText(l).width)) <= W * 0.84) break;
+    size = Math.round(size * 0.92);
+  }
+  const lineH = size * 1.15;
+  const subSize = Math.round(H * 0.034);
+  const block = lines.length * lineH + (sub ? subSize * 2.2 : 0);
+  let y = H / 2 - block / 2 + lineH / 2 + dy;
+  for (const l of lines) {
+    ctx.fillText(l, W / 2, y);
+    y += lineH;
+  }
+  if (sub) {
+    ctx.font = `500 ${subSize}px ${FONT}`;
+    ctx.globalAlpha = alpha * 0.88;
+    ctx.fillText(sub, W / 2, y - lineH / 2 + subSize * 1.6);
+  }
+  ctx.restore();
+}
+
+async function clipDrawer(clip: Clip, size: Size, fps: number): Promise<ClipDrawer> {
+  if (clip.kind === 'take') return takeDrawer(clip);
+  if (clip.kind === 'side') return sideDrawer(clip, size);
+  return titleDrawer(clip, fps);
+}
+
+/** Draws output frames [from, to) and encodes them to `file`. */
 export async function renderPart(job: PartJob): Promise<PartResult> {
-  const { scene, look, fps } = job;
-  const backdrop = job.backdrop ? await loadImage(job.backdrop) : undefined;
-  const compositor = new Compositor(look, job.viewport, job.deviceScaleFactor, backdrop);
-  const stillTicks = new Map(job.stills);
+  const { size, fps } = job;
   const stills: PartResult['stills'] = [];
+  const wanted = new Map<number, StillRequest[]>();
+  for (const r of job.stills) wanted.set(r.tick, [...(wanted.get(r.tick) ?? []), r]);
+  const mix = createCanvas(size.width, size.height);
+  const mixCtx = mix.getContext('2d');
+  const drawers = new Map<number, ClipDrawer>();
   const enc = pipeTo(job.ffmpeg, [
     '-y',
     '-loglevel', 'error',
     '-f', 'rawvideo',
     '-pix_fmt', 'rgba',
-    '-s', `${look.size.width}x${look.size.height}`,
+    '-s', `${size.width}x${size.height}`,
     '-framerate', String(fps),
     '-i', '-',
     '-vf', 'format=yuv420p',
@@ -59,38 +278,48 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
     job.file,
   ]);
 
-  // Decode the next frame while this one is drawn and sent.
-  const decode = (source: number): Promise<Image> =>
-    readFile(path.join(job.outDir, scene.sources[source]!)).then((bytes) => loadImage(bytes));
-  let loaded = -1;
-  let image: Image | undefined;
-  let next: { source: number; image: Promise<Image> } | undefined;
-  const nextSource = (k: number): number | undefined => {
-    const current = sceneFrame(scene, k).source;
-    for (let j = k + 1; j < job.to; j++) {
-      const s = scene.rows[j]![0];
-      if (s !== current) return s;
-    }
-    return undefined;
-  };
   try {
     for (let k = job.from; k < job.to; k++) {
-      const f = sceneFrame(scene, k);
-      if (f.source !== loaded || !image) {
-        image = next?.source === f.source ? await next.image : await decode(f.source);
-        loaded = f.source;
-        const upcoming = nextSource(k);
-        next = upcoming === undefined ? undefined : { source: upcoming, image: decode(upcoming) };
+      const active: [number, Clip][] = [];
+      for (const [i, c] of job.clips.entries()) if (c && k >= c.start && k < c.start + c.frames) active.push([i, c]);
+      // Clips that ended are dropped, with their images.
+      for (const i of drawers.keys()) if (!active.some(([j]) => j === i)) drawers.delete(i);
+      const canvases: Canvas[] = [];
+      for (const [i, c] of active) {
+        let d = drawers.get(i);
+        if (!d) drawers.set(i, (d = await clipDrawer(c, size, fps)));
+        await d.draw(k - c.start);
+        canvases.push(d.canvas);
       }
-      compositor.draw({ source: image, crop: f.crop, cursor: f.cursor, ripples: f.ripples, chip: f.chip, label: f.label });
-      await write(enc.stdin, compositor.pixels());
+      let frame: Canvas;
+      if (canvases.length === 1) frame = canvases[0]!;
+      else if (canvases.length === 0) {
+        mixCtx.fillStyle = '#000';
+        mixCtx.fillRect(0, 0, size.width, size.height);
+        frame = mix;
+      } else {
+        // A crossfade: the later clip over the earlier, more opaque each frame.
+        const [, a] = active[0]!;
+        const [, b] = active[1]!;
+        const overlap = Math.max(1, a.start + a.frames - b.start);
+        mixCtx.globalAlpha = 1;
+        mixCtx.drawImage(canvases[0]!, 0, 0);
+        mixCtx.globalAlpha = Math.min(1, (k - b.start + 0.5) / overlap);
+        mixCtx.drawImage(canvases[1]!, 0, 0);
+        mixCtx.globalAlpha = 1;
+        frame = mix;
+      }
+      await write(enc.stdin, frame.data());
+      for (const r of wanted.get(k) ?? []) {
+        const c = job.clips[r.clip]!;
+        const d = drawers.get(r.clip)!;
+        const canvas = await d.still(r.shot, k - c.start);
+        stills.push([r.key, { jpeg: canvas.encodeSync('jpeg', 82), outT: Math.round((k * 1000) / fps) }]);
+      }
       // Each frame's pixels and decoded images are native memory that is freed in finalizers,
       // which only run when the event loop turns. Without this, a part grows by 8 MB a frame
       // until it finishes (5 GB for 600 frames).
       await nextTurn();
-      for (const n of stillTicks.get(k) ?? []) {
-        stills.push([n, { jpeg: compositor.canvas.encodeSync('jpeg', 82), outT: Math.round((k * 1000) / fps) }]);
-      }
     }
   } finally {
     enc.stdin.end();
