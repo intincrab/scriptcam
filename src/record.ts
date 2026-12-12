@@ -9,6 +9,7 @@ import { hasCommand } from './proc.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { pageInstrument } from './instrument.ts';
+import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
 import type { PageProblem, Take, Track } from './types.ts';
 import { VERSION } from './version.ts';
@@ -143,12 +144,19 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       if (frame === page.mainFrame()) raw.push({ kind: 'navigate', at: Date.now(), url: frame.url() });
     });
 
+    const input = await context.newCDPSession(page);
+    // Where the pointer is, for scroll(): the page reports every move.
+    const pointer = () => {
+      const last = raw.findLast((e) => e.kind === 'cursor' || e.kind === 'click');
+      return last && 'x' in last ? { x: last.x, y: last.y } : { x: viewport.width / 2, y: viewport.height / 2 };
+    };
     try {
       await take.run({
         page,
         context,
         mark: (label) => raw.push({ kind: 'mark', at: Date.now(), label }),
         pause: (ms) => page.waitForTimeout(ms),
+        scroll: (dy, scrollOpts) => smoothScroll(input, page, pointer(), dy, scrollOpts),
       });
     } catch (err) {
       const shot = path.join(outDir, 'failure.png');

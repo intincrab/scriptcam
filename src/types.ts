@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from 'playwright';
 import type { LookOptions } from './look.ts';
+import type { ScrollOptions } from './scroll.ts';
 
 /** Size in CSS pixels. */
 export interface Size {
@@ -49,6 +50,12 @@ export interface TakeContext {
   mark: (label: string) => void;
   /** Holds the camera still for `ms` milliseconds. */
   pause: (ms: number) => Promise<void>;
+  /**
+   * Scrolls by `dy` CSS px (negative is up) like a trackpad, eased over a few hundred ms,
+   * under the pointer or at `opts.at`. Smoother on video than looping `page.mouse.wheel`,
+   * which slowMo turns into a jump every few hundred ms.
+   */
+  scroll: (dy: number, opts?: ScrollOptions) => Promise<void>;
 }
 
 export type TakeFn = (ctx: TakeContext) => Promise<void>;

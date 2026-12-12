@@ -67,6 +67,8 @@ export default defineTake({ serve: './demo-app', url: '/' }, async ({ page, mark
 
 The steps are ordinary Playwright code. The recorder doesn't wrap Playwright's API. A script injected into the page watches for real input events, so any Playwright code is logged: `click`, `fill`, `check`, `selectOption`, keyboard and mouse calls, and code from an existing test.
 
+Besides `page`, a script gets `mark(label)` to name a moment, `pause(ms)` to hold the camera still, and `scroll(dy, { at, duration, dx })` to scroll like a trackpad. Use `scroll` rather than a loop of `page.mouse.wheel`: `slowMo` delays every wheel call, so the loop shows on video as a jump every few hundred milliseconds. `scroll` eases over half a second or more and gets a frame every 16–33 ms.
+
 | Option | Default | |
 |---|---|---|
 | `viewport` | 1280×800 | CSS pixels |

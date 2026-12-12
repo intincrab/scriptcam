@@ -1,4 +1,4 @@
-import type { Locator, Page } from 'playwright';
+import type { Locator } from 'playwright';
 import { defineTake } from '../../src/index.ts';
 import type { Box } from '../../src/types.ts';
 
@@ -20,13 +20,10 @@ async function act(name: string, locator: Locator, action: () => Promise<unknown
   expected.push({ name, box, before, after: Date.now() });
 }
 
-async function scrollBy(page: Page, dy: number): Promise<void> {
-  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, dy / 5);
-}
-
 export default defineTake(
-  { serve: './app', url: '/', viewport: { width: 960, height: 600 }, slowMo: 50, tail: 300 },
-  async ({ page, mark }) => {
+  // slowMo 200, so a loop of page.mouse.wheel would show as a jump every 200 ms.
+  { serve: './app', url: '/', viewport: { width: 960, height: 600 }, slowMo: 200, tail: 300 },
+  async ({ page, mark, scroll }) => {
     mark('start');
     const note = page.getByPlaceholder('Write a note');
     await act('note', note, () => note.click());
@@ -37,8 +34,7 @@ export default defineTake(
     const go = page.getByRole('button', { name: 'Go' });
     await act('go', go, () => go.click());
     await page.waitForTimeout(1200); // long enough for the camera to hold a shot
-    await page.mouse.move(400, 300);
-    await scrollBy(page, 600);
+    await scroll(600, { at: { x: 400, y: 300 } });
     await page.waitForTimeout(800);
     await page.getByRole('link', { name: 'Next page' }).click();
     await page.waitForLoadState('load');

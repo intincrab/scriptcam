@@ -2,14 +2,7 @@ import { defineTake } from '../src/index.ts';
 
 // About 30 seconds of a small task app: add a task, tick some off, filter,
 // scroll the list, then change a setting on a second page.
-export default defineTake({ serve: './demo-app', url: '/', slowMo: 400 }, async ({ page, mark, pause }) => {
-  const scroll = async (dy: number) => {
-    for (let i = 0; i < 10; i++) {
-      await page.mouse.wheel(0, dy / 10);
-      await page.waitForTimeout(40);
-    }
-  };
-
+export default defineTake({ serve: './demo-app', url: '/', slowMo: 400 }, async ({ page, mark, pause, scroll }) => {
   await pause(1000);
   mark('Add a task');
   const input = page.getByPlaceholder('Add a task');
@@ -31,9 +24,9 @@ export default defineTake({ serve: './demo-app', url: '/', slowMo: 400 }, async 
   await page.getByLabel('Filter tasks').selectOption('open');
   await pause(1500);
   await page.mouse.move(640, 520);
-  await scroll(900);
+  await scroll(320);
   await pause(1500);
-  await scroll(-900);
+  await scroll(-320);
   await pause(800);
   await page.getByLabel('Filter tasks').selectOption('all');
   await pause(1200);

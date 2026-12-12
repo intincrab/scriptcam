@@ -8,6 +8,7 @@ export { buildScene } from './scene.ts';
 export { sceneFrame } from './scene-frame.ts';
 export type { Scene, SceneFrame, SceneRow } from './scene-frame.ts';
 export type { LookOptions } from './look.ts';
+export type { ScrollOptions } from './scroll.ts';
 export type { CameraOptions } from './camera.ts';
 export type { IdleOptions } from './timeline.ts';
 export type { RecordOptions, RecordResult } from './record.ts';
