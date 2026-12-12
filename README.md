@@ -188,3 +188,7 @@ npm install && npx playwright install chromium
 npm test            # camera, cursor, timing, step and comparison unit tests, plus a recording test that checks boxes, timing and app errors against a real page
 npm run typecheck
 ```
+
+## Benchmark
+
+`npm run bench` times four scenarios, each in its own process: rendering the 28 s demo take at 1080p60 (`render`), a 3-minute take (`render-long`), a 3 s take recorded end to end to measure startup (`startup`), and `ci` with six short takes (`ci-load`). It prints time and peak memory, and how each compares with `bench/results/baseline.json`. `--save-baseline` keeps a run as that baseline, `--runs 3` takes the fastest of three, and `--only render,startup` picks scenarios. The demo take is recorded once into `bench/.cache` (`--fresh` records it again). Peak memory covers scriptcam's own process, not Chrome or ffmpeg.

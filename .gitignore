@@ -2,3 +2,5 @@ node_modules/
 dist/
 out/
 *.log
+bench/.cache/
+bench/results/
