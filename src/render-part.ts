@@ -199,7 +199,16 @@ async function sideDrawer(clip: Extract<Clip, { kind: 'side' }>, size: Size): Pr
 async function titleDrawer(clip: Extract<Clip, { kind: 'title' }>, fps: number): Promise<ClipDrawer> {
   const { width: W, height: H } = clip.look.size;
   const base = createCanvas(W, H);
-  drawBackground(base.getContext('2d'), clip.look, clip.backdrop ? await loadImage(clip.backdrop) : undefined);
+  const bctx = base.getContext('2d');
+  drawBackground(bctx, clip.look, clip.backdrop ? await loadImage(clip.backdrop) : undefined);
+  if (clip.backdrop) {
+    // A picture is busy and often light: darken it so white text reads, most at the centre.
+    const shade = bctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.65);
+    shade.addColorStop(0, 'rgba(12, 10, 24, 0.62)');
+    shade.addColorStop(1, 'rgba(12, 10, 24, 0.4)');
+    bctx.fillStyle = shade;
+    bctx.fillRect(0, 0, W, H);
+  }
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   return {
