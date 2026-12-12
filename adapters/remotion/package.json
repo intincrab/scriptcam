@@ -1,0 +1,18 @@
+{
+  "name": "@scriptcam/remotion",
+  "version": "0.0.1",
+  "description": "Play a scriptcam take inside a Remotion composition: real app footage with its camera, cursor and click ripples.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "remotion": ">=4",
+    "scriptcam": "*"
+  }
+}

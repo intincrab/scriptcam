@@ -1,0 +1,22 @@
+{
+  "name": "scriptcam-remotion-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "take": "node ../../src/cli.ts record ../tasks.take.ts --out public/take",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ProductVideo out/product-video.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@scriptcam/remotion": "file:../../adapters/remotion",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "scriptcam": "file:../.."
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}
