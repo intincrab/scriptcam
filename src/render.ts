@@ -198,10 +198,13 @@ const WORKER_BYTES = 250 * 1024 * 1024;
 export const defaultWorkers = (cores: number, freeBytes: number) =>
   Math.max(1, Math.min(6, Math.round(cores / 2.5), Math.floor((freeBytes - 512 * 1024 * 1024) / WORKER_BYTES)));
 
+/** The worker's module: render-part.ts from source, render-part.js once built. */
+const PART_URL = new URL(`./render-part${path.extname(new URL(import.meta.url).pathname)}`, import.meta.url);
+
 /** Runs one part in a worker thread. */
 function inWorker(job: PartJob): Promise<PartResult> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./render-part.ts', import.meta.url), { workerData: { scriptcamPart: job } });
+    const worker = new Worker(PART_URL, { workerData: { scriptcamPart: job } });
     let settled = false;
     worker.once('message', (msg: { ok: true; result: PartResult } | { ok: false; error: string }) => {
       settled = true;
