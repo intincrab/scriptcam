@@ -149,6 +149,10 @@ import { sceneFrame } from 'scriptcam/scene';
 const { source, crop, cursor, ripples, chip } = sceneFrame(scene, k);
 ```
 
+## Gallery
+
+[`examples/gallery`](examples/gallery) films four public open-source apps (Excalidraw, Squoosh, Hoppscotch and Plausible's live demo) with scripts of under 45 lines each.
+
 ## Remotion, HyperFrames, fframes
 
 scriptcam's own video is one way to finish a take. The adapters put the same footage, with the same camera, cursor and ripples, inside a video framework, so you can add titles, captions and transitions around real product footage:
