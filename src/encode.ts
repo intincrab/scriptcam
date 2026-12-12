@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeTo, write } from './proc.ts';
+import { X264 } from './render-part.ts';
 import type { FrameRef } from './types.ts';
 
 /**
@@ -40,9 +41,7 @@ export async function encodeFrames(opts: {
     '-framerate', String(fps),
     '-i', '-',
     '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p',
-    '-c:v', 'libx264',
-    '-preset', 'medium',
-    '-crf', '18',
+    ...X264,
     '-r', String(fps),
     '-movflags', '+faststart',
     path.join(outDir, opts.file),
