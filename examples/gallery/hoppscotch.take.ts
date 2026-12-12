@@ -1,7 +1,7 @@
 import { defineTake } from '../../src/index.ts';
 
 // Hoppscotch (hoppscotch.io): send a GET to a public API and read the response.
-export default defineTake({ baseURL: 'https://hoppscotch.io', url: '/', slowMo: 300 }, async ({ page, mark, pause, scroll }) => {
+export default defineTake({ baseURL: 'https://hoppscotch.io', url: '/', slowMo: 300, look: { background: '../backgrounds/peacock.jpg' } }, async ({ page, mark, pause, scroll }) => {
   await pause(800);
   mark('Enter a URL');
   const url = page.getByRole('textbox', { name: 'Enter a URL or paste a cURL command' });

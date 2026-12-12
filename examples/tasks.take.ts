@@ -2,7 +2,7 @@ import { defineTake } from '../src/index.ts';
 
 // About 30 seconds of a small task app: add a task, tick some off, filter,
 // scroll the list, then change a setting on a second page.
-export default defineTake({ serve: './demo-app', url: '/', slowMo: 400 }, async ({ page, mark, pause, scroll }) => {
+export default defineTake({ serve: './demo-app', url: '/', slowMo: 400, look: { background: './backgrounds/varanasi-ghats.jpg' } }, async ({ page, mark, pause, scroll }) => {
   await pause(1000);
   mark('Add a task');
   const input = page.getByPlaceholder('Add a task');

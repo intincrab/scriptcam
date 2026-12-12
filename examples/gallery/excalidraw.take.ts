@@ -1,7 +1,7 @@
 import { defineTake } from '../../src/index.ts';
 
 // Excalidraw (excalidraw.com): sketch a tiny flow, box → arrow → box, and label it.
-export default defineTake({ baseURL: 'https://excalidraw.com', url: '/', slowMo: 250 }, async ({ page, mark, pause }) => {
+export default defineTake({ baseURL: 'https://excalidraw.com', url: '/', slowMo: 250, look: { background: '../backgrounds/kolkata-tram.jpg' } }, async ({ page, mark, pause }) => {
   const drag = async (x1: number, y1: number, x2: number, y2: number) => {
     await page.mouse.move(x1, y1);
     await page.mouse.down();

@@ -2,7 +2,7 @@ import { defineTake } from '../../src/index.ts';
 
 // Squoosh (squoosh.app): open a sample photo, switch the codec, lower the quality,
 // and compare the two sides.
-export default defineTake({ baseURL: 'https://squoosh.app', url: '/', slowMo: 300 }, async ({ page, mark, pause }) => {
+export default defineTake({ baseURL: 'https://squoosh.app', url: '/', slowMo: 300, look: { background: '../backgrounds/tiger.jpg' } }, async ({ page, mark, pause }) => {
   await pause(800);
   mark('Open a sample photo');
   await page.getByRole('button', { name: /Large photo/ }).click();
