@@ -1,11 +1,12 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { availableParallelism, freemem } from 'node:os';
 import path from 'node:path';
-import { loadImage, type Image } from '@napi-rs/canvas';
-import { Compositor } from './compose.ts';
+import { Worker } from 'node:worker_threads';
 import { resolveLook, type LookOptions } from './look.ts';
-import { pipeTo, run, write } from './proc.ts';
+import { run } from './proc.ts';
+import { renderPart, type PartJob, type PartResult } from './render-part.ts';
 import { buildScene } from './scene.ts';
-import { sceneFrame, type Scene } from './scene-frame.ts';
+import type { Scene } from './scene-frame.ts';
 import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
 import type { Track } from './types.ts';
 
@@ -21,6 +22,8 @@ export interface RenderOptions {
   file?: string;
   /** Write steps/ (a still and a crop per step, a contact sheet) and steps.json. Default true. */
   steps?: boolean;
+  /** Worker threads that draw and encode parts of the video at once. Default: from cores and free memory, one for short videos. */
+  workers?: number;
   ffmpeg?: string;
 }
 
@@ -57,47 +60,60 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   // An image background is named relative to the take script, which sits relative to the out folder.
   const backdrop =
     typeof look.background === 'string'
-      ? await loadImage(path.resolve(path.dirname(path.resolve(outDir, track.script)), look.background)).catch((err: Error) => {
-          throw new Error(`Couldn't load the background image ${look.background}: ${err.message}`);
-        })
+      ? path.resolve(path.dirname(path.resolve(outDir, track.script)), look.background)
       : undefined;
-  const compositor = new Compositor(look, track.viewport, track.deviceScaleFactor, backdrop);
+  if (backdrop) {
+    await access(backdrop).catch((err: Error) => {
+      throw new Error(`Couldn't load the background image ${look.background}: ${err.message}`);
+    });
+  }
   const ffmpeg = opts.ffmpeg ?? 'ffmpeg';
-  const enc = pipeTo(ffmpeg, [
-    '-y',
-    '-loglevel', 'error',
-    '-f', 'rawvideo',
-    '-pix_fmt', 'rgba',
-    '-s', `${look.size.width}x${look.size.height}`,
-    '-framerate', String(fps),
-    '-i', '-',
-    '-vf', 'format=yuv420p',
-    '-c:v', 'libx264',
-    '-preset', 'medium',
-    '-crf', '18',
-    '-movflags', '+faststart',
-    video,
-  ]);
 
-  let loaded = -1;
-  let image: Image | undefined;
+  // The video is cut into parts, each drawn and encoded by its own worker, then joined
+  // without re-encoding. Short videos are one part: a worker costs more than it saves.
+  const cores = availableParallelism();
+  // A count asked for is kept (one frame a part at most); the default leaves short videos whole.
+  const count = Math.max(
+    1,
+    opts.workers ? Math.min(opts.workers, ticks) : Math.min(defaultWorkers(cores, freemem()), Math.floor(ticks / MIN_PART_TICKS) || 1),
+  );
+  const threads = Math.max(1, Math.floor(cores / count));
+  const partDir = path.join(outDir, '.render');
+  await rm(partDir, { recursive: true, force: true });
+  await mkdir(partDir, { recursive: true });
+  const jobs: PartJob[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.round((ticks * i) / count);
+    const to = Math.round((ticks * (i + 1)) / count);
+    jobs.push({
+      outDir,
+      scene,
+      look,
+      viewport: track.viewport,
+      deviceScaleFactor: track.deviceScaleFactor,
+      ...(backdrop ? { backdrop } : {}),
+      from,
+      to,
+      fps,
+      file: path.join(partDir, `part-${String(i).padStart(3, '0')}.mp4`),
+      stills: [...stillTicks].filter(([k]) => k >= from && k < to),
+      ffmpeg,
+      threads,
+    });
+  }
   try {
-    for (let k = 0; k < ticks; k++) {
-      const f = sceneFrame(scene, k);
-      if (f.source !== loaded || !image) {
-        image = await loadImage(await readFile(path.join(outDir, scene.sources[f.source]!)));
-        loaded = f.source;
-      }
-      compositor.draw({ source: image, crop: f.crop, cursor: f.cursor, ripples: f.ripples, chip: f.chip });
-      await write(enc.stdin, compositor.pixels());
-      for (const n of stillTicks.get(k) ?? []) {
-        stills.set(n, { jpeg: compositor.canvas.encodeSync('jpeg', 82), outT: Math.round((k * 1000) / fps) });
-      }
+    const parts = await Promise.all(jobs.map((job) => (count === 1 ? renderPart(job) : inWorker(job))));
+    for (const part of parts) for (const [n, still] of part.stills) stills.set(n, still);
+    if (count === 1) {
+      await run(ffmpeg, ['-y', '-loglevel', 'error', '-i', jobs[0]!.file, '-c', 'copy', '-movflags', '+faststart', video]);
+    } else {
+      const list = path.join(partDir, 'parts.txt');
+      await writeFile(list, jobs.map((j) => `file '${path.basename(j.file)}'`).join('\n') + '\n');
+      await run(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', video]);
     }
   } finally {
-    enc.stdin.end();
+    await rm(partDir, { recursive: true, force: true });
   }
-  await enc.done;
 
   let gif: string | undefined;
   if (opts.gif) {
@@ -123,6 +139,38 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
   const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills });
   return { video, ...(gif ? { gif } : {}), durationMs, frames: ticks, ...(report ? { steps: report } : {}) };
+}
+
+/** A part shorter than this many frames isn't worth a worker of its own. */
+const MIN_PART_TICKS = 120;
+
+/** What one render worker holds at its peak (images, canvases, its own heap), bytes. */
+const WORKER_BYTES = 250 * 1024 * 1024;
+
+/**
+ * About one worker per 2.5 cores: each also feeds an x264 encoder, and past that the
+ * CPU is full (on a 10-core Mac, 4 workers render as fast as 8 at 1 GB less memory).
+ * Never more than free memory allows, so several renders at once don't swap.
+ */
+export const defaultWorkers = (cores: number, freeBytes: number) =>
+  Math.max(1, Math.min(6, Math.round(cores / 2.5), Math.floor((freeBytes - 512 * 1024 * 1024) / WORKER_BYTES)));
+
+/** Runs one part in a worker thread. */
+function inWorker(job: PartJob): Promise<PartResult> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./render-part.ts', import.meta.url), { workerData: { scriptcamPart: job } });
+    let settled = false;
+    worker.once('message', (msg: { ok: true; result: PartResult } | { ok: false; error: string }) => {
+      settled = true;
+      if (msg.ok) {
+        // Buffers arrive as plain Uint8Arrays.
+        resolve({ stills: msg.result.stills.map(([n, s]) => [n, { ...s, jpeg: Buffer.from(s.jpeg) }]) });
+      } else reject(new Error(msg.error));
+      void worker.terminate();
+    });
+    worker.once('error', (err) => !settled && reject(err));
+    worker.once('exit', (code) => !settled && reject(new Error(`A render worker stopped with code ${code}`)));
+  });
 }
 
 /** GIFs need their own palette to look decent: build one from the video, then map to it. */
