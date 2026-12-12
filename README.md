@@ -167,14 +167,14 @@ scriptcam's own video is one way to finish a take. The adapters put the same foo
 ## How it works
 
 - **Frames:** Chrome's screencast sends a frame only when the page repaints, stamped with the time it was drawn. `--force-device-scale-factor` makes headless Chrome send them at full device resolution; without it they arrive at 1×.
-- **Actions:** an init script listens in the capture phase for `pointerdown`, `pointermove`, `input`, `keydown`, `change` and `scroll`. It reports the actionable element's box through a Playwright binding, using the page's high-resolution clock, which agrees with Chrome's frame clock to within ~10 ms.
+- **Actions:** an init script listens in the capture phase for `pointerdown`, `pointermove`, `input`, `keydown`, `change` and `scroll`. It reports the actionable element's box through a Playwright binding, using the page's high-resolution clock, which agrees with Chrome's frame clock to within ~10 ms. It runs in iframes too, nested or not: Node moves what they report onto the page by the iframe's position, border and padding, and a scroll of a framed document shows as that iframe scrolling.
 - **Video:** the camera, timing and cursor are planned into `scene.json` first, then each output frame is drawn from its row with Skia (`@napi-rs/canvas`): background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays, piped as raw pixels to FFmpeg. A 36-second recording renders in about 15 seconds on an M-series Mac. GIFs use a two-pass palette.
 
 Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `ffmpeg` on PATH for video.
 
 ## Not yet
 
-Iframes are skipped (their boxes would be in the wrong coordinates). Only the first tab is recorded. Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned next.
+Only the first tab is recorded. Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned next.
 
 ## Development
 

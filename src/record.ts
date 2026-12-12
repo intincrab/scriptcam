@@ -8,6 +8,7 @@ import { encodeFrames } from './encode.ts';
 import { hasCommand } from './proc.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
+import { FrameMapper } from './frames.ts';
 import { pageInstrument } from './instrument.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
@@ -103,8 +104,14 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       args: [`--force-device-scale-factor=${dpr}`],
     });
     const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, ...(baseURL ? { baseURL } : {}) });
-    await context.exposeBinding(BINDING, (_source, payload: RawEvent) => {
-      raw.push(payload);
+    const frames = new FrameMapper();
+    const pending: Promise<void>[] = [];
+    await context.exposeBinding(BINDING, (source, payload: RawEvent) => {
+      if (source.frame === source.page.mainFrame()) {
+        raw.push(payload);
+      } else {
+        pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
+      }
     });
     await context.addInitScript(pageInstrument, BINDING);
 
@@ -169,6 +176,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
 
     await page.waitForTimeout(cfg.tail ?? 1000);
     const endEpoch = Date.now();
+    await Promise.all(pending);
     const captured = await capture.stop();
     const frameSize = capture.frameSize();
     capture = undefined;

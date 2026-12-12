@@ -4,11 +4,14 @@
  * epoch milliseconds from the event itself, on the same clock as Chrome's
  * screencast timestamps.
  *
+ * It runs in iframes too, reporting in the frame's own coordinates; a scroll of
+ * the frame's document comes without a target.
+ *
  * This function is serialised with `toString()`: it must not reference anything
  * outside its own body.
  */
 export function pageInstrument(binding: string): void {
-  if (window !== window.top) return; // boxes inside iframes would be in the wrong coordinates
+  // Iframes report in their own coordinates; Node moves them onto the page (frames.ts).
   const flag = '__scriptcamInstalled';
   const win = window as unknown as Record<string, unknown>;
   if (win[flag]) return;

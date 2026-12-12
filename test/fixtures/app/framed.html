@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Framed</title>
+    <style>
+      body { margin: 0; font: 16px system-ui, sans-serif; background: #dde; }
+      h1 { margin: 0; padding: 20px 24px; font-size: 20px; }
+      /* Border and padding, so the frame's content is not at the element's corner. */
+      #outer { margin-left: 90px; width: 760px; height: 440px; border: 6px solid #445; padding: 4px; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <h1>An app inside an iframe</h1>
+    <iframe id="outer" title="Embedded app" src="/nested.html"></iframe>
+  </body>
+</html>
