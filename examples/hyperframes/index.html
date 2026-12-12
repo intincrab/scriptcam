@@ -10,12 +10,19 @@
       #root {
         width: 100%;
         height: 100%;
-        background: radial-gradient(120% 120% at 80% 0%, #3b1f5e 0%, #0d1024 60%);
+        overflow: hidden;
+        background: #0d1024;
         font-family: "Inter", sans-serif;
       }
+      /* A halftone picture from examples/backgrounds (copied by `npm run take`) under a dark
+         wash: deeper behind the title cards, lighter while the take plays, and always darker
+         at the bottom. */
+      #backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #wash { position: absolute; inset: 0; background: rgb(10, 12, 30); }
+      #shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(10, 12, 30, 0) 70%, rgba(10, 12, 30, 0.75) 100%); }
       .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-      .kicker { color: #c9a8ff; font-size: 34px; font-weight: 700; letter-spacing: 1px; }
-      .title { color: #fff; font-size: 96px; font-weight: 900; letter-spacing: -2px; margin-top: 8px; }
+      .kicker { color: #ffd59e; font-size: 34px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
+      .title { color: #fff; font-size: 96px; font-weight: 900; letter-spacing: -2px; margin-top: 8px; text-shadow: 0 4px 32px rgba(0, 0, 0, 0.6); }
       /* The take's frame: placed here, animated by the timeline below; the scene inside is the take. */
       #frame {
         position: absolute;
@@ -30,7 +37,10 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="36" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="31.5" data-width="1920" data-height="1080">
+      <img id="backdrop" src="assets/background.jpg" alt="" />
+      <div id="wash"></div>
+      <div id="shade"></div>
       <div id="intro" class="clip card" data-start="0" data-duration="2" data-track-index="0">
         <div id="intro-kicker" class="kicker">Acme Tasks</div>
         <div id="intro-title" class="title">Your week, in one list</div>
@@ -38,10 +48,10 @@
 
       <div id="frame">
         <!-- Written by `scriptcam hyperframes take . --name tasks` -->
-        <div id="tasks" class="clip" data-composition-id="tasks" data-composition-src="compositions/tasks.html" data-start="1.7" data-duration="32.133" data-track-index="1" data-track-kind="graphics" style="width: 1440px; height: 900px"></div>
+        <div id="tasks" class="clip" data-composition-id="tasks" data-composition-src="compositions/tasks.html" data-start="1.7" data-duration="27.667" data-track-index="1" data-track-kind="graphics" style="width: 1440px; height: 900px"></div>
       </div>
 
-      <div id="outro" class="clip card" data-start="33.6" data-duration="2.4" data-track-index="0">
+      <div id="outro" class="clip card" data-start="29.1" data-duration="2.4" data-track-index="0">
         <div id="outro-kicker" class="kicker">acme.example</div>
         <div id="outro-title" class="title">Try it free</div>
       </div>
@@ -54,9 +64,13 @@
       tl.fromTo('#intro', { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'none' }, 1.65);
       // The take rises into place, and fades as the end card comes in.
       tl.fromTo('#frame', { opacity: 0, y: 120, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'back.out(1.2)' }, 1.7);
-      tl.fromTo('#frame', { opacity: 1 }, { opacity: 0, duration: 0.35, ease: 'none', immediateRender: false }, 33.45);
-      tl.fromTo('#outro-kicker', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 33.7);
-      tl.fromTo('#outro-title', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, 33.8);
+      tl.fromTo('#frame', { opacity: 1 }, { opacity: 0, duration: 0.35, ease: 'none', immediateRender: false }, 28.95);
+      tl.fromTo('#outro-kicker', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 29.2);
+      tl.fromTo('#outro-title', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, 29.3);
+      // The picture drifts slowly closer; the wash lifts while the take plays.
+      tl.fromTo('#backdrop', { scale: 1 }, { scale: 1.08, duration: 31.5, ease: 'none' }, 0);
+      tl.fromTo('#wash', { opacity: 0.62 }, { opacity: 0.28, duration: 0.6, ease: 'none' }, 1.55);
+      tl.fromTo('#wash', { opacity: 0.28 }, { opacity: 0.62, duration: 0.6, ease: 'none', immediateRender: false }, 28.85);
       window.__timelines['main'] = tl;
     </script>
   </body>
