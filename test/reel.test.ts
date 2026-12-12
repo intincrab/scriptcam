@@ -77,3 +77,14 @@ test('--reuse joins the same recordings again without filming', async () => {
   assert.deepEqual(again.reused.sort(), ['basic', 'tabs', 'windows']);
   assert.equal(again.frames, result.frames);
 });
+
+test('a take cut into several clips keeps the steps of each', async () => {
+  const split = await recordReel({ script: path.join(here, 'fixtures/split.reel.ts'), outDir: out, fps: FPS, reuse: true });
+  assert.deepEqual(split.recorded, []);
+  const [first, , last] = split.clips;
+  const inFirst = split.steps.filter((s) => s.t >= first!.t && s.t < first!.end);
+  const inLast = split.steps.filter((s) => s.t >= last!.t && s.t <= last!.end);
+  assert.ok(inFirst.length > 0, 'no steps from the first clip');
+  assert.ok(inLast.length > 0, `no steps from the last clip: ${JSON.stringify(split.steps)}`);
+  assert.equal(new Set(split.steps.map((s) => s.n)).size, split.steps.length);
+});

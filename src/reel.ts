@@ -212,7 +212,8 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   const clips: Clip[] = [];
   const names: string[][] = [];
   const stills: StillRequest[] = [];
-  const shown = new Map<string, { name: string; take: TakeSource; clip: number; shot: number; from: number; frames: number }>();
+  // Every place each take is shown: a take trimmed into several clips appears more than once.
+  const shown = new Map<string, { name: string; take: TakeSource; clip: number; shot: number; from: number; frames: number }[]>();
   let end = 0;
   let fadeMs: number | undefined;
   const titleLook = resolveLook({ ...reelLook, size });
@@ -258,22 +259,24 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     const i = clips.push(clip) - 1;
     names.push(members.map((m) => m.name));
     for (const [j, m] of members.entries()) {
-      if (!shown.has(m.name)) shown.set(m.name, { name: m.name, take: m.take, clip: i, shot: j, from: m.from, frames: m.frames });
+      shown.set(m.name, [...(shown.get(m.name) ?? []), { name: m.name, take: m.take, clip: i, shot: j, from: m.from, frames: m.frames }]);
     }
   }
 
-  // A still for each step of a take where the reel first shows it, drawn as the take looks alone.
+  // A still for each step of a take, from the first clip that shows it, drawn as the take looks alone.
   const keep = new Map<string, number[]>();
-  for (const s of shown.values()) {
-    const c = clips[s.clip]!;
+  for (const [name, places] of shown) {
     const ns: number[] = [];
-    for (const st of s.take.scene.steps) {
-      const k = Math.round((st.outT / 1000) * fps);
-      if (k < s.from || k >= s.from + s.frames) continue; // trimmed out
-      stills.push({ tick: c.start + k - s.from, key: `${s.name}:${st.n}`, clip: s.clip, shot: s.shot });
-      ns.push(st.n);
+    for (const s of places) {
+      const c = clips[s.clip]!;
+      for (const st of s.take.scene.steps) {
+        const k = Math.round((st.outT / 1000) * fps);
+        if (ns.includes(st.n) || k < s.from || k >= s.from + s.frames) continue; // shown already, or trimmed out
+        stills.push({ tick: c.start + k - s.from, key: `${name}:${st.n}`, clip: s.clip, shot: s.shot });
+        ns.push(st.n);
+      }
     }
-    keep.set(s.name, ns);
+    keep.set(name, ns);
   }
 
   const video = path.join(outDir, 'video.mp4');
@@ -283,7 +286,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   const steps: ReelStep[] = [];
   const issues: (Issue & { take: string })[] = [];
   const sheetSteps: StepRecord[] = [];
-  for (const s of shown.values()) {
+  for (const s of [...shown.values()].map((places) => places[0]!)) {
     const track = tracks.get(s.name)!;
     const dir = path.join(outDir, s.name);
     const ns = new Set(keep.get(s.name));
