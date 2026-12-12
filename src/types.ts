@@ -38,6 +38,11 @@ export interface TakeConfig {
    * such as one `scriptcam login` wrote. Resolved relative to the script file.
    */
   storageState?: string;
+  /**
+   * Name of the first window, such as "Admin". Shown above the window, and in the steps,
+   * when the take opens other windows with `window()`. Default "Window 1".
+   */
+  label?: string;
   /** Delay Playwright inserts before every action, in ms. Default 300. */
   slowMo?: number;
   /** How long to keep filming after the script ends, in ms. Default 1000. */
@@ -54,9 +59,26 @@ export interface TakeConfig {
   look?: LookOptions;
 }
 
+/** Options for `window()`. */
+export interface WindowOptions {
+  /** Shown above the window and in the steps, such as "Customer". Default "Window 2", "Window 3"… */
+  label?: string;
+  /** A saved session for this window, so it can be signed in as someone else. Relative to the script. */
+  storageState?: string;
+  /** Page to open in it, relative to the base URL. */
+  url?: string;
+}
+
 export interface TakeContext {
   page: Page;
   context: BrowserContext;
+  /**
+   * Opens another browser window with its own cookies and storage (a separate
+   * Playwright context), to show a second user. It comes on camera at once, and the
+   * video cuts to whichever window the take acts in, as it does between tabs.
+   * Not available on the virtual clock.
+   */
+  window: (opts?: WindowOptions) => Promise<Page>;
   /** Labels a moment in the track, for chapters and captions later. */
   mark: (label: string) => void;
   /** Holds the camera still for `ms` milliseconds. */
@@ -149,6 +171,8 @@ export interface TabEvent extends EventBase {
   url: string;
   /** True for a tab the take just opened. */
   opened: boolean;
+  /** Set when the video moved to another window (see `window()`): that window's label. */
+  window?: string;
 }
 
 export interface MarkEvent extends EventBase {
@@ -200,6 +224,8 @@ export interface Track {
   frameSize: Size;
   /** Set when the take ran on the page's virtual clock: frames are evenly spaced, one per step. */
   clock?: 'virtual';
+  /** Set when the take opened other windows: the first window's label. Tab events name the rest. */
+  label?: string;
   frames: FrameRef[];
   /** The unedited screen, when recorded with `--raw`. */
   video?: { file: string; fps: number };

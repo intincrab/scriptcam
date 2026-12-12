@@ -46,6 +46,8 @@ export interface Scene {
   ripples: { t: number; end: number; x: number; y: number }[];
   /** A shortcut chip shown from `t` to `end`, fading in over 120 ms and out over 250 ms. */
   chips: { t: number; end: number; text: string }[];
+  /** Which window is on camera, by label, from `t` to `end`. Only for takes with more than one window. */
+  labels?: { t: number; end: number; text: string }[];
   /** Each step of the take: when it starts, and the output time of the frame that shows its result. */
   steps: { n: number; label: string; t: number; outT: number }[];
   /** The pointer as an SVG path, tip at (0, 0), about 12.6 × 19.8 units: fill dark, stroke white. */
@@ -64,6 +66,8 @@ export interface SceneFrame {
   cursor?: { x: number; y: number; scale: number };
   ripples: { x: number; y: number; progress: number }[];
   chip?: { text: string; alpha: number };
+  /** The label of the window on camera. */
+  label?: string;
 }
 
 /** The state of frame k, with ripples and chips resolved: what a renderer draws. */
@@ -89,5 +93,7 @@ export function sceneFrame(scene: Scene, k: number): SceneFrame {
     const alpha = Math.max(0, Math.min(1, (t - chip.t) / 120, (chip.end - t) / 250));
     frame.chip = { text: chip.text, alpha };
   }
+  const label = scene.labels?.findLast((l) => t >= l.t && t < l.end);
+  if (label) frame.label = label.text;
   return frame;
 }

@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
 import { keepNativeFrames, startVirtualCapture, type VirtualCapture } from './virtual.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
@@ -13,7 +13,7 @@ import { FrameMapper } from './frames.ts';
 import { pageInstrument } from './instrument.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
-import type { PageProblem, Take, Track } from './types.ts';
+import type { PageProblem, Take, Track, WindowOptions } from './types.ts';
 import { VERSION } from './version.ts';
 
 const BINDING = '__scriptcam_emit';
@@ -116,12 +116,20 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       // Without this, headless Chrome sends screencast frames at 1× whatever the context's scale factor.
       args: [`--force-device-scale-factor=${dpr}`],
     });
-    const context = await browser.newContext({
-      viewport,
-      deviceScaleFactor: dpr,
-      ...(baseURL ? { baseURL } : {}),
-      ...(cfg.storageState ? { storageState: path.resolve(path.dirname(scriptPath), cfg.storageState) } : {}),
-    });
+    const newContext = (storageState: string | undefined) =>
+      browser!.newContext({
+        viewport,
+        deviceScaleFactor: dpr,
+        ...(baseURL ? { baseURL } : {}),
+        ...(storageState ? { storageState: path.resolve(path.dirname(scriptPath), storageState) } : {}),
+      });
+    const context = await newContext(cfg.storageState);
+    // Every window is a context of its own: other cookies, so another user.
+    const windows = new Map<BrowserContext, string | undefined>([[context, cfg.label]]);
+    const windowLabel = (c: BrowserContext): string => {
+      const i = [...windows.keys()].indexOf(c);
+      return windows.get(c) ?? `Window ${i + 1}`;
+    };
     // The video films one tab at a time: the first, then any tab the take opens,
     // acts in or comes back to when the filmed one closes.
     const tabs = new Map<Page, number>();
@@ -134,11 +142,13 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     };
     const film = (p: Page, opened: boolean, at: number): void => {
       if (p === onCamera || p.isClosed()) return;
+      const before = onCamera;
       onCamera = p;
       forget(p);
       seen.push(p);
       if (!capture) return; // before the first frame, nothing to switch
-      raw.push({ kind: 'tab', at, url: p.url(), tab: tabs.get(p) ?? 0, opened });
+      const otherWindow = !before || before.context() !== p.context();
+      raw.push({ kind: 'tab', at, url: p.url(), tab: tabs.get(p) ?? 0, opened, ...(otherWindow ? { window: windowLabel(p.context()) } : {}) });
       const c = capture;
       switching = switching.then(() => c.follow(p)).catch(() => {});
     };
@@ -147,27 +157,6 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const pending: Promise<void>[] = [];
     // Actions that move the video to their tab; a tab scrolling or hovering on its own does not.
     const SWITCHES = new Set<RawEvent['kind']>(['click', 'input', 'key', 'change']);
-    await context.exposeBinding(BINDING, (source, sent: RawEvent) => {
-      // The page stamps its events with its own clock, which only agrees with the
-      // frames on the wall clock; on the virtual one, stamp them here.
-      const payload: RawEvent = virtual ? { ...sent, at: virtual.now() } : sent;
-      if (source.page !== onCamera) {
-        if (!SWITCHES.has(payload.kind)) return; // not on camera
-        film(source.page, false, payload.at - 1);
-      }
-      if (source.frame === source.page.mainFrame()) {
-        raw.push(payload);
-      } else {
-        pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
-      }
-    });
-    await context.addInitScript(pageInstrument, BINDING);
-    // The fake clock has to be in place before the app's first timer.
-    if (clock === 'virtual') {
-      await context.addInitScript(keepNativeFrames);
-      await context.clock.install();
-    }
-
     const problems: (Omit<PageProblem, 't'> & { at: number })[] = [];
     const note = (p: Omit<PageProblem, 't'>) => {
       if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: now() });
@@ -205,10 +194,35 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
         }
       });
     };
-    context.on('page', (p) => {
-      watch(p);
-      film(p, true, now());
-    });
+    /** Instruments a window: every page in it reports its events, and its new tabs come on camera. */
+    const prepare = async (c: BrowserContext): Promise<void> => {
+      await c.exposeBinding(BINDING, (source, sent: RawEvent) => {
+        // The page stamps its events with its own clock, which only agrees with the
+        // frames on the wall clock; on the virtual one, stamp them here.
+        const payload: RawEvent = virtual ? { ...sent, at: virtual.now() } : sent;
+        if (source.page !== onCamera) {
+          if (!SWITCHES.has(payload.kind)) return; // not on camera
+          film(source.page, false, payload.at - 1);
+        }
+        if (source.frame === source.page.mainFrame()) {
+          raw.push(payload);
+        } else {
+          pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
+        }
+      });
+      await c.addInitScript(pageInstrument, BINDING);
+      // The fake clock has to be in place before the app's first timer.
+      if (clock === 'virtual') {
+        await c.addInitScript(keepNativeFrames);
+        await c.clock.install();
+      }
+
+      c.on('page', (p) => {
+        watch(p);
+        film(p, true, now());
+      });
+    };
+    await prepare(context);
 
     const page = await context.newPage();
     if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
@@ -227,7 +241,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const inputs = new Map<Page, Promise<CDPSession>>();
     const input = (p: Page): Promise<CDPSession> => {
       let s = inputs.get(p);
-      if (!s) inputs.set(p, (s = context.newCDPSession(p)));
+      if (!s) inputs.set(p, (s = p.context().newCDPSession(p)));
       return s;
     };
     const filmed = (): Page => (onCamera && !onCamera.isClosed() ? onCamera : page);
@@ -241,6 +255,15 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
         page,
         context,
         mark: (label) => raw.push({ kind: 'mark', at: now(), label }),
+        window: async (w: WindowOptions = {}) => {
+          if (clock === 'virtual') throw new Error("window() isn't available on the virtual clock yet: use clock: 'real'");
+          const c = await newContext(w.storageState);
+          windows.set(c, w.label);
+          await prepare(c);
+          const p = await c.newPage(); // comes on camera through the page listener
+          if (w.url) await p.goto(w.url, { waitUntil: 'load' });
+          return p;
+        },
         pause: (ms) => (virtual ? virtual.wait(ms) : page.waitForTimeout(ms)),
         // scroll() always scrolls the tab on camera.
         scroll: async (dy, scrollOpts) => {
@@ -286,6 +309,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       deviceScaleFactor: dpr,
       frameSize,
       ...(clock === 'virtual' ? { clock } : {}),
+      ...(windows.size > 1 ? { label: windowLabel(context) } : {}),
       frames: captured.map((f) => ({ file: `frames/${f.file}`, t: Math.max(0, Math.round((f.epochMs - t0) * 10) / 10) })),
       events,
       cursor,

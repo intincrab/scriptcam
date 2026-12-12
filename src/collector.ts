@@ -10,7 +10,7 @@ export type RawEvent =
   | { kind: 'scroll'; at: number; x: number; y: number; target?: TargetInfo }
   | { kind: 'navigate'; at: number; url: string }
   /** Sent by the recorder when another tab comes on camera; `tab` numbers tabs from 0. */
-  | { kind: 'tab'; at: number; url: string; tab: number; opened: boolean }
+  | { kind: 'tab'; at: number; url: string; tab: number; opened: boolean; window?: string }
   | { kind: 'mark'; at: number; label: string };
 
 /** Keystrokes further apart than this start a new typing burst. */
@@ -109,7 +109,7 @@ export function buildEvents(raw: RawEvent[], t0: number): { events: TrackEvent[]
         tabs.set(e.tab, scrollPos);
         typing = undefined;
         scrolling = undefined;
-        events.push({ kind: 'tab', t, url: e.url, opened: e.opened });
+        events.push({ kind: 'tab', t, url: e.url, opened: e.opened, ...(e.window ? { window: e.window } : {}) });
         break;
       case 'mark':
         events.push({ kind: 'mark', t, label: e.label });

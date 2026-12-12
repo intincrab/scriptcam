@@ -14,65 +14,65 @@ export interface FrameInput {
   ripples: SceneFrame['ripples'];
   /** Shortcut chip and its opacity, 0–1. */
   chip?: { text: string; alpha: number };
+  /** The window's label, drawn above it. */
+  label?: string;
+}
+
+/** Where a compositor draws, for layouts other than one window in the middle. */
+export interface ComposeLayout {
+  /** The window, output px. Default: centred, as large as the padding allows. */
+  window?: Box;
+  /** Windows whose shadows go under the background drawn once. Default: just `window`. */
+  shadows?: Box[];
+  /** Draw on another compositor's canvas, without drawing the background again. */
+  shareWith?: Compositor;
 }
 
 /** Draws finished frames: background, framed window, camera crop and overlays. */
 export class Compositor {
   readonly canvas: Canvas;
   private readonly ctx: SKRSContext2D;
-  private readonly base: Canvas;
+  private readonly base: Canvas | undefined;
   private readonly win: Box;
   private readonly look: Look;
   private readonly deviceScaleFactor: number;
   private readonly backdrop: Image | undefined;
 
   /** `backdrop` is the background image, when the look names one. */
-  constructor(look: Look, viewport: Size, deviceScaleFactor: number, backdrop?: Image) {
+  constructor(look: Look, viewport: Size, deviceScaleFactor: number, backdrop?: Image, layout: ComposeLayout = {}) {
     this.look = look;
     this.backdrop = backdrop;
     this.deviceScaleFactor = deviceScaleFactor;
-    this.canvas = createCanvas(look.size.width, look.size.height);
+    this.canvas = layout.shareWith?.canvas ?? createCanvas(look.size.width, look.size.height);
     this.ctx = this.canvas.getContext('2d');
     this.ctx.imageSmoothingQuality = 'high';
-    this.win = windowRect(look, viewport);
-    this.base = this.drawBase();
+    this.win = layout.window ?? windowRect(look, viewport);
+    this.base = layout.shareWith ? undefined : this.drawBase(layout.shadows ?? [this.win]);
   }
 
-  /** The background and the window's shadow never change, so they are drawn once. */
-  private drawBase(): Canvas {
+  /** The window on the canvas, output px. */
+  get window(): Box {
+    return this.win;
+  }
+
+  /** The background and the windows' shadows never change, so they are drawn once. */
+  private drawBase(shadows: Box[]): Canvas {
     const { width, height } = this.look.size;
     const base = createCanvas(width, height);
     const ctx = base.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    if (this.backdrop) {
-      // Cover: scale to fill the frame, centred, cropping whichever sides overflow.
-      const img = this.backdrop;
-      const s = Math.max(width / img.width, height / img.height);
-      ctx.drawImage(img, (width - img.width * s) / 2, (height - img.height * s) / 2, img.width * s, img.height * s);
-    } else {
-      const [from, to] = this.look.background as [string, string];
-      const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, from);
-      grad.addColorStop(1, to);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
-      // A soft light from the top keeps a flat gradient from looking like a slide.
-      const glow = ctx.createRadialGradient(width * 0.3, -height * 0.2, 0, width * 0.3, -height * 0.2, width * 0.9);
-      glow.addColorStop(0, 'rgba(255,255,255,0.35)');
-      glow.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-    }
+    drawBackground(ctx, this.look, this.backdrop);
     if (this.look.shadow) {
-      const w = this.win;
-      ctx.save();
-      ctx.shadowColor = 'rgba(20, 16, 60, 0.38)';
-      ctx.shadowBlur = Math.round(height * 0.05);
-      ctx.shadowOffsetY = Math.round(height * 0.018);
-      ctx.fillStyle = '#000';
-      roundRect(ctx, w.x, w.y, w.width, w.height, this.look.radius);
-      ctx.fill();
-      ctx.restore();
+      for (const w of shadows) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(20, 16, 60, 0.38)';
+        ctx.shadowBlur = Math.round(height * 0.05);
+        ctx.shadowOffsetY = Math.round(height * 0.018);
+        ctx.fillStyle = '#000';
+        roundRect(ctx, w.x, w.y, w.width, w.height, this.look.radius);
+        ctx.fill();
+        ctx.restore();
+      }
     }
     return base;
   }
@@ -82,7 +82,7 @@ export class Compositor {
     const w = this.win;
     const rect = f.crop;
     const s = this.deviceScaleFactor;
-    ctx.drawImage(this.base, 0, 0);
+    if (this.base) ctx.drawImage(this.base, 0, 0);
 
     ctx.save();
     roundRect(ctx, w.x, w.y, w.width, w.height, this.look.radius);
@@ -110,6 +110,35 @@ export class Compositor {
     ctx.restore();
 
     if (f.chip && f.chip.alpha > 0) this.drawChip(f.chip.text, f.chip.alpha);
+    if (f.label) this.drawLabel(f.label);
+  }
+
+  /** A pill with the window's label, above its top-left corner, or just inside it when there is no room. */
+  private drawLabel(text: string): void {
+    const ctx = this.ctx;
+    const h = Math.round(this.look.size.height * 0.036);
+    const gap = Math.round(h * 0.3);
+    const outside = this.win.y >= h + gap * 2;
+    ctx.save();
+    ctx.font = `600 ${Math.round(h * 0.48)}px -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
+    const dot = h * 0.18;
+    const width = ctx.measureText(text).width + h * 0.7 + dot * 2 + h * 0.3;
+    const x = this.win.x + (outside ? 0 : gap);
+    const y = outside ? this.win.y - h - gap : this.win.y + gap;
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = h * 0.35;
+    ctx.fillStyle = 'rgba(24, 24, 32, 0.86)';
+    roundRect(ctx, x, y, width, h, h / 2);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#7ee2a8';
+    ctx.beginPath();
+    ctx.arc(x + h * 0.35 + dot, y + h / 2, dot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + h * 0.35 + dot * 2 + h * 0.3, y + h / 2 + 1);
+    ctx.restore();
   }
 
   private drawChip(text: string, alpha: number): void {
@@ -119,7 +148,7 @@ export class Compositor {
     ctx.globalAlpha = alpha;
     ctx.font = `600 ${Math.round(h * 0.46)}px -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
     const width = ctx.measureText(text).width + h * 0.9;
-    const x = (this.look.size.width - width) / 2;
+    const x = this.win.x + (this.win.width - width) / 2;
     const y = this.win.y + this.win.height - h * 1.6;
     ctx.shadowColor = 'rgba(0,0,0,0.3)';
     ctx.shadowBlur = h * 0.4;
@@ -141,6 +170,29 @@ export class Compositor {
 }
 
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
+
+/** The look's background over the whole canvas: the image scaled to cover, or the gradient with a soft light. */
+export function drawBackground(ctx: SKRSContext2D, look: Look, backdrop: Image | undefined): void {
+  const { width, height } = look.size;
+  if (backdrop) {
+    // Cover: scale to fill the frame, centred, cropping whichever sides overflow.
+    const s = Math.max(width / backdrop.width, height / backdrop.height);
+    ctx.drawImage(backdrop, (width - backdrop.width * s) / 2, (height - backdrop.height * s) / 2, backdrop.width * s, backdrop.height * s);
+    return;
+  }
+  const [from, to] = look.background as [string, string];
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, from);
+  grad.addColorStop(1, to);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+  // A soft light from the top keeps a flat gradient from looking like a slide.
+  const glow = ctx.createRadialGradient(width * 0.3, -height * 0.2, 0, width * 0.3, -height * 0.2, width * 0.9);
+  glow.addColorStop(0, 'rgba(255,255,255,0.35)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+}
 
 function roundRect(ctx: SKRSContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath();

@@ -73,6 +73,18 @@ For an app behind a sign-in, run `scriptcam login https://app.example.com --save
 
 The video films one tab at a time. A tab the take opens (a `target="_blank"` link, `window.open`, `context.newPage()`) comes on camera at once; a click, key or typing in another tab brings that tab back; closing the filmed tab returns to the one before it. `scroll` always scrolls the tab on camera, and the steps read "Open /help in a new tab" and "Go back to the tab with /tasks".
 
+To show two people using the app, open another window with `window()`. Each window is a separate browser session with its own cookies and storage, so each can sign in as a different user (`storageState`). The video cuts to whichever window the take acts in, and a label pill above the window says whose it is. Name the first window with the take's `label`:
+
+```ts
+export default defineTake({ url: '/orders', label: 'Admin', storageState: './admin.json' }, async ({ page, window }) => {
+  const customer = await window({ label: 'Customer', storageState: './customer.json', url: '/orders' });
+  await customer.getByRole('button', { name: 'Place order' }).click(); // the video cuts to the customer
+  await page.getByRole('button', { name: 'Approve' }).click(); // and back to the admin
+});
+```
+
+The steps read "Open /orders in the Customer window" and "Switch to the Admin window". `window()` needs the real clock. `look.labels: false` hides the pills.
+
 | Option | Default | |
 |---|---|---|
 | `viewport` | 1280×800 | CSS pixels |

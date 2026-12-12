@@ -82,7 +82,7 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
         const upcoming = nextSource(k);
         next = upcoming === undefined ? undefined : { source: upcoming, image: decode(upcoming) };
       }
-      compositor.draw({ source: image, crop: f.crop, cursor: f.cursor, ripples: f.ripples, chip: f.chip });
+      compositor.draw({ source: image, crop: f.crop, cursor: f.cursor, ripples: f.ripples, chip: f.chip, label: f.label });
       await write(enc.stdin, compositor.pixels());
       // Each frame's pixels and decoded images are native memory that is freed in finalizers,
       // which only run when the event loop turns. Without this, a part grows by 8 MB a frame

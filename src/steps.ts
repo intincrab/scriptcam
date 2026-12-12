@@ -61,9 +61,10 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
   let mark: string | undefined;
   // A new tab usually loads its page just after it opens: that is one step.
   let opened: Step | undefined;
+  let openedWindow: string | undefined;
   for (const e of events) {
     if (e.kind === 'navigate' && opened && e.t - opened.t <= NEW_TAB_LOAD_MS) {
-      opened.label = `Open ${shortUrl(e.url)} in a new tab`;
+      opened.label = openedWindow ? `Open ${shortUrl(e.url)} in the ${openedWindow} window` : `Open ${shortUrl(e.url)} in a new tab`;
       opened.at = e.t + 300;
       opened = undefined;
       continue;
@@ -121,12 +122,17 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
         break;
       case 'tab': {
         const blank = !e.url || e.url === 'about:blank';
-        const label = e.opened
-          ? blank ? 'Open a new tab' : `Open ${shortUrl(e.url)} in a new tab`
-          : `Go back to the tab with ${shortUrl(e.url)}`;
+        const label = e.window
+          ? e.opened
+            ? `Open the ${e.window} window`
+            : `Switch to the ${e.window} window`
+          : e.opened
+            ? blank ? 'Open a new tab' : `Open ${shortUrl(e.url)} in a new tab`
+            : `Go back to the tab with ${shortUrl(e.url)}`;
         const step: Step = { ...base, kind: e.kind, label, at: end + 300 };
         steps.push(step);
         if (e.opened) opened = step;
+        openedWindow = e.window;
         break;
       }
     }

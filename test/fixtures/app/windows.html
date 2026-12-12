@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Windows</title>
+    <style>
+      body { margin: 0; font: 16px system-ui, sans-serif; background: #eef; }
+      main { padding: 40px 24px; }
+      input, button { margin: 8px 8px 8px 0; padding: 12px 20px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Signed in as <span id="name">nobody</span></h1>
+      <p><input id="as" placeholder="Your name" /><button id="sign" type="button">Sign in</button></p>
+      <p><button id="act" type="button">Approve</button> <span id="log"></span></p>
+    </main>
+    <script>
+      const name = document.getElementById('name');
+      name.textContent = localStorage.getItem('who') || 'nobody';
+      document.getElementById('sign').addEventListener('click', () => {
+        localStorage.setItem('who', document.getElementById('as').value);
+        name.textContent = localStorage.getItem('who');
+        document.body.style.background = '#efe';
+      });
+      document.getElementById('act').addEventListener('click', () => {
+        document.getElementById('log').textContent = 'Approved by ' + name.textContent;
+        document.body.style.background = '#fed';
+      });
+    </script>
+  </body>
+</html>

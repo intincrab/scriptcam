@@ -26,6 +26,8 @@ export interface LookOptions {
   cursor?: boolean;
   /** Show shortcut keys (Enter, ⌘K…) as chips at the bottom. Default true. */
   keys?: boolean;
+  /** Show the window's label (see `window()`) above it, when a take films more than one. Default true. */
+  labels?: boolean;
 }
 
 export type Look = Required<Omit<LookOptions, 'camera' | 'speedUpIdle'>> & {
@@ -44,6 +46,7 @@ export function resolveLook(o: LookOptions = {}): Look {
     speedUpIdle: o.speedUpIdle ?? {},
     cursor: o.cursor ?? true,
     keys: o.keys ?? true,
+    labels: o.labels ?? true,
   };
 }
 

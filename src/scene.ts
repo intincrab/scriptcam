@@ -72,6 +72,21 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     outT: Math.min(Math.round((Math.min(frames - 1, Math.round((timeline.toOutput(s.at) / 1000) * fps)) * 1000) / fps), Math.round(timeline.duration)),
   }));
 
+  // The window on camera: the first, then each one a tab event moves to.
+  const labels: NonNullable<Scene['labels']> = [];
+  if (look.labels && track.label) {
+    let text = track.label;
+    let from = 0;
+    for (const e of track.events) {
+      if (e.kind !== 'tab' || !e.window || e.window === text) continue;
+      const at = out(e.t);
+      if (at > from) labels.push({ t: from, end: at, text });
+      text = e.window;
+      from = at;
+    }
+    labels.push({ t: from, end: Math.round((frames * 1000) / fps), text });
+  }
+
   const scene: Scene = {
     version: 1,
     fps,
@@ -87,6 +102,7 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     rows,
     ripples,
     chips,
+    ...(labels.length ? { labels } : {}),
     steps,
     cursorPath: CURSOR_PATH,
     cursorScale: CURSOR_SCALE,
