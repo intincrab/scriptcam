@@ -1,13 +1,15 @@
 # scriptcam
 
-**VHS for web apps.** Write a Playwright script; get a polished video of your real app, with zooms, a smooth cursor and a framed window, plus a log of every click, keystroke, scroll and page change with the exact on-screen box of each element it touched.
+**VHS for web apps.** Write a Playwright script; get a polished video of your real app, with zooms, a smooth cursor and a framed window, plus a log of every click, keystroke, scroll and page change with the exact on-screen box of each element it touched. Join several scripts into one edited video with title cards, cuts and crossfades.
 
-> Status: pre-release. Recording, the action log, the finished video, step checks, the GitHub Action and the Remotion, HyperFrames and fframes adapters work.
+> Status: pre-release. Recording (tabs, iframes, several signed-in users, a virtual clock), the action log, the finished video, reels, step checks, the GitHub Action and the Remotion, HyperFrames and fframes adapters work.
 
 ```bash
 node src/cli.ts record examples/tasks.take.ts --gif   # → out/tasks/video.mp4, video.gif, track.json, frames/
 node src/cli.ts render out/tasks                      # re-render the same recording with a different look
+node src/cli.ts reel launch.reel.ts                   # several takes → one video with title cards and fades
 node src/cli.ts ci examples/*.take.ts --baseline out  # film every take, say what changed since the last run
+node src/cli.ts login https://app.example.com --save auth.json   # sign in once, by hand, for takes behind a login
 ```
 
 ## What the finished video does
@@ -16,7 +18,10 @@ node src/cli.ts ci examples/*.take.ts --baseline out  # film every take, say wha
 - **Moves the cursor like a person.** Playwright teleports the pointer; scriptcam glides it along an eased, slightly curved path that arrives exactly when the click happens, with a press and a ripple.
 - **Shows shortcuts.** Enter, ⌘K and similar keys appear as chips at the bottom.
 - **Speeds up the waiting.** The middle of long pauses plays 6× faster; the moments before and after each action keep normal speed.
-- **Frames it.** 1920×1080, a soft gradient, a rounded window with a shadow. Change any of it with `look`.
+- **Frames it.** 1920×1080, a soft gradient or a picture, a rounded window with a shadow. Change any of it with `look`.
+- **Cuts between tabs and windows.** A new tab or a second user's window comes on camera when the script acts in it, with a label pill saying whose window it is.
+- **Joins takes into one video.** A reel puts takes, title cards and side-by-side clips in order, with cuts or crossfades, and can trim each take to its marks.
+- **Renders fast.** Frames are drawn and encoded in parallel across your cores: a 28 s video takes about 4 s on a 10-core Mac.
 
 ## Check every step at a glance
 
@@ -92,10 +97,13 @@ The steps read "Open /orders in the Customer window" and "Switch to the Admin wi
 | `serve` | — | Serve a static folder (relative to the script) and use it as the base URL |
 | `baseURL` | — | Base URL for a running app, when `serve` isn't used |
 | `url` | — | Opened before the clock starts, so the video begins on a loaded page |
+| `storageState` | — | A saved session to start signed in, such as `scriptcam login` writes (relative to the script) |
+| `label` | "Window 1" | Name of the first window, shown when the take opens others with `window()` |
+| `clock` | `'real'` | `'virtual'` steps the page's clock a frame at a time, so a busy machine can't drop frames |
 | `slowMo` | 300 | Delay before every Playwright action, ms |
 | `tail` | 1000 | Keep filming after the last step, ms |
 | `quality` | 92 | JPEG quality of captured frames |
-| `look` | — | The finished video: `size`, `background` (two colours, or an image file relative to the script), `padding`, `radius`, `shadow`, `camera` (or `false`), `speedUpIdle` (or `false`), `cursor`, `keys` |
+| `look` | — | The finished video: `size`, `background` (two colours, or an image file relative to the script), `padding`, `radius`, `shadow`, `camera` (or `false`), `speedUpIdle` (or `false`), `cursor`, `keys`, `labels` |
 
 ```ts
 defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
@@ -129,6 +137,26 @@ export default defineReel({
 node src/cli.ts reel launch.reel.ts             # films the takes side by side, then joins them
 node src/cli.ts reel launch.reel.ts --reuse     # edit the reel, join again without filming (about a second)
 ```
+
+To show one flow in parts, film it once with a `mark()` before each part and list the same take several times, each trimmed between two marks, with a title card between. It is filmed once, which also keeps state that lives only in the browser session (a filter, a grouping) from one part to the next:
+
+```ts
+const take = './grouping.take.ts'; // calls mark('assignee'), mark('status'), mark('collapse'), mark('end')
+export default defineReel({
+  fade: 350, // every join crossfades
+  clips: [
+    { title: 'Grouping in the bug tracker', sub: 'Issues', ms: 1800 },
+    { title: '1  Group by Assignee', ms: 1100 },
+    { take, from: 'assignee', to: 'status' },
+    { title: '2  Status inside each person', ms: 1300 },
+    { take, from: 'status', to: 'collapse' },
+    { title: '3  Collapse to see the counts', ms: 1100 },
+    { take, from: 'collapse', to: 'end' },
+  ],
+});
+```
+
+Title cards use the reel's background; a picture is darkened behind the text so it reads. A clip's `label` puts a pill above its window.
 
 It writes `out/launch/video.mp4`, and `reel.json` with each clip's start and end and every step on the reel's clock. `sheet.jpg` shows every step of every take. Each take keeps its own folder with frames, `track.json`, `scene.json` and steps. A side-by-side clip plays its takes at once, each from its own start, and lasts as long as the longest; a take that ends first holds its last frame. They were filmed apart, so for two people acting on each other's work use `window()` in one take instead. `fade` on the reel crossfades every join, and a fade never takes more than half of either clip.
 
@@ -185,6 +213,7 @@ Typed text is never recorded, only how many characters were typed. A select's ch
   "ripples": [{ "t": 4120, "end": 4620, "x": 1062, "y": 166 }],
   "chips": [{ "t": 7651, "end": 8751, "text": "↵ Enter" }],
   "steps": [{ "n": 1, "label": "Type 21 characters into \"Add a task\"", "t": 1350, "outT": 3700 }],
+  "labels": [{ "t": 0, "end": 4200, "text": "Admin" }],          // which window is on camera; only with window()
   "cursorPath": "M0 0L0 17L4.2 13.2…", "cursorScale": { "base": 1.25, "max": 1.5 }
 }
 ```
@@ -217,15 +246,30 @@ scriptcam's own video is one way to finish a take. The adapters put the same foo
 
 Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `ffmpeg` on PATH for video.
 
+## Recent changes
+
+- **Reels** (`scriptcam reel`): takes, title cards and side-by-side clips in one video, with cuts or crossfades and trims to marks. `--reuse` joins again from earlier recordings in about a second.
+- **Several users in one take** with `window()`: separate sign-ins, cuts between windows, label pills, steps that name each window.
+- **2.3× faster rendering:** parallel parts across worker threads and x264 `veryfast`. A per-frame memory leak (8 MB a frame) is fixed.
+- **`ci` records takes side by side** (`--jobs`): six short takes in 7.2 s instead of 17.9 s.
+- **`npm run bench`**, a benchmark of rendering, reels, startup and `ci` load against a saved baseline.
+- **`scriptcam login`** and the `storageState` option, for apps behind a sign-in.
+- **Tabs, iframes and a virtual clock**, from the earlier "Not yet" list.
+- Text drawn on the video (key chips, labels, title cards, sheets) now uses Helvetica Neue or Arial instead of an arbitrary fallback font.
+
 ## Not yet
 
-Running an existing `*.spec.ts` directly is planned next.
+- Running an existing `*.spec.ts` directly.
+- `window()` on the virtual clock.
+- Transitions other than a crossfade, and sound.
+- Filming two windows live side by side: a side-by-side clip plays takes that were filmed apart.
 
 ## Development
 
 ```bash
 npm install && npx playwright install chromium
-npm test            # camera, cursor, timing, step and comparison unit tests, plus a recording test that checks boxes, timing and app errors against a real page
+npm test            # unit tests for the camera, cursor, timing, steps and comparison, plus recordings of real pages: boxes, timing,
+                    # app errors, tabs, iframes, windows, the virtual clock, parallel render and reels
 npm run typecheck
 ```
 
