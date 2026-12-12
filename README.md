@@ -1,12 +1,21 @@
 # scriptcam
 
-**VHS for web apps.** Write a Playwright script; get a video of your real app plus a log of every click, keystroke, scroll and page change, with the exact on-screen box of each element it touched.
+**VHS for web apps.** Write a Playwright script; get a polished video of your real app, with zooms, a smooth cursor and a framed window, plus a log of every click, keystroke, scroll and page change with the exact on-screen box of each element it touched.
 
-> Status: week 1 of v0.1. Recording and the action log work. The camera (auto-zoom, smoothed cursor, padding and background) comes next. Today's `raw.mp4` is the unedited screen.
+> Status: pre-release. Recording, the action log and the finished video work. Agent-friendly checks, a GitHub Action and adapters for Remotion, HyperFrames and fframes are next.
 
 ```bash
-node src/cli.ts record examples/tasks.take.ts      # → out/tasks/raw.mp4, out/tasks/track.json, out/tasks/frames/
+node src/cli.ts record examples/tasks.take.ts --gif   # → out/tasks/video.mp4, video.gif, track.json, frames/
+node src/cli.ts render out/tasks                      # re-render the same recording with a different look
 ```
+
+## What the finished video does
+
+- **Zooms where the action is.** The camera knows the exact box of every element the script touched, so it frames the control instead of guessing from mouse movement. Actions close together share one shot, the camera pans between nearby shots and pulls back for scrolling and page changes, and every move eases on a critically damped spring, so nothing overshoots. Zooms too short to read are skipped.
+- **Moves the cursor like a person.** Playwright teleports the pointer; scriptcam glides it along an eased, slightly curved path that arrives exactly when the click happens, with a press and a ripple.
+- **Shows shortcuts.** Enter, ⌘K and similar keys appear as chips at the bottom.
+- **Speeds up the waiting.** The middle of long pauses plays 6× faster; the moments before and after each action keep normal speed.
+- **Frames it.** 1920×1080, a soft gradient, a rounded window with a shadow. Change any of it with `look`.
 
 ## A take
 
@@ -33,8 +42,13 @@ The steps are ordinary Playwright code. The recorder doesn't wrap Playwright's A
 | `slowMo` | 300 | Delay before every Playwright action, ms |
 | `tail` | 1000 | Keep filming after the last step, ms |
 | `quality` | 92 | JPEG quality of captured frames |
+| `look` | — | The finished video: `size`, `background` (two colours), `padding`, `radius`, `shadow`, `camera` (or `false`), `speedUpIdle` (or `false`), `cursor`, `keys` |
 
-CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--headed`, `--no-video`, `--json` (one JSON object for agents; a failed step also returns a screenshot path).
+```ts
+defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
+```
+
+CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--json` (one JSON object for agents; a failed step also returns a screenshot path).
 
 ## `track.json`
 
@@ -48,7 +62,6 @@ This is the contract other renderers (Remotion, HyperFrames, fframes) will read.
   "frameSize": { "width": 2560, "height": 1600 },
   "durationMs": 36464,
   "frames": [{ "file": "frames/000000.jpg", "t": 0 }],          // only when the page repainted
-  "video": { "file": "raw.mp4", "fps": 60 },
   "events": [
     { "kind": "click", "t": 1076, "x": 512, "y": 205, "button": 0,
       "target": { "tag": "input", "label": "Add a task", "selector": "#new-task",
@@ -60,7 +73,13 @@ This is the contract other renderers (Remotion, HyperFrames, fframes) will read.
     { "kind": "navigate", "t": 27590, "url": "http://127.0.0.1:52950/settings.html" },
     { "kind": "mark", "t": 27563, "label": "Change a setting" }
   ],
-  "cursor": [{ "t": 1076, "x": 512, "y": 205 }]
+  "cursor": [{ "t": 1076, "x": 512, "y": 205 }],
+  "render": {                                                    // written by render
+    "file": "video.mp4", "size": { "width": 1920, "height": 1080 }, "fps": 60, "durationMs": 32150,
+    "window": { "x": 218, "y": 76, "width": 1485, "height": 928 },
+    "camera": [{ "t": 398, "x": 640, "y": 297, "zoom": 1.35, "reason": "focus" }],   // recording time
+    "timeline": [{ "src0": 17173, "src1": 19886, "out0": 17173, "out1": 17625 }]     // recording → video time
+  }
 }
 ```
 
@@ -70,18 +89,18 @@ Typed text is never recorded, only how many characters were typed. A click on an
 
 - **Frames:** Chrome's screencast sends a frame only when the page repaints, stamped with the time it was drawn. `--force-device-scale-factor` makes headless Chrome send them at full device resolution; without it they arrive at 1×.
 - **Actions:** an init script listens in the capture phase for `pointerdown`, `pointermove`, `input`, `keydown`, `change` and `scroll`. It reports the actionable element's box through a Playwright binding, using the page's high-resolution clock, which agrees with Chrome's frame clock to within ~10 ms.
-- **Video:** frames are held until the next one arrived and piped to FFmpeg at a constant frame rate, so the MP4 is as long as the recording to within one frame.
+- **Video:** each output frame is drawn with Skia (`@napi-rs/canvas`): background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays, piped as raw pixels to FFmpeg. A 36-second recording renders in about 15 seconds on an M-series Mac. GIFs use a two-pass palette.
 
-Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `ffmpeg` on PATH for the MP4.
+Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `ffmpeg` on PATH for video.
 
 ## Not yet
 
-Iframes are skipped (their boxes would be in the wrong coordinates). Only the first tab is recorded. Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned for week 3.
+Iframes are skipped (their boxes would be in the wrong coordinates). Only the first tab is recorded. Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned next.
 
 ## Development
 
 ```bash
 npm install && npx playwright install chromium
-npm test            # unit tests + a recording test that checks boxes and timing against Playwright's own measurements
+npm test            # camera, cursor and timing unit tests, plus a recording test that checks boxes and timing against Playwright's own measurements
 npm run typecheck
 ```

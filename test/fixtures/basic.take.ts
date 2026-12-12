@@ -36,6 +36,7 @@ export default defineTake(
     await act('agree', agree, () => agree.check());
     const go = page.getByRole('button', { name: 'Go' });
     await act('go', go, () => go.click());
+    await page.waitForTimeout(1200); // long enough for the camera to hold a shot
     await page.mouse.move(400, 300);
     await scrollBy(page, 600);
     await page.waitForTimeout(800);

@@ -15,7 +15,7 @@ let result: RecordResult;
 let track: Track;
 
 before(async () => {
-  result = await record({ script: path.join(here, 'fixtures/basic.take.ts'), outDir: path.join(out, 'basic'), fps: 30 });
+  result = await record({ script: path.join(here, 'fixtures/basic.take.ts'), outDir: path.join(out, 'basic'), fps: 30, raw: true });
   track = JSON.parse(readFileSync(result.track, 'utf8')) as Track;
 });
 after(() => rmSync(out, { recursive: true, force: true }));
@@ -87,23 +87,41 @@ test('typed text is never written to the track', () => {
   assert.ok(!readFileSync(result.track, 'utf8').includes('hello'));
 });
 
-test('the MP4 is constant frame rate and as long as the recording', () => {
-  assert.ok(result.video && existsSync(result.video));
-  const probe = execFileSync('ffprobe', [
+function probe(file: string) {
+  const json = execFileSync('ffprobe', [
     '-v', 'error',
     '-select_streams', 'v:0',
     '-show_entries', 'stream=width,height,r_frame_rate:format=duration',
     '-of', 'json',
-    result.video,
+    file,
   ]);
-  const info = JSON.parse(probe.toString()) as {
+  const info = JSON.parse(json.toString()) as {
     streams: { width: number; height: number; r_frame_rate: string }[];
     format: { duration: string };
   };
-  assert.equal(info.streams[0]?.r_frame_rate, '30/1');
-  assert.equal(info.streams[0]?.width, 1920);
-  const seconds = Number(info.format.duration);
-  assert.ok(Math.abs(seconds * 1000 - track.durationMs) <= 1000 / 30 + 1, `${seconds}s vs ${track.durationMs}ms`);
+  return { ...info.streams[0]!, ms: Number(info.format.duration) * 1000 };
+}
+
+test('the raw MP4 is constant frame rate and as long as the recording', () => {
+  assert.ok(result.raw && existsSync(result.raw));
+  const raw = probe(result.raw);
+  assert.equal(raw.r_frame_rate, '30/1');
+  assert.equal(raw.width, 1920);
+  assert.ok(Math.abs(raw.ms - track.durationMs) <= 1000 / 30 + 1, `${raw.ms}ms vs ${track.durationMs}ms`);
+});
+
+test('the finished video is 1080p, matches its timeline, and the track records the camera', () => {
+  assert.ok(result.video && existsSync(result.video));
+  const video = probe(result.video);
+  assert.equal(video.width, 1920);
+  assert.equal(video.height, 1080);
+  const r = track.render;
+  assert.ok(r, 'track.json has a render section');
+  assert.ok(Math.abs(video.ms - r.durationMs) <= 1000 / 30 + 1, `${video.ms}ms vs ${r.durationMs}ms`);
+  assert.ok(r.durationMs <= track.durationMs + 1000 / 30, 'never longer than the recording, give or take a frame');
+  assert.equal(r.timeline.at(-1)?.src1, track.durationMs);
+  assert.ok(r.camera.some((k) => k.reason === 'focus'), 'the camera zoomed in at least once');
+  assert.ok(r.window.width > 0 && r.window.x + r.window.width <= 1920);
 });
 
 test('a failing step rejects with a screenshot of the moment it broke', async () => {

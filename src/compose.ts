@@ -1,0 +1,189 @@
+import { createCanvas, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
+import { viewRect, type View } from './camera.ts';
+import type { CursorState, Ripple } from './cursor.ts';
+import { windowRect, type Look } from './look.ts';
+import type { Box, Size } from './types.ts';
+
+export interface FrameInput {
+  source: Image;
+  view: View;
+  cursor?: CursorState;
+  ripples: Ripple[];
+  /** Shortcut chip and its opacity, 0–1. */
+  chip?: { text: string; alpha: number };
+}
+
+/** Draws finished frames: background, framed window, camera crop and overlays. */
+export class Compositor {
+  readonly canvas: Canvas;
+  private readonly ctx: SKRSContext2D;
+  private readonly base: Canvas;
+  private readonly win: Box;
+  private readonly look: Look;
+  private readonly viewport: Size;
+  private readonly deviceScaleFactor: number;
+
+  constructor(look: Look, viewport: Size, deviceScaleFactor: number) {
+    this.look = look;
+    this.viewport = viewport;
+    this.deviceScaleFactor = deviceScaleFactor;
+    this.canvas = createCanvas(look.size.width, look.size.height);
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.imageSmoothingQuality = 'high';
+    this.win = windowRect(look, viewport);
+    this.base = this.drawBase();
+  }
+
+  /** The background and the window's shadow never change, so they are drawn once. */
+  private drawBase(): Canvas {
+    const { width, height } = this.look.size;
+    const base = createCanvas(width, height);
+    const ctx = base.getContext('2d');
+    const [from, to] = this.look.background;
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, from);
+    grad.addColorStop(1, to);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+    // A soft light from the top keeps a flat gradient from looking like a slide.
+    const glow = ctx.createRadialGradient(width * 0.3, -height * 0.2, 0, width * 0.3, -height * 0.2, width * 0.9);
+    glow.addColorStop(0, 'rgba(255,255,255,0.35)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+    if (this.look.shadow) {
+      const w = this.win;
+      ctx.save();
+      ctx.shadowColor = 'rgba(20, 16, 60, 0.38)';
+      ctx.shadowBlur = Math.round(height * 0.05);
+      ctx.shadowOffsetY = Math.round(height * 0.018);
+      ctx.fillStyle = '#000';
+      roundRect(ctx, w.x, w.y, w.width, w.height, this.look.radius);
+      ctx.fill();
+      ctx.restore();
+    }
+    return base;
+  }
+
+  draw(f: FrameInput): void {
+    const ctx = this.ctx;
+    const w = this.win;
+    const rect = viewRect(f.view, this.viewport);
+    const s = this.deviceScaleFactor;
+    ctx.drawImage(this.base, 0, 0);
+
+    ctx.save();
+    roundRect(ctx, w.x, w.y, w.width, w.height, this.look.radius);
+    ctx.clip();
+    ctx.drawImage(f.source, rect.x * s, rect.y * s, rect.width * s, rect.height * s, w.x, w.y, w.width, w.height);
+
+    // Page CSS px → output px, through the camera.
+    const k = w.width / rect.width;
+    const toOut = (x: number, y: number) => [w.x + (x - rect.x) * k, w.y + (y - rect.y) * k] as const;
+    for (const r of f.ripples) {
+      const [x, y] = toOut(r.x, r.y);
+      const fade = 1 - r.progress;
+      ctx.beginPath();
+      ctx.arc(x, y, (10 + 24 * easeOut(r.progress)) * k, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.45 * fade})`;
+      ctx.fill();
+      ctx.lineWidth = 1.5 * k;
+      ctx.strokeStyle = `rgba(30,30,60,${0.35 * fade})`;
+      ctx.stroke();
+    }
+    if (f.cursor) {
+      const [x, y] = toOut(f.cursor.x, f.cursor.y);
+      // Grow with the zoom, but less than the page does, so it never looks huge.
+      const size = Math.min(1.5, Math.sqrt(k)) * f.cursor.press * 1.25;
+      drawArrow(ctx, x, y, size);
+    }
+    ctx.restore();
+
+    if (f.chip && f.chip.alpha > 0) this.drawChip(f.chip.text, f.chip.alpha);
+  }
+
+  private drawChip(text: string, alpha: number): void {
+    const ctx = this.ctx;
+    const h = Math.round(this.look.size.height * 0.05);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `600 ${Math.round(h * 0.46)}px -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
+    const width = ctx.measureText(text).width + h * 0.9;
+    const x = (this.look.size.width - width) / 2;
+    const y = this.win.y + this.win.height - h * 1.6;
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = h * 0.4;
+    ctx.fillStyle = 'rgba(24, 24, 32, 0.88)';
+    roundRect(ctx, x, y, width, h, h / 2);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + width / 2, y + h / 2 + 1);
+    ctx.restore();
+  }
+
+  /** The frame's pixels as RGBA. Every pixel is opaque, so premultiplied equals straight. */
+  pixels(): Buffer {
+    return this.canvas.data();
+  }
+}
+
+const easeOut = (p: number) => 1 - (1 - p) ** 3;
+
+function roundRect(ctx: SKRSContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/** A classic pointer, tip at (x, y), drawn in a 12×20 unit box. */
+function drawArrow(ctx: SKRSContext2D, x: number, y: number, scale: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 17);
+  ctx.lineTo(4.2, 13.2);
+  ctx.lineTo(7.2, 19.8);
+  ctx.lineTo(10, 18.6);
+  ctx.lineTo(7.1, 12.2);
+  ctx.lineTo(12.6, 12.2);
+  ctx.closePath();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = '#111';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#fff';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** "Meta+Shift+K" → "⌘ ⇧ K", "Enter" → "↵ Enter". */
+export function chipText(key: string): string {
+  const names: Record<string, string> = {
+    Meta: '⌘',
+    Control: '⌃',
+    Alt: '⌥',
+    Shift: '⇧',
+    Enter: '↵ Enter',
+    Escape: 'Esc',
+    Backspace: '⌫',
+    Tab: '⇥ Tab',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ' ': 'Space',
+  };
+  return key
+    .split(/\+(?=.)/) // "Meta++" is Meta and the plus key
+
+    .map((part) => names[part] ?? (part.length === 1 ? part.toUpperCase() : part))
+    .join(' ');
+}

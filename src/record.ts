@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Browser } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
-import { encodeFrames, hasFfmpeg } from './encode.ts';
+import { encodeFrames } from './encode.ts';
+import { hasCommand } from './proc.ts';
+import { render } from './render.ts';
 import { pageInstrument } from './instrument.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
 import type { Take, Track } from './types.ts';
@@ -22,18 +24,28 @@ export interface RecordOptions {
   fps?: number;
   /** Show the browser window while recording. */
   headed?: boolean;
-  /** Skip the MP4 and keep only frames + track. */
+  /** Skip every video and keep only frames + track. */
   noVideo?: boolean;
+  /** Also write the unedited screen as raw.mp4. */
+  raw?: boolean;
+  /** Also write a GIF of the finished video. */
+  gif?: boolean;
 }
 
 export interface RecordResult {
   outDir: string;
   track: string;
+  /** The finished video: zoomed, framed, with cursor. */
   video?: string;
+  gif?: string;
+  /** The unedited screen, with `raw`. */
+  raw?: string;
   frames: number;
   events: number;
+  /** Length of the recording; the finished video is shorter when pauses were sped up. */
   durationMs: number;
-  /** Set when the MP4 was skipped, with the reason. */
+  videoDurationMs?: number;
+  /** Set when the videos were skipped, with the reason. */
   warning?: string;
 }
 
@@ -65,7 +77,10 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const fps = opts.fps ?? 60;
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
-  await rm(framesDir, { recursive: true, force: true });
+  // A take replaces everything an earlier take left in the folder.
+  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json']) {
+    await rm(path.join(outDir, old), { recursive: true, force: true });
+  }
   await mkdir(outDir, { recursive: true });
 
   let server: StaticServer | undefined;
@@ -146,22 +161,31 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       cursor,
     };
 
-    let warning: string | undefined;
-    if (!opts.noVideo) {
-      if (await hasFfmpeg()) {
-        await encodeFrames({ outDir, frames: track.frames, durationMs, fps, file: 'raw.mp4' });
-        track.video = { file: 'raw.mp4', fps };
-      } else {
-        warning = 'ffmpeg was not found on PATH, so raw.mp4 was not written';
-      }
-    }
-
     const trackFile = path.join(outDir, 'track.json');
+    let warning: string | undefined;
+    const wantsVideo = !opts.noVideo;
+    const ffmpegOk = wantsVideo && (await hasCommand('ffmpeg'));
+    if (wantsVideo && !ffmpegOk) warning = 'ffmpeg was not found on PATH, so no video was written';
+    if (ffmpegOk && opts.raw) {
+      await encodeFrames({ outDir, frames: track.frames, durationMs, fps, file: 'raw.mp4' });
+      track.video = { file: 'raw.mp4', fps };
+    }
     await writeFile(trackFile, JSON.stringify(track, null, 2) + '\n');
+    // The browser is done; free it before the long encode.
+    await browser.close();
+    browser = undefined;
+    await server?.close();
+    server = undefined;
+
+    const rendered = ffmpegOk
+      ? await render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false })
+      : undefined;
     return {
       outDir,
       track: trackFile,
-      ...(track.video ? { video: path.join(outDir, track.video.file) } : {}),
+      ...(rendered ? { video: rendered.video, videoDurationMs: rendered.durationMs } : {}),
+      ...(rendered?.gif ? { gif: rendered.gif } : {}),
+      ...(track.video ? { raw: path.join(outDir, track.video.file) } : {}),
       frames: track.frames.length,
       events: events.length,
       durationMs,

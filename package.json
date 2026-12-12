@@ -26,6 +26,7 @@
     "demo": "node src/cli.ts record examples/tasks.take.ts --out out/tasks"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "playwright": "^1.66.0"
   },
   "devDependencies": {

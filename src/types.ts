@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from 'playwright';
+import type { LookOptions } from './look.ts';
 
 /** Size in CSS pixels. */
 export interface Size {
@@ -37,6 +38,8 @@ export interface TakeConfig {
   tail?: number;
   /** JPEG quality of captured frames, 1–100. Default 92. */
   quality?: number;
+  /** How the finished video looks: size, background, zoom, cursor. */
+  look?: LookOptions;
 }
 
 export interface TakeContext {
@@ -156,7 +159,22 @@ export interface Track {
   /** Size of the captured frames in device pixels. */
   frameSize: Size;
   frames: FrameRef[];
+  /** The unedited screen, when recorded with `--raw`. */
   video?: { file: string; fps: number };
   events: TrackEvent[];
   cursor: CursorSample[];
+  /** Written by `render`: the finished video and the camera that made it. */
+  render?: {
+    file: string;
+    gif?: string;
+    size: Size;
+    fps: number;
+    durationMs: number;
+    /** Where the page sits in the output, px. */
+    window: Box;
+    /** Camera targets in recording time; the camera eases towards each from its `t`. */
+    camera: { t: number; x: number; y: number; zoom: number; reason: 'overview' | 'focus' }[];
+    /** Recording time → output time. Pauses play faster. */
+    timeline: { src0: number; src1: number; out0: number; out1: number }[];
+  };
 }
