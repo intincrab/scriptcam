@@ -22,7 +22,7 @@ async function act(name: string, locator: Locator, action: () => Promise<unknown
 
 export default defineTake(
   // slowMo 200, so a loop of page.mouse.wheel would show as a jump every 200 ms.
-  { serve: './app', url: '/', viewport: { width: 960, height: 600 }, slowMo: 200, tail: 300 },
+  { serve: './app', url: '/', viewport: { width: 960, height: 600 }, slowMo: 200, tail: 300, look: { background: './backdrop.png' } },
   async ({ page, mark, scroll }) => {
     mark('start');
     const note = page.getByPlaceholder('Write a note');

@@ -131,6 +131,15 @@ test('the finished video is 1080p, matches its timeline, and the track records t
   assert.ok(r.window.width > 0 && r.window.x + r.window.width <= 1920);
 });
 
+test('an image background fills the frame around the window', () => {
+  // The fixture's backdrop.png is solid #d02020; the corner of the frame is all background.
+  const px = execFileSync('ffmpeg', ['-v', 'error', '-ss', '0.5', '-i', result.video!, '-frames:v', '1', '-vf', 'crop=8:8:4:4,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  const [r, g, b] = px;
+  assert.ok(r! > 170 && g! < 70 && b! < 70, `corner is rgb(${r}, ${g}, ${b})`);
+  const scene = JSON.parse(readFileSync(path.join(path.dirname(result.video!), 'scene.json'), 'utf8')) as Scene;
+  assert.deepEqual(scene.background, { image: './backdrop.png' });
+});
+
 test('scene.json has one row for every frame of the finished video', () => {
   const scene = JSON.parse(readFileSync(path.join(result.outDir, 'scene.json'), 'utf8')) as Scene;
   const frames = Number(

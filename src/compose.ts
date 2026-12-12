@@ -24,9 +24,12 @@ export class Compositor {
   private readonly win: Box;
   private readonly look: Look;
   private readonly deviceScaleFactor: number;
+  private readonly backdrop: Image | undefined;
 
-  constructor(look: Look, viewport: Size, deviceScaleFactor: number) {
+  /** `backdrop` is the background image, when the look names one. */
+  constructor(look: Look, viewport: Size, deviceScaleFactor: number, backdrop?: Image) {
     this.look = look;
+    this.backdrop = backdrop;
     this.deviceScaleFactor = deviceScaleFactor;
     this.canvas = createCanvas(look.size.width, look.size.height);
     this.ctx = this.canvas.getContext('2d');
@@ -40,18 +43,26 @@ export class Compositor {
     const { width, height } = this.look.size;
     const base = createCanvas(width, height);
     const ctx = base.getContext('2d');
-    const [from, to] = this.look.background;
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, from);
-    grad.addColorStop(1, to);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-    // A soft light from the top keeps a flat gradient from looking like a slide.
-    const glow = ctx.createRadialGradient(width * 0.3, -height * 0.2, 0, width * 0.3, -height * 0.2, width * 0.9);
-    glow.addColorStop(0, 'rgba(255,255,255,0.35)');
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = 'high';
+    if (this.backdrop) {
+      // Cover: scale to fill the frame, centred, cropping whichever sides overflow.
+      const img = this.backdrop;
+      const s = Math.max(width / img.width, height / img.height);
+      ctx.drawImage(img, (width - img.width * s) / 2, (height - img.height * s) / 2, img.width * s, img.height * s);
+    } else {
+      const [from, to] = this.look.background as [string, string];
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, from);
+      grad.addColorStop(1, to);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      // A soft light from the top keeps a flat gradient from looking like a slide.
+      const glow = ctx.createRadialGradient(width * 0.3, -height * 0.2, 0, width * 0.3, -height * 0.2, width * 0.9);
+      glow.addColorStop(0, 'rgba(255,255,255,0.35)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+    }
     if (this.look.shadow) {
       const w = this.win;
       ctx.save();

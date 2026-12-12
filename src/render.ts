@@ -54,7 +54,14 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
 
   const file = opts.file ?? 'video.mp4';
   const video = path.join(outDir, file);
-  const compositor = new Compositor(look, track.viewport, track.deviceScaleFactor);
+  // An image background is named relative to the take script, which sits relative to the out folder.
+  const backdrop =
+    typeof look.background === 'string'
+      ? await loadImage(path.resolve(path.dirname(path.resolve(outDir, track.script)), look.background)).catch((err: Error) => {
+          throw new Error(`Couldn't load the background image ${look.background}: ${err.message}`);
+        })
+      : undefined;
+  const compositor = new Compositor(look, track.viewport, track.deviceScaleFactor, backdrop);
   const ffmpeg = opts.ffmpeg ?? 'ffmpeg';
   const enc = pipeTo(ffmpeg, [
     '-y',

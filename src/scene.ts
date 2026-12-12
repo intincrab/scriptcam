@@ -80,7 +80,7 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     size: look.size,
     window: windowRect(look, viewport),
     radius: look.radius,
-    background: look.background,
+    background: typeof look.background === 'string' ? { image: look.background } : look.background,
     viewport,
     deviceScaleFactor: track.deviceScaleFactor,
     sources: track.frames.map((f) => f.file),

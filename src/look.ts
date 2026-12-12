@@ -6,8 +6,12 @@ import type { Size } from './types.ts';
 export interface LookOptions {
   /** Output size in pixels. Default 1920×1080. */
   size?: Size;
-  /** Background colours, top-left to bottom-right. Default a soft indigo-to-violet. */
-  background?: [string, string];
+  /**
+   * Two colours for a gradient, top-left to bottom-right, or an image file (PNG, JPEG,
+   * WebP) relative to the take script, scaled to cover the frame. Default a soft
+   * indigo-to-violet gradient.
+   */
+  background?: [string, string] | string;
   /** Space around the window, as a fraction of the output's shorter side. Default 0.07. */
   padding?: number;
   /** Corner radius of the window, output px. Default 18. */

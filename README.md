@@ -79,10 +79,11 @@ Besides `page`, a script gets `mark(label)` to name a moment, `pause(ms)` to hol
 | `slowMo` | 300 | Delay before every Playwright action, ms |
 | `tail` | 1000 | Keep filming after the last step, ms |
 | `quality` | 92 | JPEG quality of captured frames |
-| `look` | — | The finished video: `size`, `background` (two colours), `padding`, `radius`, `shadow`, `camera` (or `false`), `speedUpIdle` (or `false`), `cursor`, `keys` |
+| `look` | — | The finished video: `size`, `background` (two colours, or an image file relative to the script), `padding`, `radius`, `shadow`, `camera` (or `false`), `speedUpIdle` (or `false`), `cursor`, `keys` |
 
 ```ts
 defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
+defineTake({ url: '/', look: { background: './backgrounds/varanasi-ghats.jpg' } }, async ({ page }) => { /* … */ });
 ```
 
 CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).

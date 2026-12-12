@@ -33,7 +33,8 @@ export interface Scene {
   /** Where the built-in look puts the page, output px. Adapters may place it anywhere at the same aspect ratio. */
   window: Box;
   radius: number;
-  background: [string, string];
+  /** Gradient colours, or the image file as the take script names it. */
+  background: [string, string] | { image: string };
   /** The page, CSS px. */
   viewport: Size;
   /** Captured frames are this many device px per CSS px. */
