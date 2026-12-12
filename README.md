@@ -155,6 +155,7 @@ scriptcam's own video is one way to finish a take. The adapters put the same foo
 
 - **Remotion:** [`@scriptcam/remotion`](adapters/remotion) has `<ScriptcamClip scene={scene} />`, and `useScriptcamStep` for captions. Example: [`examples/remotion`](examples/remotion).
 - **HyperFrames:** `scriptcam hyperframes out/tasks my-video/` writes the take into a HyperFrames project as a scene (`compositions/tasks.html`, a paused GSAP timeline) and its video (`assets/tasks.mp4`), and prints the host element to place. Example: [`examples/hyperframes`](examples/hyperframes).
+- **fframes:** [`examples/fframes`](examples/fframes) reads `scene.json` and the take's frames in Rust and draws each frame as SVG. No adapter needed: the scene reader is about 130 lines.
 
 ## How it works
 
