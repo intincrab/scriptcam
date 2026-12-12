@@ -120,7 +120,7 @@ export class Compositor {
     const gap = Math.round(h * 0.3);
     const outside = this.win.y >= h + gap * 2;
     ctx.save();
-    ctx.font = `600 ${Math.round(h * 0.48)}px -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(h * 0.48)}px -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
     const dot = h * 0.18;
     const width = ctx.measureText(text).width + h * 0.7 + dot * 2 + h * 0.3;
     const x = this.win.x + (outside ? 0 : gap);
@@ -146,7 +146,7 @@ export class Compositor {
     const h = Math.round(this.look.size.height * 0.05);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `600 ${Math.round(h * 0.46)}px -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(h * 0.46)}px -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
     const width = ctx.measureText(text).width + h * 0.9;
     const x = this.win.x + (this.win.width - width) / 2;
     const y = this.win.y + this.win.height - h * 1.6;

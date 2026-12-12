@@ -326,7 +326,7 @@ async function contactSheet(steps: StepRecord[], outDir: string, window: Box | u
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#f4f4f6';
   ctx.fillRect(0, 0, width, height);
-  const font = '-apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif';
+  const font = '-apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif';
   for (const [i, s] of steps.entries()) {
     const x = gap + (i % cols) * (cellW + gap);
     const y = gap + Math.floor(i / cols) * (imgH + capH + gap);
