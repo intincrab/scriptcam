@@ -48,6 +48,8 @@ export interface StepsReport {
 
 /** A click this soon before a change or typing in the same element merges into it, ms. */
 const MERGE_MS = 1500;
+/** A page that loads this soon after its tab opened is that tab's page, ms. */
+const NEW_TAB_LOAD_MS = 3000;
 /** Time after an action before its result is judged, ms. */
 const RESULT_DELAY = 350;
 
@@ -57,7 +59,16 @@ const quote = (s: string | undefined) => (s ? `"${s}"` : 'the page');
 export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
   const steps: Step[] = [];
   let mark: string | undefined;
+  // A new tab usually loads its page just after it opens: that is one step.
+  let opened: Step | undefined;
   for (const e of events) {
+    if (e.kind === 'navigate' && opened && e.t - opened.t <= NEW_TAB_LOAD_MS) {
+      opened.label = `Open ${shortUrl(e.url)} in a new tab`;
+      opened.at = e.t + 300;
+      opened = undefined;
+      continue;
+    }
+    if (e.kind !== 'mark') opened = undefined;
     if (e.kind === 'mark') {
       mark = e.label;
       continue;
@@ -108,6 +119,16 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
       case 'navigate':
         steps.push({ ...base, kind: e.kind, label: `Open ${shortUrl(e.url)}`, at: end + 300 });
         break;
+      case 'tab': {
+        const blank = !e.url || e.url === 'about:blank';
+        const label = e.opened
+          ? blank ? 'Open a new tab' : `Open ${shortUrl(e.url)} in a new tab`
+          : `Go back to the tab with ${shortUrl(e.url)}`;
+        const step: Step = { ...base, kind: e.kind, label, at: end + 300 };
+        steps.push(step);
+        if (e.opened) opened = step;
+        break;
+      }
     }
   }
   // A click that only focuses a field or ticks a box is part of the step it leads to.

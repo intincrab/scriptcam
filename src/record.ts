@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
 import { encodeFrames } from './encode.ts';
@@ -104,9 +104,36 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       args: [`--force-device-scale-factor=${dpr}`],
     });
     const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, ...(baseURL ? { baseURL } : {}) });
+    // The video films one tab at a time: the first, then any tab the take opens,
+    // acts in or comes back to when the filmed one closes.
+    const tabs = new Map<Page, number>();
+    const seen: Page[] = []; // tabs in the order they were last on camera
+    let onCamera: Page | undefined;
+    let switching: Promise<void> = Promise.resolve();
+    const forget = (p: Page): void => {
+      const i = seen.indexOf(p);
+      if (i >= 0) seen.splice(i, 1);
+    };
+    const film = (p: Page, opened: boolean, at: number): void => {
+      if (p === onCamera || p.isClosed()) return;
+      onCamera = p;
+      forget(p);
+      seen.push(p);
+      if (!capture) return; // before the first frame, nothing to switch
+      raw.push({ kind: 'tab', at, url: p.url(), tab: tabs.get(p) ?? 0, opened });
+      const c = capture;
+      switching = switching.then(() => c.follow(p)).catch(() => {});
+    };
+
     const frames = new FrameMapper();
     const pending: Promise<void>[] = [];
+    // Actions that move the video to their tab; a tab scrolling or hovering on its own does not.
+    const SWITCHES = new Set<RawEvent['kind']>(['click', 'input', 'key', 'change']);
     await context.exposeBinding(BINDING, (source, payload: RawEvent) => {
+      if (source.page !== onCamera) {
+        if (!SWITCHES.has(payload.kind)) return; // not on camera
+        film(source.page, false, payload.at - 1);
+      }
       if (source.frame === source.page.mainFrame()) {
         raw.push(payload);
       } else {
@@ -115,29 +142,49 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     });
     await context.addInitScript(pageInstrument, BINDING);
 
-    const page = await context.newPage();
     const problems: (Omit<PageProblem, 't'> & { at: number })[] = [];
     const note = (p: Omit<PageProblem, 't'>) => {
       if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: Date.now() });
     };
-    page.on('pageerror', (err) => note({ kind: 'exception', message: err.message }));
-    page.on('console', (msg) => {
-      // Chrome echoes every failed request to the console; the response handler has it already.
-      if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
-        note({ kind: 'console', message: msg.text() });
-      }
+    const watch = (p: Page): void => {
+      tabs.set(p, tabs.size);
+      p.on('pageerror', (err) => note({ kind: 'exception', message: err.message }));
+      p.on('console', (msg) => {
+        // Chrome echoes every failed request to the console; the response handler has it already.
+        if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+          note({ kind: 'console', message: msg.text() });
+        }
+      });
+      p.on('requestfailed', (req) => {
+        const reason = req.failure()?.errorText ?? 'failed';
+        // Navigating away aborts requests in flight; that is not the app's fault.
+        if (!/ERR_ABORTED/.test(reason)) note({ kind: 'network', message: reason, url: bareUrl(req.url(), server?.url) });
+      });
+      p.on('response', (res) => {
+        const url = res.url();
+        if (res.status() >= 400 && !/\/favicon\.ico$/.test(new URL(url).pathname)) {
+          note({ kind: 'http', message: `${res.status()} ${res.statusText()}`.trim(), url: bareUrl(url, server?.url), status: res.status() });
+        }
+      });
+      p.on('framenavigated', (frame) => {
+        // Only what happens on camera belongs in the track.
+        if (capture && p === onCamera && frame === p.mainFrame()) raw.push({ kind: 'navigate', at: Date.now(), url: frame.url() });
+      });
+      p.on('close', () => {
+        forget(p);
+        const back = seen.at(-1);
+        if (p === onCamera && back) {
+          onCamera = undefined;
+          film(back, false, Date.now());
+        }
+      });
+    };
+    context.on('page', (p) => {
+      watch(p);
+      film(p, true, Date.now());
     });
-    page.on('requestfailed', (req) => {
-      const reason = req.failure()?.errorText ?? 'failed';
-      // Navigating away aborts requests in flight; that is not the app's fault.
-      if (!/ERR_ABORTED/.test(reason)) note({ kind: 'network', message: reason, url: bareUrl(req.url(), server?.url) });
-    });
-    page.on('response', (res) => {
-      const url = res.url();
-      if (res.status() >= 400 && !/\/favicon\.ico$/.test(new URL(url).pathname)) {
-        note({ kind: 'http', message: `${res.status()} ${res.statusText()}`.trim(), url: bareUrl(url, server?.url), status: res.status() });
-      }
-    });
+
+    const page = await context.newPage();
     if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
 
     capture = await startCapture(page, framesDir, {
@@ -147,11 +194,14 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const t0 = await capture.firstFrame(5000);
     // Only what happens on camera belongs in the track.
     raw.length = 0;
-    page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) raw.push({ kind: 'navigate', at: Date.now(), url: frame.url() });
-    });
 
-    const input = await context.newCDPSession(page);
+    const inputs = new Map<Page, Promise<CDPSession>>();
+    const input = (p: Page): Promise<CDPSession> => {
+      let s = inputs.get(p);
+      if (!s) inputs.set(p, (s = context.newCDPSession(p)));
+      return s;
+    };
+    const filmed = (): Page => (onCamera && !onCamera.isClosed() ? onCamera : page);
     // Where the pointer is, for scroll(): the page reports every move.
     const pointer = () => {
       const last = raw.findLast((e) => e.kind === 'cursor' || e.kind === 'click');
@@ -163,18 +213,25 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
         context,
         mark: (label) => raw.push({ kind: 'mark', at: Date.now(), label }),
         pause: (ms) => page.waitForTimeout(ms),
-        scroll: (dy, scrollOpts) => smoothScroll(input, page, pointer(), dy, scrollOpts),
+        // scroll() always scrolls the tab on camera.
+        scroll: async (dy, scrollOpts) => {
+          await switching;
+          const p = filmed();
+          await smoothScroll(await input(p), p, pointer(), dy, scrollOpts);
+        },
       });
     } catch (err) {
       const shot = path.join(outDir, 'failure.png');
-      const saved = await page
+      const saved = await filmed()
         .screenshot({ path: shot })
         .then(() => shot)
         .catch(() => undefined);
       throw new TakeError(err instanceof Error ? err.message : String(err), saved, err);
     }
 
-    await page.waitForTimeout(cfg.tail ?? 1000);
+    await switching;
+    // Not page.waitForTimeout: the take may have closed the first tab.
+    await new Promise((resolve) => setTimeout(resolve, cfg.tail ?? 1000));
     const endEpoch = Date.now();
     await Promise.all(pending);
     const captured = await capture.stop();

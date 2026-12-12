@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tabs</title>
+    <style>
+      body { margin: 0; font: 16px system-ui, sans-serif; background: #eef; }
+      main { padding: 40px 24px; }
+      a, button { display: inline-block; margin: 8px 0; padding: 12px 20px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>First tab</h1>
+      <p><a id="open" href="/help.html" target="_blank">Open help</a></p>
+      <p><button id="done" type="button">Done</button></p>
+    </main>
+    <script>
+      document.getElementById('done').addEventListener('click', () => (document.body.style.background = '#efe'));
+    </script>
+  </body>
+</html>

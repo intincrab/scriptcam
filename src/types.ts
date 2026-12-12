@@ -131,6 +131,15 @@ export interface NavigateEvent extends EventBase {
   url: string;
 }
 
+/** The video moved to another tab: one the take opened, or one it went back to. */
+export interface TabEvent extends EventBase {
+  kind: 'tab';
+  /** The tab's address when it came on camera; a new tab may still be blank. */
+  url: string;
+  /** True for a tab the take just opened. */
+  opened: boolean;
+}
+
 export interface MarkEvent extends EventBase {
   kind: 'mark';
   label: string;
@@ -143,6 +152,7 @@ export type TrackEvent =
   | ChangeEvent
   | ScrollEvent
   | NavigateEvent
+  | TabEvent
   | MarkEvent;
 
 export interface CursorSample {

@@ -9,6 +9,8 @@ export type RawEvent =
   | { kind: 'change'; at: number; state: string; option?: string; target?: TargetInfo }
   | { kind: 'scroll'; at: number; x: number; y: number; target?: TargetInfo }
   | { kind: 'navigate'; at: number; url: string }
+  /** Sent by the recorder when another tab comes on camera; `tab` numbers tabs from 0. */
+  | { kind: 'tab'; at: number; url: string; tab: number; opened: boolean }
   | { kind: 'mark'; at: number; label: string };
 
 /** Keystrokes further apart than this start a new typing burst. */
@@ -28,7 +30,10 @@ export function buildEvents(raw: RawEvent[], t0: number): { events: TrackEvent[]
   const rel = (at: number) => Math.max(0, Math.round((at - t0) * 10) / 10);
   const events: TrackEvent[] = [];
   const cursor: CursorSample[] = [];
-  const scrollPos = new Map<string, { x: number; y: number }>();
+  // Each tab keeps its own scroll positions, for when the video goes back to it.
+  const tabs = new Map<number, Map<string, { x: number; y: number }>>();
+  let scrollPos = new Map<string, { x: number; y: number }>();
+  tabs.set(0, scrollPos);
   let typing: Extract<TrackEvent, { kind: 'type' }> | undefined;
   let scrolling: { event: Extract<TrackEvent, { kind: 'scroll' }>; key: string } | undefined;
 
@@ -98,6 +103,13 @@ export function buildEvents(raw: RawEvent[], t0: number): { events: TrackEvent[]
         typing = undefined;
         scrolling = undefined;
         events.push({ kind: 'navigate', t, url: e.url });
+        break;
+      case 'tab':
+        scrollPos = tabs.get(e.tab) ?? new Map();
+        tabs.set(e.tab, scrollPos);
+        typing = undefined;
+        scrolling = undefined;
+        events.push({ kind: 'tab', t, url: e.url, opened: e.opened });
         break;
       case 'mark':
         events.push({ kind: 'mark', t, label: e.label });

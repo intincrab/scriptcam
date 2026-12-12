@@ -16,6 +16,8 @@ export interface FrameCapture {
   frameSize(): Size;
   /** Resolves with the first frame's time (epoch ms), or rejects after `timeoutMs`. */
   firstFrame(timeoutMs: number): Promise<number>;
+  /** Films another tab from now on, in the same frame sequence. */
+  follow(page: Page): Promise<void>;
 }
 
 interface ScreencastFrame {
@@ -43,7 +45,8 @@ export function jpegSize(buf: Buffer): Size | undefined {
 /**
  * Captures the page through Chrome's screencast. Chrome only sends a frame when
  * the page repaints, so frames are timestamped and resampled to a constant
- * frame rate later; a still page simply holds its last frame.
+ * frame rate later; a still page simply holds its last frame. `follow` moves the
+ * screencast to another tab; its frames continue the same sequence.
  */
 export async function startCapture(
   page: Page,
@@ -51,7 +54,6 @@ export async function startCapture(
   opts: { maxSize: Size; quality: number },
 ): Promise<FrameCapture> {
   await mkdir(dir, { recursive: true });
-  const session: CDPSession = await page.context().newCDPSession(page);
   const frames: CapturedFrame[] = [];
   const writes: Promise<void>[] = [];
   let size: Size = { width: 0, height: 0 };
@@ -59,9 +61,31 @@ export async function startCapture(
   let onFirst: ((epochMs: number) => void) | undefined;
   const first = new Promise<number>((resolve) => (onFirst = resolve));
 
-  session.on('Page.screencastFrame', (frame: ScreencastFrame) => {
-    // Ack first so Chrome can prepare the next frame while this one is written.
-    session.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
+  let session: CDPSession | undefined;
+
+  const film = async (target: Page): Promise<CDPSession> => {
+    const s = await target.context().newCDPSession(target);
+    s.on('Page.screencastFrame', (frame: ScreencastFrame) => {
+      // Ack first so Chrome can prepare the next frame while this one is written.
+      s.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
+      if (s === session) onFrame(frame);
+    });
+    await s.send('Page.startScreencast', {
+      format: 'jpeg',
+      quality: opts.quality,
+      maxWidth: opts.maxSize.width,
+      maxHeight: opts.maxSize.height,
+      everyNthFrame: 1,
+    });
+    return s;
+  };
+  const release = async (s: CDPSession | undefined): Promise<void> => {
+    if (!s) return;
+    await s.send('Page.stopScreencast').catch(() => {});
+    await s.detach().catch(() => {});
+  };
+
+  const onFrame = (frame: ScreencastFrame): void => {
     if (stopped) return;
     const epochMs = frame.metadata.timestamp ? frame.metadata.timestamp * 1000 : Date.now();
     const file = `${String(frames.length).padStart(6, '0')}.jpg`;
@@ -71,15 +95,9 @@ export async function startCapture(
     writes.push(writeFile(path.join(dir, file), bytes));
     onFirst?.(epochMs);
     onFirst = undefined;
-  });
+  };
 
-  await session.send('Page.startScreencast', {
-    format: 'jpeg',
-    quality: opts.quality,
-    maxWidth: opts.maxSize.width,
-    maxHeight: opts.maxSize.height,
-    everyNthFrame: 1,
-  });
+  session = await film(page);
 
   return {
     frameSize: () => size,
@@ -90,11 +108,19 @@ export async function startCapture(
       });
       return Promise.race([first, timeout]).finally(() => clearTimeout(timer));
     },
+    async follow(target) {
+      if (stopped) return;
+      const old = session;
+      // A tab in the background may not paint; bring it forward before filming it.
+      await target.bringToFront().catch(() => {});
+      const next = await film(target);
+      session = next;
+      await release(old);
+    },
     async stop() {
       stopped = true;
-      await session.send('Page.stopScreencast').catch(() => {});
+      await release(session);
       await Promise.all(writes);
-      await session.detach().catch(() => {});
       // Chrome's timestamps can arrive marginally out of order; the video needs them sorted.
       return frames.slice().sort((a, b) => a.epochMs - b.epochMs);
     },

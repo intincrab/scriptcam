@@ -113,7 +113,7 @@ export function planCamera(events: TrackEvent[], viewport: Size, options: Camera
   };
 
   for (const e of events) {
-    if (e.kind === 'scroll' || e.kind === 'navigate') {
+    if (e.kind === 'scroll' || e.kind === 'navigate' || e.kind === 'tab') {
       close();
       cuts.push(e.t);
       continue;

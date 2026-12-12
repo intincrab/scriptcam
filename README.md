@@ -69,6 +69,8 @@ The steps are ordinary Playwright code. The recorder doesn't wrap Playwright's A
 
 Besides `page`, a script gets `mark(label)` to name a moment, `pause(ms)` to hold the camera still, and `scroll(dy, { at, duration, dx })` to scroll like a trackpad. Use `scroll` rather than a loop of `page.mouse.wheel`: `slowMo` delays every wheel call, so the loop shows on video as a jump every few hundred milliseconds. `scroll` eases over half a second or more and gets a frame every 16–33 ms.
 
+The video films one tab at a time. A tab the take opens (a `target="_blank"` link, `window.open`, `context.newPage()`) comes on camera at once; a click, key or typing in another tab brings that tab back; closing the filmed tab returns to the one before it. `scroll` always scrolls the tab on camera, and the steps read "Open /help in a new tab" and "Go back to the tab with /tasks".
+
 | Option | Default | |
 |---|---|---|
 | `viewport` | 1280×800 | CSS pixels |
@@ -174,7 +176,7 @@ Requires Node ≥ 22.18 (scripts are TypeScript, run without a build step) and `
 
 ## Not yet
 
-Only the first tab is recorded. Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned next.
+Capture is real-time, not virtual-time, so a busy machine can drop frames. Running an existing `*.spec.ts` directly is planned next.
 
 ## Development
 
