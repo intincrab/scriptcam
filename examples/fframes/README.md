@@ -1,6 +1,6 @@
 # fframes example
 
-A product video around a scriptcam take, written in Rust with [fframes](https://github.com/dmtrKovalenko/fframes): a title card, the take in a floating window with captions from its steps, and an end card.
+A product video around a scriptcam take, written in Rust with [fframes](https://github.com/dmtrKovalenko/fframes): a title card, the take in a floating window with captions from its steps, and an end card, over a halftone picture of Ladakh from [`../backgrounds`](../backgrounds) (`--background` picks another).
 
 There is no adapter to install. `src/scene.rs` reads a take's `scene.json` the way scriptcam's own `sceneFrame` does, and `src/lib.rs` draws each frame: the page image the scene names for that frame, cropped to the camera with a nested `<svg viewBox>`, then the cursor, click ripples and shortcut chips.
 

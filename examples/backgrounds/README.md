@@ -8,6 +8,6 @@ Halftone illustrations of places in India, from the collection [20 Indian halfto
 | `kolkata-tram.jpg` | [`../gallery/excalidraw.take.ts`](../gallery/excalidraw.take.ts), [`../hyperframes`](../hyperframes) |
 | `tiger.jpg` | [`../gallery/squoosh.take.ts`](../gallery/squoosh.take.ts) |
 | `peacock.jpg` | [`../gallery/hoppscotch.take.ts`](../gallery/hoppscotch.take.ts) |
-| `ladakh.jpg` | [`../gallery/plausible.take.ts`](../gallery/plausible.take.ts) |
+| `ladakh.jpg` | [`../gallery/plausible.take.ts`](../gallery/plausible.take.ts), [`../fframes`](../fframes) |
 
 Set one with `look: { background: '../backgrounds/tiger.jpg' }`; the path is relative to the take script. The image is scaled to cover the frame.

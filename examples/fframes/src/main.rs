@@ -21,6 +21,9 @@ struct VideoArgs {
     /// A scriptcam out folder: scene.json and frames/.
     #[arg(long, default_value = "../../out/tasks", global = true)]
     take: PathBuf,
+    /// The picture behind the video.
+    #[arg(long, default_value = "../backgrounds/ladakh.jpg", global = true)]
+    background: PathBuf,
     #[arg(long, default_value = "Acme Tasks", global = true)]
     title: String,
     #[arg(long, default_value = "Your week, in one list", global = true)]
@@ -30,7 +33,7 @@ struct VideoArgs {
 fn main() -> ExitCode {
     let args = cli::parse::<VideoArgs>();
     let media = ProductMedia::prepare().expect("media");
-    let video = match ProductVideo::load(&args.app.take, &args.app.title, &args.app.tagline) {
+    let video = match ProductVideo::load(&args.app.take, &args.app.background, &args.app.title, &args.app.tagline) {
         Ok(video) => video,
         Err(e) => {
             eprintln!("Couldn't read the take: {e}\nFilm one first: `node src/cli.ts record examples/tasks.take.ts` in the scriptcam folder.");

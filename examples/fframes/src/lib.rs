@@ -21,6 +21,8 @@ const FPS: usize = 30;
 
 const FONT: &str = "DM Sans";
 const WEIGHT: u16 = 500;
+/// Warm, to sit on the halftone pictures.
+const ACCENT: &str = "#ffd59e";
 /// The take starts while the title card fades.
 const TAKE_START: f32 = 1.7;
 const OUTRO: f32 = 2.4;
@@ -35,17 +37,23 @@ pub struct ProductVideo {
     scene: Scene,
     /// The take's JPEGs, read once; each frame decodes the one it shows.
     jpegs: Vec<Vec<u8>>,
+    /// The picture behind everything, decoded once.
+    backdrop: ImageData<'static>,
 }
 
 impl ProductVideo {
-    pub fn load(take: &Path, title: &str, tagline: &str) -> Result<Self, String> {
+    pub fn load(take: &Path, background: &Path, title: &str, tagline: &str) -> Result<Self, String> {
         let scene = Scene::load(take)?;
+        let bytes = std::fs::read(background).map_err(|e| format!("{}: {e}", background.display()))?;
+        // Kept for the life of the program, like the video itself.
+        let backdrop = ImageData::new_from_bytes("backdrop", Box::leak(bytes.into_boxed_slice()))
+            .map_err(|e| format!("{}: {e:?}", background.display()))?;
         let jpegs = scene
             .sources
             .iter()
             .map(|s| std::fs::read(take.join(s)).map_err(|e| format!("{s}: {e}")))
             .collect::<Result<_, _>>()?;
-        Ok(Self { title: title.into(), tagline: tagline.into(), scene, jpegs })
+        Ok(Self { title: title.into(), tagline: tagline.into(), scene, jpegs, backdrop })
     }
 
     fn outro_start(&self) -> f32 {
@@ -111,8 +119,8 @@ impl ProductVideo {
 
         let caption = match f.step {
             Some(s) => fframes::svgr!(
-                <text x={wx} y={wy + wh + 58.} font-family={FONT} font-size="30" font-weight={WEIGHT} fill="#c9c3e6">
-                    <tspan fill="#8b7cf6">{format!("{}  ", s.n)}</tspan>{s.label.as_str()}
+                <text x={wx} y={wy + wh + 58.} font-family={FONT} font-size="30" font-weight={WEIGHT} fill="#fff" filter="url(#text-shadow)">
+                    <tspan fill={ACCENT}>{format!("{}  ", s.n)}</tspan>{s.label.as_str()}
                 </text>
             ),
             None => Svgr::empty(),
@@ -146,8 +154,8 @@ impl ProductVideo {
         let fade_in = if start == 0. { 1. } else { ((t - start) / 0.5).clamp(0., 1.) };
         let fade_out = ((end - t) / 0.3).clamp(0., 1.);
         fframes::svgr!(
-            <g opacity={fade_in * fade_out} transform={Transform::translate(0, rise)}>
-                <text x={WIDTH as f32 / 2.} y="500" font-family={FONT} font-size="34" font-weight="700" fill="#c9a8ff" text-anchor="middle">{kicker}</text>
+            <g opacity={fade_in * fade_out} transform={Transform::translate(0, rise)} filter="url(#text-shadow)">
+                <text x={WIDTH as f32 / 2.} y="500" font-family={FONT} font-size="34" font-weight="700" fill={ACCENT} text-anchor="middle">{kicker}</text>
                 <text x={WIDTH as f32 / 2.} y="610" font-family={FONT} font-size="96" font-weight="700" fill="#fff" text-anchor="middle">{title}</text>
             </g>
         )
@@ -178,17 +186,26 @@ impl Video for ProductVideo {
         let t = frame.seconds();
         let take = if t >= TAKE_START { self.take(&mut frame, ctx) } else { Svgr::empty() };
         let o = self.outro_start();
+        // The picture drifts slowly closer; a dark wash keeps the type readable, deeper
+        // behind the title cards and lighter while the take plays.
+        let zoom = 1. + 0.08 * t / (o + OUTRO);
+        let wash = 0.62 - 0.34 * ((t - (TAKE_START - 0.15)) / 0.6).min((o + 0.45 - t) / 0.6).clamp(0., 1.);
+        let (cx, cy) = (WIDTH as f32 / 2., HEIGHT as f32 / 2.);
         fframes::svgr!(
             <svg xmlns="http://www.w3.org/2000/svg" viewBox={format!("0 0 {WIDTH} {HEIGHT}")} width={WIDTH} height={HEIGHT}>
                 <defs>
-                    <radialGradient id="bg" cx="0.8" cy="0" r="1.2">
-                        <stop offset="0" stop-color="#3b1f5e" />
-                        <stop offset="0.6" stop-color="#0d1024" />
-                    </radialGradient>
+                    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0.7" stop-color="#0a0c1e" stop-opacity="0" />
+                        <stop offset="1" stop-color="#0a0c1e" stop-opacity="0.75" />
+                    </linearGradient>
+                    <filter id="text-shadow" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="12" flood-color="#000" flood-opacity="0.6" /></filter>
                     <clipPath id="window"><rect x={WIN.0} y={WIN.1} width={WIN.2} height={WIN.3} rx="22" /></clipPath>
                     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="40" /></filter>
                 </defs>
-                <rect width={WIDTH} height={HEIGHT} fill="url(#bg)" />
+                <image href={self.backdrop.href()} x="0" y="0" width={WIDTH} height={HEIGHT} preserveAspectRatio="xMidYMid slice"
+                       transform={format!("translate({cx} {cy}) scale({zoom}) translate({} {})", -cx, -cy)} />
+                <rect width={WIDTH} height={HEIGHT} fill="#0a0c1e" opacity={wash} />
+                <rect width={WIDTH} height={HEIGHT} fill="url(#shade)" />
                 {self.card(&frame, 0., TAKE_START + 0.25, self.title.as_str(), self.tagline.as_str())}
                 {take}
                 {self.card(&frame, o + 0.1, o + OUTRO + 1., "acme.example", "Try it free")}
