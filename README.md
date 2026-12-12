@@ -18,18 +18,31 @@ scriptcam films your app in Chrome while a script drives it, then edits the foot
 
 You also get a record of the take: every click, keystroke, scroll and page change, with the exact on-screen box of the element it touched, a still of every step, and a list of anything that went wrong. An agent that wrote the script can check one image instead of watching a video.
 
-> **Pre-release.** Not on npm yet: run it from a clone with `node src/cli.ts`. Needs Node 22.18 or later, and FFmpeg on your `PATH` for video.
+> **Early release.** Needs Node 22.18 or later, and FFmpeg on your `PATH` for video.
 
 ## Quick start
 
 ```bash
-git clone git@github.com:intincrab/scriptcam.git && cd scriptcam
-npm install && npx playwright install chromium
-
-node src/cli.ts record examples/tasks.take.ts
+npm install --save-dev scriptcam
+npx playwright install chromium
 ```
 
-That films the bundled to-do app and writes `out/tasks/`:
+Write a take, `hello.take.ts`:
+
+```ts
+import { defineTake } from 'scriptcam';
+
+export default defineTake({ url: 'https://example.com' }, async ({ page, pause }) => {
+  await page.getByRole('link').first().click();
+  await pause(1000);
+});
+```
+
+```bash
+npx scriptcam record hello.take.ts
+```
+
+Takes are TypeScript and run as they are, with no build step. That writes `out/hello/`:
 
 | File | What it is |
 |---|---|
@@ -115,7 +128,7 @@ defineTake({ url: '/', look: { background: './backgrounds/varanasi-ghats.jpg' } 
 ### Signed-in apps
 
 ```bash
-node src/cli.ts login https://app.example.com --save auth.json
+npx scriptcam login https://app.example.com --save auth.json
 ```
 
 Sign in by hand in the window that opens, then close it. Set `storageState: './auth.json'` and the take starts signed in. The file holds live session tokens, so keep it out of git.
@@ -158,8 +171,8 @@ export default defineReel({
 ```
 
 ```bash
-node src/cli.ts reel launch.reel.ts           # films the takes side by side, then joins them
-node src/cli.ts reel launch.reel.ts --reuse   # after editing the reel: join again without filming, in about a second
+npx scriptcam reel launch.reel.ts           # films the takes side by side, then joins them
+npx scriptcam reel launch.reel.ts --reuse   # after editing the reel: join again without filming, in about a second
 ```
 
 | Clip | |
@@ -208,7 +221,7 @@ The CLI prints issues after each take. `--strict` makes them fail the run with e
 `scriptcam ci` films several takes and compares each step with an earlier run. Steps are matched by label, so an added step doesn't shift the rest. A step counts as changed when its page clearly looks different: `steps.json` keeps a 128×80 greyscale print of every step, and rendering is deterministic, so a rerun of the same code reads exactly 0.
 
 ```bash
-node src/cli.ts ci scriptcam/*.take.ts --out out --baseline last-run --strict
+npx scriptcam ci scriptcam/*.take.ts --out out --baseline last-run --strict
 ```
 
 It writes `summary.md` and `ci.json` (`changed`, `failed`), and inside GitHub Actions adds the summary to the run page. Takes record side by side, `--jobs` at a time (3 on a 10-core Mac by default), while renders take turns on every core.
@@ -343,7 +356,7 @@ scriptcam's own video is one way to finish a take. The adapters put the same foo
 
 | | |
 |---|---|
-| [`examples/tasks.take.ts`](examples/tasks.take.ts) | The to-do app from the quick start |
+| [`examples/tasks.take.ts`](examples/tasks.take.ts) | A to-do app with typing, a shortcut, a checkbox, scrolling and a second page |
 | [`examples/gallery`](examples/gallery) | Excalidraw, Squoosh, Hoppscotch and Plausible's live demo, each in under 45 lines |
 | [`examples/backgrounds`](examples/backgrounds) | Halftone pictures for `look.background` |
 | [`examples/github-workflow.yml`](examples/github-workflow.yml) | Visual checks on every pull request |
@@ -415,6 +428,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
+- **On npm** as `scriptcam`: `npm install --save-dev scriptcam`.
 - **Reels.** Takes, title cards and side-by-side clips in one video, with cuts or crossfades and trims to marks. `--reuse` joins again in about a second.
 - **Several users in one take.** `window()` gives separate sign-ins, cuts between windows, label pills, and steps that name each window.
 - **2.3× faster rendering**, from parallel parts and x264 `veryfast`. A leak of 8 MB a frame is fixed.
@@ -425,14 +439,16 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 ## Development
 
 ```bash
+git clone git@github.com:intincrab/scriptcam.git && cd scriptcam
 npm install && npx playwright install chromium
+node src/cli.ts record examples/tasks.take.ts   # the CLI straight from source
 npm test            # unit tests, plus recordings of real pages: boxes, timing, app errors,
                     # tabs, iframes, windows, the virtual clock, parallel render and reels
 npm run typecheck
 npm run bench
 ```
 
-Scripts are TypeScript and run without a build step on Node 22.18 or later.
+The source is TypeScript and runs without a build step on Node 22.18 or later. `npm run build` writes `dist/` for the package.
 
 ## License
 

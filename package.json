@@ -1,6 +1,6 @@
 {
   "name": "scriptcam",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "VHS for web apps: a Playwright script in, a polished product video out.",
   "license": "MIT",
   "type": "module",
@@ -28,7 +28,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc --noEmit --module nodenext --moduleResolution nodenext --target es2023 --strict --allowImportingTsExtensions --erasableSyntaxOnly --skipLibCheck --types node bench/*.ts bench/takes/*.ts",
     "test": "node --test test/*.test.ts",
     "demo": "node src/cli.ts record examples/tasks.take.ts --out out/tasks",
-    "bench": "node bench/run.ts"
+    "bench": "node bench/run.ts",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
@@ -37,5 +38,15 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
-  }
+  },
+  "keywords": [
+    "playwright",
+    "video",
+    "screen-recording",
+    "product-demo",
+    "demo-video",
+    "screencast",
+    "testing",
+    "ci"
+  ]
 }
