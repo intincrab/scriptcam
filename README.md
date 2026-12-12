@@ -32,7 +32,7 @@ The CLI prints issues after each take; `--strict` makes them fail the run (exit 
 
 ## In CI
 
-`scriptcam ci` films several takes and compares each step with a baseline from an earlier run, matched by label so an added step doesn't shift the rest. A step counts as changed when its page clearly looks different: a 128×80 greyscale print of every step is kept in `steps.json`, and rendering is deterministic, so a rerun of the same code reads exactly 0. It writes `out/summary.md` and `out/ci.json` (`changed`, `failed`), and inside GitHub Actions adds the summary to the run page.
+`scriptcam ci` films several takes and compares each step with a baseline from an earlier run, matched by label so an added step doesn't shift the rest. A step counts as changed when its page clearly looks different: a 128×80 greyscale print of every step is kept in `steps.json`, and rendering is deterministic, so a rerun of the same code reads exactly 0. It writes `out/summary.md` and `out/ci.json` (`changed`, `failed`), and inside GitHub Actions adds the summary to the run page. Takes record side by side, `--jobs` at a time, each in its own browser. The default comes from cores and free memory, 3 on a 10-core Mac. Renders run one at a time, each on every core, so a take renders while the next ones are still recording. Six short takes run in 7.2 s instead of 17.9 s.
 
 ```bash
 node src/cli.ts ci scriptcam/*.take.ts --out out --baseline last-run --strict
@@ -90,7 +90,7 @@ defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a',
 defineTake({ url: '/', look: { background: './backgrounds/varanasi-ghats.jpg' } }, async ({ page }) => { /* … */ });
 ```
 
-CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).
+CLI flags: `--out <dir>`, `--fps <n>` (default 60), `--gif`, `--raw` (also write the unedited screen), `--headed`, `--no-video`, `--strict` (issues fail the run), `--baseline <dir>` (ci), `--jobs <n>` (ci), `--clock real|virtual`, `--json` (one JSON object for agents, with the steps and issues; a failed step also returns a screenshot path).
 
 ## `track.json`
 

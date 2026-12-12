@@ -36,6 +36,11 @@ export interface RecordOptions {
   gif?: boolean;
   /** Overrides the take's `clock`. */
   clock?: 'real' | 'virtual';
+  /**
+   * Runs the render, after the browser has closed. `ci` passes a shared queue here so
+   * that takes record side by side but render one at a time: a render uses every core.
+   */
+  renderSlot?: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
 export interface RecordResult {
@@ -303,8 +308,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await server?.close();
     server = undefined;
 
+    const slot = opts.renderSlot ?? ((fn) => fn());
     const rendered = ffmpegOk
-      ? await render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false })
+      ? await slot(() => render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false }))
       : undefined;
     return {
       outDir,

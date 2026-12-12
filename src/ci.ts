@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { availableParallelism, freemem } from 'node:os';
 import path from 'node:path';
+import { limiter } from './limit.ts';
 import { record, TakeError } from './record.ts';
 import { printDiff, type Issue, type StepRecord, type StepsReport } from './steps.ts';
 
@@ -103,6 +105,8 @@ export interface CiOptions {
   gif?: boolean;
   /** Overrides each take's `clock`. */
   clock?: 'real' | 'virtual';
+  /** Takes recorded at once, each in its own browser. Renders still run one at a time. Default: from cores and free memory. */
+  jobs?: number;
   /** Count issues (app errors, blank pages, off-screen actions) as failures. */
   strict?: boolean;
   /** Print cells that must change for a step to count as changed. Default 4. */
@@ -115,46 +119,14 @@ export const takeName = (script: string) => path.basename(script).replace(/(\.ta
 export async function ci(opts: CiOptions): Promise<CiResult> {
   const outRoot = path.resolve(opts.outDir ?? 'out');
   await mkdir(outRoot, { recursive: true });
-  const takes: CiTake[] = [];
+  const names = opts.scripts.map(takeName);
+  const clash = names.find((n, i) => names.indexOf(n) !== i);
+  if (clash) throw new Error(`Two takes are named ${clash}: each take writes to <out>/<name>, so names must differ`);
 
-  for (const script of opts.scripts) {
-    const name = takeName(script);
-    const outDir = path.join(outRoot, name);
-    // Read the baseline first: it may be the same folder this take is about to replace.
-    const baseFile = opts.baseline ? path.join(path.resolve(opts.baseline), name, 'steps.json') : undefined;
-    const base = baseFile && existsSync(baseFile) ? (JSON.parse(await readFile(baseFile, 'utf8')) as StepsReport) : undefined;
-    try {
-      const r = await record({ script, outDir, fps: opts.fps ?? 60, gif: opts.gif ?? false, ...(opts.clock ? { clock: opts.clock } : {}) });
-      const steps = r.steps;
-      const comparison = base && steps ? compareSteps(base.steps, steps.steps, opts.threshold) : undefined;
-      takes.push({
-        script,
-        name,
-        outDir,
-        ok: true,
-        ...(r.video ? { video: r.video } : {}),
-        ...(r.gif ? { gif: r.gif } : {}),
-        ...(steps ? { sheet: path.join(outDir, steps.sheet) } : {}),
-        ...(r.videoDurationMs ? { durationMs: r.videoDurationMs } : {}),
-        steps: steps?.steps.length ?? 0,
-        issues: steps?.issues ?? [],
-        ...(comparison ? { comparison } : {}),
-        changed: comparison ? comparison.changed : true,
-      });
-    } catch (err) {
-      takes.push({
-        script,
-        name,
-        outDir,
-        ok: false,
-        error: err instanceof Error ? err.message : String(err),
-        ...(err instanceof TakeError && err.screenshot ? { screenshot: err.screenshot } : {}),
-        steps: 0,
-        issues: [],
-        changed: false,
-      });
-    }
-  }
+  const jobs = Math.max(1, opts.jobs ?? defaultJobs(availableParallelism(), freemem()));
+  const slot = limiter(jobs);
+  const renderSlot = limiter(1);
+  const takes = await Promise.all(opts.scripts.map((script) => slot(() => runTake(script, outRoot, opts, renderSlot))));
 
   const failed = takes.some((t) => !t.ok || (opts.strict && t.issues.length > 0));
   const summary = summarize(takes, outRoot);
@@ -164,6 +136,65 @@ export async function ci(opts: CiOptions): Promise<CiResult> {
   // Inside GitHub Actions, show the summary on the run page too.
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   return result;
+}
+
+/**
+ * Takes recorded at once: Chrome is busy for about a core per take, and each browser
+ * holds a few hundred MB, so keep a core or two per take and memory to spare.
+ */
+export const defaultJobs = (cores: number, freeBytes: number) =>
+  Math.max(1, Math.min(4, Math.floor(cores / 3), Math.floor((freeBytes - 1024 ** 3) / (700 * 1024 ** 2))));
+
+/** Records and renders one take, and compares it with its baseline. */
+async function runTake(
+  script: string,
+  outRoot: string,
+  opts: CiOptions,
+  renderSlot: <T>(fn: () => Promise<T>) => Promise<T>,
+): Promise<CiTake> {
+  const name = takeName(script);
+  const outDir = path.join(outRoot, name);
+  // Read the baseline first: it may be the same folder this take is about to replace.
+  const baseFile = opts.baseline ? path.join(path.resolve(opts.baseline), name, 'steps.json') : undefined;
+  const base = baseFile && existsSync(baseFile) ? (JSON.parse(await readFile(baseFile, 'utf8')) as StepsReport) : undefined;
+  try {
+    const r = await record({
+      script,
+      outDir,
+      fps: opts.fps ?? 60,
+      gif: opts.gif ?? false,
+      ...(opts.clock ? { clock: opts.clock } : {}),
+      renderSlot,
+    });
+    const steps = r.steps;
+    const comparison = base && steps ? compareSteps(base.steps, steps.steps, opts.threshold) : undefined;
+    return {
+      script,
+      name,
+      outDir,
+      ok: true,
+      ...(r.video ? { video: r.video } : {}),
+      ...(r.gif ? { gif: r.gif } : {}),
+      ...(steps ? { sheet: path.join(outDir, steps.sheet) } : {}),
+      ...(r.videoDurationMs ? { durationMs: r.videoDurationMs } : {}),
+      steps: steps?.steps.length ?? 0,
+      issues: steps?.issues ?? [],
+      ...(comparison ? { comparison } : {}),
+      changed: comparison ? comparison.changed : true,
+    };
+  } catch (err) {
+    return {
+      script,
+      name,
+      outDir,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      ...(err instanceof TakeError && err.screenshot ? { screenshot: err.screenshot } : {}),
+      steps: 0,
+      issues: [],
+      changed: false,
+    };
+  }
 }
 
 /** A Markdown report of every take: what changed, what broke, where the files are. */

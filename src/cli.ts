@@ -31,6 +31,8 @@ Options:
       --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
+      --jobs <n>    ci: takes recorded at once (default: from cores and memory);
+                    renders still run one at a time
       --clock <c>   real or virtual: virtual steps the page's clock a frame at a
                     time, so a busy machine can't drop frames (record, ci)
       --raw         Also write the unedited screen as raw.mp4 (record)
@@ -69,6 +71,7 @@ async function main(argv: string[]): Promise<number> {
       out: { type: 'string', short: 'o' },
       fps: { type: 'string' },
       clock: { type: 'string' },
+      jobs: { type: 'string' },
       gif: { type: 'boolean' },
       raw: { type: 'boolean' },
       headed: { type: 'boolean' },
@@ -142,6 +145,10 @@ async function main(argv: string[]): Promise<number> {
       }
       return 0;
     }
+    if (command === 'ci' && values.jobs !== undefined && !(Number(values.jobs) >= 1 && Number.isInteger(Number(values.jobs)))) {
+      console.error(`--jobs must be a whole number of 1 or more, got ${values.jobs}`);
+      return 1;
+    }
     if (command === 'ci') {
       const result = await ci({
         scripts: positionals.slice(1),
@@ -149,6 +156,7 @@ async function main(argv: string[]): Promise<number> {
         ...(values.baseline ? { baseline: values.baseline } : {}),
         fps,
         ...(clock ? { clock } : {}),
+        ...(values.jobs ? { jobs: Number(values.jobs) } : {}),
         gif: values.gif ?? false,
         strict: values.strict ?? false,
       });
