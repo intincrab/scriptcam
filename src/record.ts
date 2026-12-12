@@ -135,6 +135,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const tabs = new Map<Page, number>();
     const seen: Page[] = []; // tabs in the order they were last on camera
     let onCamera: Page | undefined;
+    let cameraWindow: BrowserContext | undefined;
     let switching: Promise<void> = Promise.resolve();
     const forget = (p: Page): void => {
       const i = seen.indexOf(p);
@@ -142,12 +143,13 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     };
     const film = (p: Page, opened: boolean, at: number): void => {
       if (p === onCamera || p.isClosed()) return;
-      const before = onCamera;
+      // Kept apart from onCamera, which a closing tab clears before the switch back.
+      const otherWindow = cameraWindow !== undefined && cameraWindow !== p.context();
+      cameraWindow = p.context();
       onCamera = p;
       forget(p);
       seen.push(p);
       if (!capture) return; // before the first frame, nothing to switch
-      const otherWindow = !before || before.context() !== p.context();
       raw.push({ kind: 'tab', at, url: p.url(), tab: tabs.get(p) ?? 0, opened, ...(otherWindow ? { window: windowLabel(p.context()) } : {}) });
       const c = capture;
       switching = switching.then(() => c.follow(p)).catch(() => {});
