@@ -145,37 +145,46 @@ const SCRIPT = `
   let lastAspect = (S.find((s) => s.aspect) || { aspect: 1.6 }).aspect;
   const narrow = () => innerWidth < 640;
 
-  // A picture is put together from tiles of the images, each tile kept in the first image that had it.
-  const T = data.tiles, layers = [], pics = [];
+  // A picture is put together from tiles of the images, each tile kept in the first image
+  // that had it, or taken from an earlier picture a little higher or lower, as when the page scrolled.
+  const T = data.tiles, layers = [], kept = [], urls = [];
+  const step = (runs, r) => (runs[r] < 0 ? 3 : 2);
+  const sources = new Set();
+  if (T) T.from.forEach((runs) => { for (let r = 0; r < runs.length; r += step(runs, r)) if (runs[r] < 0) sources.add(-1 - runs[r]); });
   function layer(k) {
     if (!layers[k]) { const im = new Image(); im.src = data.images[k]; layers[k] = im.decode().then(() => im); }
     return layers[k];
   }
+  function compose(n) {
+    if (kept[n]) return kept[n];
+    const runs = T.from[n], need = [];
+    for (let r = 0; r < runs.length; r += step(runs, r)) need.push(runs[r] < 0 ? compose(-1 - runs[r]) : layer(runs[r]));
+    const made = Promise.all(need).then((srcs) => {
+      const c = document.createElement('canvas');
+      c.width = T.width; c.height = T.height;
+      const g = c.getContext('2d');
+      const cols = Math.ceil(T.width / T.size);
+      let t = 0;
+      for (let r = 0, j = 0; r < runs.length; r += step(runs, r), j++) {
+        const im = srcs[j], dy = runs[r] < 0 ? runs[r + 2] : 0;
+        for (let left = runs[r + 1]; left > 0;) {
+          const col = t % cols, k = Math.min(left, cols - col);
+          const x = col * T.size, y = Math.floor(t / cols) * T.size;
+          const w = Math.min(k * T.size, T.width - x), h = Math.min(T.size, T.height - y);
+          g.drawImage(im, x, y + dy, w, h, x, y, w, h);
+          t += k; left -= k;
+        }
+      }
+      return c;
+    });
+    // Only pictures others take tiles from stay in memory.
+    if (sources.has(n)) kept[n] = made;
+    return made;
+  }
   function picture(n) {
     if (!T) return Promise.resolve(data.images[n]);
-    if (!pics[n]) {
-      const runs = T.from[n], need = [];
-      for (let r = 0; r < runs.length; r += 2) if (!need.includes(runs[r])) need.push(runs[r]);
-      pics[n] = Promise.all(need.map(layer)).then((ims) => {
-        const c = document.createElement('canvas');
-        c.width = T.width; c.height = T.height;
-        const g = c.getContext('2d');
-        const cols = Math.ceil(T.width / T.size);
-        let t = 0;
-        for (let r = 0; r < runs.length; r += 2) {
-          const im = ims[need.indexOf(runs[r])];
-          for (let left = runs[r + 1]; left > 0;) {
-            const col = t % cols, k = Math.min(left, cols - col);
-            const x = col * T.size, y = Math.floor(t / cols) * T.size;
-            const w = Math.min(k * T.size, T.width - x), h = Math.min(T.size, T.height - y);
-            g.drawImage(im, x, y, w, h, x, y, w, h);
-            t += k; left -= k;
-          }
-        }
-        return new Promise((done) => c.toBlob((b) => done(URL.createObjectURL(b))));
-      });
-    }
-    return pics[n];
+    if (!urls[n]) urls[n] = compose(n).then((c) => new Promise((done) => c.toBlob((b) => done(URL.createObjectURL(b)))));
+    return urls[n];
   }
 
   let wanted;

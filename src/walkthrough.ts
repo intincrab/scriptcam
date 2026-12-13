@@ -238,7 +238,11 @@ export interface Tiles {
   size: number;
   width: number;
   height: number;
-  /** For each image, where its tiles come from, row by row: runs of [image, count]. */
+  /**
+   * For each image, where its tiles come from, row by row: runs of [image, count] for
+   * tiles of that image in the same place, or [-1 - picture, count, dy] for tiles of an
+   * earlier picture `dy` px lower, as when the page scrolled.
+   */
   from: number[][];
 }
 
@@ -302,13 +306,43 @@ async function avif(canvas: Canvas, whole: Canvas, px: Uint8ClampedArray, rects:
   return `data:image/avif;base64,${best.toString('base64')}`;
 }
 
-function sameTile(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, x0: number, y0: number, x1: number, y1: number): boolean {
+/** Whether `b`'s pixels x0..x1 × y0..y1 are `a`'s, `dy` rows lower in `a`. */
+function sameTile(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, x0: number, y0: number, x1: number, y1: number, dy = 0): boolean {
   for (let y = y0; y < y1; y++) {
-    for (let o = (y * width + x0) * 4, end = (y * width + x1) * 4; o < end; o += 4) {
-      if (Math.abs(a[o]! - b[o]!) > SAME_TILE || Math.abs(a[o + 1]! - b[o + 1]!) > SAME_TILE || Math.abs(a[o + 2]! - b[o + 2]!) > SAME_TILE) return false;
+    for (let o = (y * width + x0) * 4, p = o + dy * width * 4, end = (y * width + x1) * 4; o < end; o += 4, p += 4) {
+      if (Math.abs(a[p]! - b[o]!) > SAME_TILE || Math.abs(a[p + 1]! - b[o + 1]!) > SAME_TILE || Math.abs(a[p + 2]! - b[o + 2]!) > SAME_TILE) return false;
     }
   }
   return true;
+}
+
+/** The row of a tile with the most detail, to look for it by; undefined for a tile of one colour. */
+function keyRow(px: Uint8ClampedArray, width: number, x0: number, y0: number, x1: number, y1: number): number | undefined {
+  let best: number | undefined,
+    most = 0;
+  for (let y = y0; y < y1; y++) {
+    let detail = 0;
+    for (let o = (y * width + x0) * 4 + 4, end = (y * width + x1) * 4; o < end; o += 4) detail += Math.abs(px[o]! - px[o - 4]!) + Math.abs(px[o + 1]! - px[o - 3]!) + Math.abs(px[o + 2]! - px[o - 2]!);
+    if (detail > most) [best, most] = [y, detail];
+  }
+  return best;
+}
+
+/** How far up or down an earlier picture has this tile, as when the page scrolled: [picture, dy], latest picture and nearest place first. */
+function shifted(pics: Drawn[], px: Uint8ClampedArray, width: number, height: number, x0: number, y0: number, x1: number, y1: number): [number, number] | undefined {
+  const key = keyRow(px, width, x0, y0, x1, y1);
+  if (key === undefined) return undefined;
+  const rowMatches = (a: Uint8ClampedArray, dy: number) => sameTile(a, px, width, x0, key, x1, key + 1, dy);
+  for (let m = pics.length - 1; m >= 0; m--) {
+    const a = pics[m]!.px;
+    for (let d = 1; d < height; d++) {
+      for (const dy of [d, -d]) {
+        if (y0 + dy < 0 || y1 + dy > height) continue;
+        if (rowMatches(a, dy) && sameTile(a, px, width, x0, y0, x1, y1, dy)) return [m, dy];
+      }
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -332,12 +366,13 @@ async function pictures(files: string[], maxWidth: number): Promise<{ images: st
   // For each tile, the images holding a version of it.
   const held: number[][] = Array.from({ length: cols * rows }, () => []);
   const owner: Drawn[] = [];
-  const maps: number[][] = [];
+  const maps: (number | string)[][] = [];
   const images: string[] = [];
   const of: number[] = [];
   for (const frame of frames) {
     const n = images.length;
-    const map: number[] = [];
+    // Each tile's source: an image's own tile, or `picture:dy`.
+    const map: (number | string)[] = [];
     const layer = createCanvas(width, height);
     const ctx = layer.getContext('2d');
     const fresh: Rect[] = [];
@@ -351,6 +386,11 @@ async function pictures(files: string[], maxWidth: number): Promise<{ images: st
         const from = held[k]!.find((m) => sameTile(owner[m]!.px, frame.px, width, x0, y0, x1, y1));
         if (from !== undefined) {
           map.push(from);
+          continue;
+        }
+        const moved = shifted(owner, frame.px, width, height, x0, y0, x1, y1);
+        if (moved) {
+          map.push(`${moved[0]}:${moved[1]}`);
           continue;
         }
         map.push(n);
@@ -370,12 +410,23 @@ async function pictures(files: string[], maxWidth: number): Promise<{ images: st
     images.push(await avif(layer, frame.canvas, frame.px, fresh, SCREEN_JPEG));
     of.push(n);
   }
-  // Runs of [image, count], row by row.
+  // Runs, row by row: [image, count] or [-1 - picture, count, dy].
   const from = maps.map((map) => {
     const runs: number[] = [];
+    let last: number | string | undefined,
+      at = -1;
     for (const v of map) {
-      if (runs.length && runs[runs.length - 2] === v) runs[runs.length - 1]!++;
-      else runs.push(v, 1);
+      if (v === last) {
+        runs[at]!++;
+        continue;
+      }
+      last = v;
+      if (typeof v === 'number') runs.push(v, 1);
+      else {
+        const [m, dy] = v.split(':').map(Number) as [number, number];
+        runs.push(-1 - m, 1, dy);
+      }
+      at = typeof v === 'number' ? runs.length - 1 : runs.length - 2;
     }
     return runs;
   });
