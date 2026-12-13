@@ -33,7 +33,7 @@ test('one self-contained file: a screen per step and one to end on, each with it
   const report = JSON.parse(readFileSync(path.join(out, 'steps.json'), 'utf8')) as StepsReport;
   assert.equal(data.screens.length, report.steps.length + 1);
   assert.equal(data.screens.at(-1)!.kind, 'end');
-  for (const s of data.screens) assert.ok(s.image !== undefined && data.images[s.image]!.startsWith('data:image/jpeg;base64,'));
+  for (const s of data.screens) assert.ok(s.image !== undefined && /^data:image\/(jpeg|avif);base64,/.test(data.images[s.image]!));
   // The hotspot is the step's element, as a share of the page.
   const first = report.steps[0]!;
   const [x, , w] = data.screens[0]!.box!;
