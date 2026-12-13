@@ -1,10 +1,12 @@
-import type { Screen } from './walkthrough.ts';
+import type { Screen, Tiles } from './walkthrough.ts';
 
 export interface PageData {
   title: string;
   screens: Screen[];
   /** Data URLs. */
   images: string[];
+  /** How each picture is put together from tiles of the images; without it each image is a whole picture. */
+  tiles?: Tiles;
   accent: string;
   /** A CSS background for the page. */
   background: string;
@@ -143,15 +145,53 @@ const SCRIPT = `
   let lastAspect = (S.find((s) => s.aspect) || { aspect: 1.6 }).aspect;
   const narrow = () => innerWidth < 640;
 
+  // A picture is put together from tiles of the images, each tile kept in the first image that had it.
+  const T = data.tiles, layers = [], pics = [];
+  function layer(k) {
+    if (!layers[k]) { const im = new Image(); im.src = data.images[k]; layers[k] = im.decode().then(() => im); }
+    return layers[k];
+  }
+  function picture(n) {
+    if (!T) return Promise.resolve(data.images[n]);
+    if (!pics[n]) {
+      const runs = T.from[n], need = [];
+      for (let r = 0; r < runs.length; r += 2) if (!need.includes(runs[r])) need.push(runs[r]);
+      pics[n] = Promise.all(need.map(layer)).then((ims) => {
+        const c = document.createElement('canvas');
+        c.width = T.width; c.height = T.height;
+        const g = c.getContext('2d');
+        const cols = Math.ceil(T.width / T.size);
+        let t = 0;
+        for (let r = 0; r < runs.length; r += 2) {
+          const im = ims[need.indexOf(runs[r])];
+          for (let left = runs[r + 1]; left > 0;) {
+            const col = t % cols, k = Math.min(left, cols - col);
+            const x = col * T.size, y = Math.floor(t / cols) * T.size;
+            const w = Math.min(k * T.size, T.width - x), h = Math.min(T.size, T.height - y);
+            g.drawImage(im, x, y, w, h, x, y, w, h);
+            t += k; left -= k;
+          }
+        }
+        return new Promise((done) => c.toBlob((b) => done(URL.createObjectURL(b))));
+      });
+    }
+    return pics[n];
+  }
+
+  let wanted;
   function image(n) {
+    wanted = n;
     if (n === undefined) return;
-    const back = shots[1 - front];
-    if (back.dataset.n === String(n) && back.classList.contains('on')) return;
-    if (shots[front].dataset.n === String(n)) return;
-    back.src = data.images[n];
-    back.dataset.n = String(n);
-    const swap = () => { back.classList.add('on'); shots[front].classList.remove('on'); front = 1 - front; };
-    back.decode ? back.decode().then(swap, swap) : swap();
+    picture(n).then((src) => {
+      if (wanted !== n) return;
+      const back = shots[1 - front];
+      if (back.dataset.n === String(n) && back.classList.contains('on')) return;
+      if (shots[front].dataset.n === String(n)) return;
+      back.src = src;
+      back.dataset.n = String(n);
+      const swap = () => { back.classList.add('on'); shots[front].classList.remove('on'); front = 1 - front; };
+      back.decode ? back.decode().then(swap, swap) : swap();
+    });
   }
 
   function show(n) {
@@ -188,7 +228,7 @@ const SCRIPT = `
       hot.hidden = true;
       card.hidden = false;
       card.className = 'card' + (s.kind === 'title' ? ' title' : '');
-      if (s.kind === 'title') shots.forEach((el) => el.classList.remove('on'));
+      if (s.kind === 'title') { wanted = undefined; shots.forEach((el) => el.classList.remove('on')); }
       else image(s.image);
       $('h2', card).textContent = s.text;
       $('p', card).textContent = s.sub || '';
@@ -199,7 +239,7 @@ const SCRIPT = `
     }
     // Decode the next screen's image ahead.
     const nx = S[i + 1];
-    if (nx && nx.image !== undefined) { const im = new Image(); im.src = data.images[nx.image]; }
+    if (nx && nx.image !== undefined) picture(nx.image);
   }
 
   // Beside the element: above it when it sits low, below when high, inside when it fills the page.

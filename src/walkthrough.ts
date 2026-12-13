@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { createCanvas, loadImage, type Canvas } from '@napi-rs/canvas';
 import { resolveLook, type Look, type LookOptions } from './look.ts';
 import type { StepRecord, StepsReport } from './steps.ts';
 import type { Box, Size, Track } from './types.ts';
@@ -224,37 +224,193 @@ async function reelScreens(dir: string): Promise<Drafts> {
   return { screens, title: first ?? titleFrom(reel.script), base: path.dirname(path.resolve(dir, reel.script)) };
 }
 
-async function jpeg(file: string, maxWidth: number, quality: number): Promise<string> {
+/** Side of a tile, px at the size the pictures are kept. */
+const TILE = 64;
+/** A tile is one already kept when no channel of any pixel in it differs by more than this. */
+const SAME_TILE = 2;
+/** JPEG quality the pictures used to have: each AVIF is made at least as faithful. */
+const SCREEN_JPEG = 82;
+const BACKGROUND_JPEG = 70;
+
+/** How the page puts each picture together from tiles of the images. */
+export interface Tiles {
+  /** Side of a tile, px. */
+  size: number;
+  width: number;
+  height: number;
+  /** For each image, where its tiles come from, row by row: runs of [image, count]. */
+  from: number[][];
+}
+
+interface Drawn {
+  canvas: Canvas;
+  px: Uint8ClampedArray;
+}
+
+async function drawn(file: string, maxWidth: number): Promise<Drawn> {
   const img = await loadImage(await readFile(file));
   const scale = Math.min(1, maxWidth / img.width);
   const canvas = createCanvas(Math.round(img.width * scale), Math.round(img.height * scale));
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return `data:image/jpeg;base64,${(await canvas.encode('jpeg', quality)).toString('base64')}`;
+  return { canvas, px: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
+}
+
+type Rect = [x0: number, y0: number, x1: number, y1: number];
+
+/** Summed squared error of `img` against `px` over `rects`. */
+async function error(img: Buffer, px: Uint8ClampedArray, width: number, height: number, rects: Rect[]): Promise<number> {
+  const c = createCanvas(width, height);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(await loadImage(img), 0, 0);
+  const got = ctx.getImageData(0, 0, width, height).data;
+  let sum = 0;
+  for (const [x0, y0, x1, y1] of rects) {
+    for (let y = y0; y < y1; y++) {
+      for (let o = (y * width + x0) * 4, end = (y * width + x1) * 4; o < end; o += 4) {
+        const r = got[o]! - px[o]!,
+          g = got[o + 1]! - px[o + 1]!,
+          b = got[o + 2]! - px[o + 2]!;
+        sum += r * r + g * g + b * b;
+      }
+    }
+  }
+  return sum;
+}
+
+/**
+ * `canvas` as AVIF at the lowest quality whose error against `px` over `rects` is no
+ * more than a JPEG of `whole` at `jpegQuality` would have: as faithful as the JPEG it
+ * replaces, picture by picture, whatever the picture is.
+ */
+async function avif(canvas: Canvas, whole: Canvas, px: Uint8ClampedArray, rects: Rect[], jpegQuality: number): Promise<string> {
+  const { width, height } = canvas;
+  const budget = await error(await whole.encode('jpeg', jpegQuality), px, width, height, rects);
+  const encode = (quality: number) => canvas.encode('avif', { quality, speed: 6 });
+  let lo = 1,
+    hi = 100,
+    best = await encode(100);
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const img = await encode(mid);
+    if ((await error(img, px, width, height, rects)) <= budget) {
+      hi = mid;
+      best = img;
+    } else lo = mid + 1;
+  }
+  return `data:image/avif;base64,${best.toString('base64')}`;
+}
+
+function sameTile(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, x0: number, y0: number, x1: number, y1: number): boolean {
+  for (let y = y0; y < y1; y++) {
+    for (let o = (y * width + x0) * 4, end = (y * width + x1) * 4; o < end; o += 4) {
+      if (Math.abs(a[o]! - b[o]!) > SAME_TILE || Math.abs(a[o + 1]! - b[o + 1]!) > SAME_TILE || Math.abs(a[o + 2]! - b[o + 2]!) > SAME_TILE) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The frames as AVIF images, each tile kept once: steps mostly change a small part
+ * of the page, so an image holds only the tiles no earlier image had, and the page
+ * puts each picture together from them. `of` maps each frame to its image.
+ */
+async function pictures(files: string[], maxWidth: number): Promise<{ images: string[]; of: number[]; tiles?: Tiles }> {
+  const frames: Drawn[] = [];
+  for (const f of files) frames.push(await drawn(f, maxWidth));
+  const width = frames[0]?.canvas.width ?? 0,
+    height = frames[0]?.canvas.height ?? 0;
+  if (frames.some((f) => f.canvas.width !== width || f.canvas.height !== height)) {
+    // Frames of different sizes: each whole.
+    const images: string[] = [];
+    for (const f of frames) images.push(await avif(f.canvas, f.canvas, f.px, [[0, 0, f.canvas.width, f.canvas.height]], SCREEN_JPEG));
+    return { images, of: frames.map((_, i) => i) };
+  }
+  const cols = Math.ceil(width / TILE),
+    rows = Math.ceil(height / TILE);
+  // For each tile, the images holding a version of it.
+  const held: number[][] = Array.from({ length: cols * rows }, () => []);
+  const owner: Drawn[] = [];
+  const maps: number[][] = [];
+  const images: string[] = [];
+  const of: number[] = [];
+  for (const frame of frames) {
+    const n = images.length;
+    const map: number[] = [];
+    const layer = createCanvas(width, height);
+    const ctx = layer.getContext('2d');
+    const fresh: Rect[] = [];
+    for (let ty = 0; ty < rows; ty++) {
+      for (let tx = 0; tx < cols; tx++) {
+        const x0 = tx * TILE,
+          y0 = ty * TILE,
+          x1 = Math.min(width, x0 + TILE),
+          y1 = Math.min(height, y0 + TILE);
+        const k = ty * cols + tx;
+        const from = held[k]!.find((m) => sameTile(owner[m]!.px, frame.px, width, x0, y0, x1, y1));
+        if (from !== undefined) {
+          map.push(from);
+          continue;
+        }
+        map.push(n);
+        fresh.push([x0, y0, x1, y1]);
+        ctx.drawImage(frame.canvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      }
+    }
+    // The same picture as an earlier image: that image.
+    const same = fresh.length === 0 ? maps.findIndex((m) => m.every((v, i) => v === map[i])) : -1;
+    if (same >= 0) {
+      of.push(same);
+      continue;
+    }
+    for (let k = 0; k < map.length; k++) if (map[k] === n) held[k]!.push(n);
+    owner.push(frame);
+    maps.push(map);
+    images.push(await avif(layer, frame.canvas, frame.px, fresh, SCREEN_JPEG));
+    of.push(n);
+  }
+  // Runs of [image, count], row by row.
+  const from = maps.map((map) => {
+    const runs: number[] = [];
+    for (const v of map) {
+      if (runs.length && runs[runs.length - 2] === v) runs[runs.length - 1]!++;
+      else runs.push(v, 1);
+    }
+    return runs;
+  });
+  return { images, of, tiles: { size: TILE, width, height, from } };
 }
 
 async function buildPage(drafts: DraftScreen[], look: Look, title: string, credit: boolean, base: string): Promise<string> {
   // Each frame once: steps often share one.
   const files: string[] = [];
-  const screens: Screen[] = drafts.map(({ frame, ...s }) => {
-    if (!frame) return s;
+  const at = drafts.map(({ frame }) => {
+    if (!frame) return undefined;
     let i = files.indexOf(frame);
     if (i < 0) i = files.push(frame) - 1;
-    return { ...s, image: i };
+    return i;
   });
-  const images: string[] = [];
-  for (const f of files) images.push(await jpeg(f, MAX_IMAGE_WIDTH, 82));
+  const { images, of, tiles } = await pictures(files, MAX_IMAGE_WIDTH);
+  const screens: Screen[] = drafts.map(({ frame: _frame, ...s }, k) => (at[k] === undefined ? s : { ...s, image: of[at[k]!]! }));
   let background: string;
   if (typeof look.background === 'string') {
     // Named relative to the script, as in the video.
     const bg = path.resolve(base, look.background);
-    background = await jpeg(bg, 1600, 70).then(
-      (url) => `url("${url}") center / cover`,
-      () => '#17151f',
-    );
+    background = await readFile(bg)
+      .then(async (buf) => {
+        const img = await loadImage(buf);
+        const scale = Math.min(1, 1600 / img.width);
+        const canvas = createCanvas(Math.round(img.width * scale), Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        return `url("${await avif(canvas, canvas, px, [[0, 0, canvas.width, canvas.height]], BACKGROUND_JPEG)}") center / cover`;
+      })
+      .catch(() => '#17151f');
   } else {
     background = `linear-gradient(135deg, ${look.background[0]}, ${look.background[1]})`;
   }
-  return walkthroughPage({ title, screens, images, accent: look.accent, background, credit });
+  return walkthroughPage({ title, screens, images, ...(tiles ? { tiles } : {}), accent: look.accent, background, credit });
 }
