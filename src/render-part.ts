@@ -5,6 +5,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { Compositor, drawBackground } from './compose.ts';
 import type { Look } from './look.ts';
+import { mkvFrame, mkvHeader } from './mkv.ts';
 import { feed, pipeTo, write } from './proc.ts';
 import { sceneFrame, type Scene } from './scene-frame.ts';
 import type { Box, Size } from './types.ts';
@@ -311,14 +312,13 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
   const enc = pipeTo(job.ffmpeg, [
     '-y',
     '-loglevel', 'error',
-    '-f', 'rawvideo',
-    '-pix_fmt', 'rgba',
-    '-s', `${size.width}x${size.height}`,
-    '-framerate', String(fps),
+    // Raw RGBA frames with timestamps (see mkv.ts); fps repeats a frame until the next one arrives.
+    '-f', 'matroska',
     '-i', '-',
-    '-vf', 'format=yuv420p',
+    '-vf', `format=yuv420p,fps=${fps}`,
     ...X264,
     '-threads', String(job.threads),
+    '-frames:v', String(job.to - job.from),
     job.file,
   ]);
 
@@ -341,9 +341,10 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
     mixCtx.globalAlpha = 1;
     return mix;
   };
-  // The last frame sent, and the clips it showed: a frame no clip changed is sent again as is.
+  // The last frame sent, and the clips it showed.
   let last: { pixels: Buffer; clips: string } | undefined;
   await feed(enc, async () => {
+    await write(enc.stdin, mkvHeader(size.width, size.height));
     for (let k = job.from; k < job.to; k++) {
       const active: [number, Clip][] = [];
       for (const [i, c] of job.clips.entries()) if (c && k >= c.start && k < c.start + c.frames) active.push([i, c]);
@@ -358,10 +359,15 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
         canvases.push(d.canvas);
       }
       const clips = active.map(([i]) => i).join(' ');
-      // A frame no clip changed is the last one again: its pixels are sent as they are.
-      const pixels = canvases.length < 2 && !changed && last?.clips === clips ? last.pixels : frameOf(k, active, canvases).data();
-      last = { pixels, clips };
-      await write(enc.stdin, pixels);
+      // A frame no clip changed is the last one again, and goes unsent: the encoder repeats
+      // it. The part's final frame is always sent, so the part ends where it should.
+      const same = canvases.length < 2 && !changed && last?.clips === clips;
+      if (!same || k === job.to - 1) {
+        const pixels = same ? last!.pixels : frameOf(k, active, canvases).data();
+        last = { pixels, clips };
+        await write(enc.stdin, mkvFrame(((k - job.from) * 1e9) / fps, pixels.length));
+        await write(enc.stdin, pixels);
+      }
       for (const r of wanted.get(k) ?? []) {
         const c = job.clips[r.clip]!;
         const d = drawers.get(r.clip)!;
