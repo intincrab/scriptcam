@@ -55,6 +55,12 @@ export interface TakeConfig {
    * cannot drop or stretch frames; see the README.
    */
   clock?: 'real' | 'virtual';
+  /**
+   * CSS selectors of elements to blur, such as `['.email', '[data-secret]']`. They are
+   * blurred in the page while it is filmed, so what they show never reaches a frame,
+   * and steps name them "[hidden]" instead of by their text.
+   */
+  redact?: string[];
   /** How the finished video looks: size, background, zoom, cursor. */
   look?: LookOptions;
 }

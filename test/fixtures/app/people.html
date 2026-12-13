@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>People</title>
+<style>
+  body { font: 16px/1.5 "Helvetica Neue", Arial, sans-serif; margin: 0; background: #fff; color: #1b1b25; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 32px; border-bottom: 1px solid #e4e4ec; }
+  h1 { font-size: 22px; margin: 0; }
+  main { padding: 24px 32px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eee; }
+  th { font-size: 13px; color: #667; text-transform: uppercase; letter-spacing: .04em; }
+  .email { font-family: Menlo, monospace; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid #ccd; background: #f4f4fa; cursor: pointer; }
+  #key { margin-top: 20px; font-family: Menlo, monospace; font-size: 20px; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>People</h1>
+    <div>
+      <select id="team" aria-label="Team"><option>Everyone</option><option>Ops</option><option class="secret-team">Project Falcon</option></select>
+      <button id="invite">Invite</button>
+    </div>
+  </header>
+  <main>
+    <table id="people">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>Ada Lovelace</td><td class="email">ada@example.com</td><td>Admin</td></tr>
+        <tr><td>Grace Hopper</td><td class="email">grace@example.com</td><td>Editor</td></tr>
+        <tr><td>Alan Turing</td><td class="email">alan@example.com</td><td>Viewer</td></tr>
+      </tbody>
+    </table>
+    <div id="key" data-secret>sk-live-4f9a2c71e8b0</div>
+  </main>
+</body>
+</html>

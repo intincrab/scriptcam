@@ -37,7 +37,14 @@ export function pageInstrument(binding: string): void {
     el instanceof HTMLTextAreaElement ||
     (el instanceof HTMLElement && el.isContentEditable);
 
+  // Elements the take redacts (see redactPage) are named "[hidden]", never by their text.
+  const redacted = (el: Element): boolean => {
+    const sel = win.__scriptcamRedact;
+    return typeof sel === 'string' && sel !== '' && el.closest(sel) !== null;
+  };
+
   const labelOf = (el: Element): string | undefined => {
+    if (redacted(el)) return '[hidden]';
     const aria = el.getAttribute('aria-label');
     if (aria) return clean(aria);
     const labelledBy = el.getAttribute('aria-labelledby');
@@ -166,7 +173,7 @@ export function pageInstrument(binding: string): void {
         state = el.checked ? 'checked' : 'unchecked';
       } else if (el instanceof HTMLSelectElement) {
         state = 'selected';
-        option = el.selectedOptions[0]?.textContent?.trim().slice(0, 80) || undefined;
+        if (!redacted(el)) option = el.selectedOptions[0]?.textContent?.trim().slice(0, 80) || undefined;
       }
       if (state) emit({ kind: 'change', at: at(e), state, ...(option ? { option } : {}), target: describe(el) });
     },
@@ -185,4 +192,34 @@ export function pageInstrument(binding: string): void {
     },
     opts,
   );
+}
+
+/**
+ * Blurs the elements matching `selectors` in every page and frame, from the first
+ * paint on, and tells pageInstrument to name them "[hidden]". Added with
+ * `addInitScript` before pageInstrument; serialised like it, so self-contained.
+ */
+export function redactPage(selectors: string[]): void {
+  const sel = selectors.join(',');
+  (window as unknown as Record<string, unknown>).__scriptcamRedact = sel;
+  // Blur in proportion to the text size, so small and large text are equally unreadable.
+  const css = `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
+  const add = (): void => {
+    const style = document.createElement('style');
+    style.setAttribute('data-scriptcam', 'redact');
+    style.textContent = css;
+    (document.head ?? document.documentElement).appendChild(style);
+    // An app that rewrites <head> would take the blur away: put it back.
+    new MutationObserver(() => {
+      if (!style.isConnected) (document.head ?? document.documentElement).appendChild(style);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  };
+  if (document.documentElement) add();
+  else {
+    new MutationObserver((_, obs) => {
+      if (!document.documentElement) return;
+      obs.disconnect();
+      add();
+    }).observe(document, { childList: true });
+  }
 }

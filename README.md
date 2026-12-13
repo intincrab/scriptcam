@@ -59,6 +59,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Pauses that don't drag.** The middle of a long wait plays 6× faster. The moments around each action keep their normal speed.
 - **Shortcuts on screen.** Enter, ⌘K and the like appear as chips.
 - **A clean frame.** A rounded window with a shadow on a gradient or a picture.
+- **Private data stays private.** Blur emails, names or keys by selector before they reach a frame.
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
 - **Edited videos.** A reel joins takes, title cards and side-by-side clips, with cuts or crossfades.
 - **Speed.** A 28-second video renders in about 4 seconds on a 10-core Mac.
@@ -98,6 +99,7 @@ Besides `page` and `context`, a take gets:
 | `baseURL` | — | Base URL of a running app, when `serve` isn't used |
 | `storageState` | — | A saved session to start signed in, relative to the script |
 | `label` | `"Window 1"` | Name of the first window, shown once the take opens others |
+| `redact` | — | CSS selectors of elements to blur; see [Hiding private data](#hiding-private-data) |
 | `viewport` | 1280×800 | CSS pixels |
 | `deviceScaleFactor` | 2 | Frames are captured at this scale, so 2560×1600 by default |
 | `slowMo` | 300 | Delay before every Playwright action, ms |
@@ -132,6 +134,14 @@ npx scriptcam login https://app.example.com --save auth.json
 ```
 
 Sign in by hand in the window that opens, then close it. Set `storageState: './auth.json'` and the take starts signed in. The file holds live session tokens, so keep it out of git.
+
+### Hiding private data
+
+```ts
+defineTake({ url: '/people', redact: ['.email', '[data-secret]', '#billing select'] }, async ({ page }) => { /* … */ });
+```
+
+Matching elements are blurred in the page while it's filmed, in every tab, window and iframe, so their content never reaches a frame on disk: not the video, the step stills, the close-ups or the frames that other renderers read. Steps and `track.json` call them `"[hidden]"` instead of naming them by their text, and a select's chosen option isn't recorded. A selector Chrome can't parse stops the take before filming starts.
 
 ### Tabs and windows
 

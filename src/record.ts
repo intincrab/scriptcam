@@ -10,7 +10,7 @@ import { hasCommand } from './proc.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { FrameMapper } from './frames.ts';
-import { pageInstrument } from './instrument.ts';
+import { pageInstrument, redactPage } from './instrument.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
 import type { PageProblem, Take, Track, WindowOptions } from './types.ts';
@@ -90,6 +90,10 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const fps = opts.fps ?? 60;
   const clock = opts.clock ?? cfg.clock ?? 'real';
   if (clock !== 'real' && clock !== 'virtual') throw new Error(`clock must be 'real' or 'virtual', got ${String(clock)}`);
+  const redact = cfg.redact ?? [];
+  if (!Array.isArray(redact) || redact.some((s) => typeof s !== 'string' || !s.trim())) {
+    throw new Error('redact must be a list of CSS selectors');
+  }
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
@@ -212,6 +216,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
           pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
         }
       });
+      if (redact.length) await c.addInitScript(redactPage, redact);
       await c.addInitScript(pageInstrument, BINDING);
       // The fake clock has to be in place before the app's first timer.
       if (clock === 'virtual') {
@@ -227,6 +232,18 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await prepare(context);
 
     const page = await context.newPage();
+    for (const sel of redact) {
+      // A selector the browser can't parse would leave everything unblurred.
+      const ok = await page.evaluate((q) => {
+        try {
+          document.querySelector(q);
+          return true;
+        } catch {
+          return false;
+        }
+      }, sel);
+      if (!ok) throw new Error(`redact: ${JSON.stringify(sel)} isn't a valid CSS selector`);
+    }
     if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
 
     const shots = { maxSize: { width: viewport.width * dpr, height: viewport.height * dpr }, quality: cfg.quality ?? 92 };
