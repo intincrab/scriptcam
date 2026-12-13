@@ -120,10 +120,20 @@ export async function startVirtualCapture(
   const writes: Promise<void>[] = [];
   const wallStart = Date.now();
   // The fake clock has run alongside the wall clock since it was installed, and can be
-  // a little ahead of Node's; stop it just after whichever is later.
-  const pageNow = await page.evaluate(() => Date.now()).catch(() => 0);
-  const start = Math.max(wallStart, pageNow) + 1;
-  await context.clock.pauseAt(start);
+  // a little ahead of Node's; stop it just after whichever is later. It keeps running
+  // while we ask, and on a busy machine asking takes more than a moment: leave room, and
+  // ask again if it has passed that time anyway.
+  let start = 0;
+  for (let tries = 1; ; tries++) {
+    const pageNow = await page.evaluate(() => Date.now()).catch(() => 0);
+    start = Math.max(Date.now(), pageNow) + 50 * tries;
+    try {
+      await context.clock.pauseAt(start);
+      break;
+    } catch (err) {
+      if (tries >= 5 || !/past/i.test(err instanceof Error ? err.message : String(err))) throw err;
+    }
+  }
   let steps = 0; // frames of page time since start
   let size: Size = { width: 0, height: 0 };
   let running = true;
