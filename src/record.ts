@@ -109,8 +109,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
-  // voice/ stays: lines that didn't change aren't spoken again.
-  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt', 'walkthrough.html']) {
+  // voice/ stays: lines that didn't change aren't spoken again. Edits name the old
+  // recording's events, so a new recording starts without them.
+  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'track.original.json', 'edits.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt', 'walkthrough.html']) {
     await rm(path.join(outDir, old), { recursive: true, force: true });
   }
   await mkdir(outDir, { recursive: true });

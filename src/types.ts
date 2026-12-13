@@ -153,6 +153,8 @@ export interface TargetInfo {
 interface EventBase {
   /** Milliseconds since the first frame of the video. */
   t: number;
+  /** Set by edits: the camera doesn't zoom in on this action. */
+  zoom?: false;
 }
 
 export interface ClickEvent extends EventBase {

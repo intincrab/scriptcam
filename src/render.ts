@@ -1,7 +1,8 @@
-import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, freemem } from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { editLook, readRecording } from './edits.ts';
 import { resolveLook, type LookOptions } from './look.ts';
 import { run } from './proc.ts';
 import { renderPart, type Clip, type PartJob, type PartResult, type StillRequest, type TakeSource } from './render-part.ts';
@@ -10,7 +11,7 @@ import type { Scene } from './scene-frame.ts';
 import { addSoundtrack, toSrt, toYouTube, type Chapter } from './soundtrack.ts';
 import { cropSteps, pickSteps, writeSteps, type StepsReport } from './steps.ts';
 import { writeWalkthrough } from './walkthrough.ts';
-import type { Size, Track } from './types.ts';
+import type { Size } from './types.ts';
 
 export interface RenderOptions {
   /** A folder written by `record`, holding track.json and frames/. */
@@ -49,9 +50,10 @@ export interface RenderResult {
 export async function render(opts: RenderOptions): Promise<RenderResult> {
   const outDir = path.resolve(opts.outDir);
   const trackFile = path.join(outDir, 'track.json');
-  const track = JSON.parse(await readFile(trackFile, 'utf8')) as Track;
+  // edits.json, from `scriptcam edit`, changes the recording and the look without filming again.
+  const { track, edits } = await readRecording(outDir);
   if (track.frames.length === 0) throw new Error(`${trackFile} has no frames`);
-  const look = resolveLook(opts.look);
+  const look = resolveLook(editLook(opts.look, edits?.look));
   const fps = opts.fps ?? 60;
   const { scene, timeline, keys } = buildScene(track, look, fps);
   const ticks = scene.frames;

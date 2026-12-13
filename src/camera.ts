@@ -172,6 +172,7 @@ export function planCamera(events: TrackEvent[], viewport: Size, options: Camera
 }
 
 function toAction(e: TrackEvent): Action | undefined {
+  if (e.zoom === false) return undefined;
   switch (e.kind) {
     case 'click':
     case 'change':
