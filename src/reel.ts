@@ -9,6 +9,7 @@ import { resolveLook, windowRect, type LookOptions } from './look.ts';
 import { hasCommand } from './proc.ts';
 import { loadTake, record } from './record.ts';
 import { renderClips, sceneJson, toGif, writeTexts } from './render.ts';
+import { writeWalkthrough } from './walkthrough.ts';
 import { addSoundtrack, type Chapter, type Cue } from './soundtrack.ts';
 import type { Clip, StillRequest, TakeShot, TakeSource } from './render-part.ts';
 import { buildScene } from './scene.ts';
@@ -77,6 +78,8 @@ export interface ReelOptions {
   outDir: string;
   fps?: number;
   gif?: boolean;
+  /** Also write walkthrough.html: every step to click through, with the title cards between. */
+  walkthrough?: boolean;
   headed?: boolean;
   /** Takes recorded at once. Default: from cores and free memory. */
   jobs?: number;
@@ -91,6 +94,8 @@ export interface ReelClipInfo {
   t: number;
   end: number;
   takes?: string[];
+  /** For each take, the part of its recording the clip shows, recording ms. */
+  spans?: { take: string; from: number; to: number }[];
   title?: string;
 }
 
@@ -119,6 +124,8 @@ export interface ReelResult {
   captions?: string;
   /** chapters.txt: the title cards, as YouTube reads them. */
   chapters?: string;
+  /** walkthrough.html, with `walkthrough`. */
+  walkthrough?: string;
 }
 
 const isTitle = (i: ReelItem): i is ReelTitle => typeof i === 'object' && 'title' in i;
@@ -183,7 +190,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     const own = await loadTake(script).then((t) => t.config.look);
     takeLooks.set(name, absoluteBackground(own, path.dirname(script)));
   }
-  const shotFor = (s: ReelTake): TakeShot & { name: string; frames: number } => {
+  const shotFor = (s: ReelTake): TakeShot & { name: string; frames: number; span: { take: string; from: number; to: number } } => {
     const name = takeName(path.resolve(reelDir, s.take));
     const look = resolveLook({ ...takeLooks.get(name), ...reelLook, ...absoluteBackground(s.look, reelDir), size });
     const track = tracks.get(name)!;
@@ -210,12 +217,14 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
       deviceScaleFactor: track.deviceScaleFactor,
       ...(typeof look.background === 'string' ? { backdrop: look.background } : {}),
     };
-    return { name, take, from, frames: to - from, ...(s.label ? { label: s.label } : {}) };
+    const src = (k: number) => Math.round(timeline.toSource((k * 1000) / fps));
+    return { name, take, from, frames: to - from, span: { take: name, from: src(from), to: src(to) }, ...(s.label ? { label: s.label } : {}) };
   };
 
   // Lay the clips out on the reel's timeline; a fade overlaps a clip with the one before.
   const clips: Clip[] = [];
   const names: string[][] = [];
+  const spans: { take: string; from: number; to: number }[][] = [];
   const stills: StillRequest[] = [];
   // Every place each take is shown: a take trimmed into several clips appears more than once.
   const shown = new Map<string, { name: string; take: TakeSource; clip: number; shot: number; from: number; frames: number }[]>();
@@ -228,7 +237,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
       continue;
     }
     let clip: Clip;
-    let members: (TakeShot & { name: string; frames: number })[] = [];
+    let members: ReturnType<typeof shotFor>[] = [];
     if (isTitle(item)) {
       const frames = Math.max(1, Math.round(((item.ms ?? 2000) / 1000) * fps));
       clip = {
@@ -263,6 +272,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     fadeMs = undefined;
     const i = clips.push(clip) - 1;
     names.push(members.map((m) => m.name));
+    spans.push(members.map((m) => m.span));
     for (const [j, m] of members.entries()) {
       shown.set(m.name, [...(shown.get(m.name) ?? []), { name: m.name, take: m.take, clip: i, shot: j, from: m.from, frames: m.frames }]);
     }
@@ -353,7 +363,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     kind: c.kind,
     t: ms(c.start),
     end: ms(c.start + c.frames),
-    ...(names[i]!.length ? { takes: names[i] } : {}),
+    ...(names[i]!.length ? { takes: names[i], spans: spans[i] } : {}),
     ...(c.kind === 'title' ? { title: c.title } : {}),
   }));
   const result: ReelResult = {
@@ -389,6 +399,12 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
       2,
     ) + '\n',
   );
+  await rm(path.join(outDir, 'walkthrough.html'), { force: true });
+  if (opts.walkthrough) {
+    // reel.json, just written, says which steps the reel shows and when.
+    const walk = await writeWalkthrough({ outDir, ...(reel.look ? { look: reelLook } : {}) });
+    result.walkthrough = walk.file;
+  }
   return result;
 }
 

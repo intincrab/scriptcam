@@ -35,6 +35,8 @@ export interface RecordOptions {
   raw?: boolean;
   /** Also write a GIF of the finished video. */
   gif?: boolean;
+  /** Also write walkthrough.html, a click-through of every step. */
+  walkthrough?: boolean;
   /** Overrides the take's `clock`. */
   clock?: 'real' | 'virtual';
   /**
@@ -58,6 +60,8 @@ export interface RecordResult {
   captions?: string;
   /** chapters.txt, from the take's marks. */
   chapters?: string;
+  /** walkthrough.html, with `walkthrough`. */
+  walkthrough?: string;
   frames: number;
   events: number;
   /** Length of the recording; the finished video is shorter when pauses were sped up. */
@@ -103,7 +107,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
   // voice/ stays: lines that didn't change aren't spoken again.
-  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt']) {
+  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt', 'walkthrough.html']) {
     await rm(path.join(outDir, old), { recursive: true, force: true });
   }
   await mkdir(outDir, { recursive: true });
@@ -388,7 +392,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
 
     const slot = opts.renderSlot ?? ((fn) => fn());
     const rendered = ffmpegOk
-      ? await slot(() => render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false }))
+      ? await slot(() => render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false, walkthrough: opts.walkthrough ?? false }))
       : undefined;
     return {
       outDir,
@@ -398,6 +402,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       ...(rendered?.steps ? { steps: rendered.steps } : {}),
       ...(rendered?.captions ? { captions: rendered.captions } : {}),
       ...(rendered?.chapters ? { chapters: rendered.chapters } : {}),
+      ...(rendered?.walkthrough ? { walkthrough: rendered.walkthrough } : {}),
       ...(track.video ? { raw: path.join(outDir, track.video.file) } : {}),
       frames: track.frames.length,
       events: events.length,

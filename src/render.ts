@@ -9,6 +9,7 @@ import { buildScene } from './scene.ts';
 import type { Scene } from './scene-frame.ts';
 import { addSoundtrack, toSrt, toYouTube, type Chapter } from './soundtrack.ts';
 import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
+import { writeWalkthrough } from './walkthrough.ts';
 import type { Size, Track } from './types.ts';
 
 export interface RenderOptions {
@@ -23,6 +24,8 @@ export interface RenderOptions {
   file?: string;
   /** Write steps/ (a still and a crop per step, a contact sheet) and steps.json. Default true. */
   steps?: boolean;
+  /** Also write walkthrough.html: a click-through of every step. Needs `steps`. */
+  walkthrough?: boolean;
   /** Worker threads that draw and encode parts of the video at once. Default: from cores and free memory, one for short videos. */
   workers?: number;
   ffmpeg?: string;
@@ -38,6 +41,8 @@ export interface RenderResult {
   captions?: string;
   /** chapters.txt, from the take's marks, as YouTube reads them. */
   chapters?: string;
+  /** walkthrough.html, with `walkthrough`. */
+  walkthrough?: string;
 }
 
 /** Turns a recording into the finished video: zoom, cursor, framing, faster pauses. */
@@ -118,6 +123,8 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   await writeFile(path.join(outDir, 'scene.json'), sceneJson(scene));
   await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
   const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills: byStep });
+  await rm(path.join(outDir, 'walkthrough.html'), { force: true });
+  const walk = opts.walkthrough && report ? await writeWalkthrough({ outDir, ...(opts.look ? { look: opts.look } : {}) }) : undefined;
   return {
     video,
     ...(gif ? { gif } : {}),
@@ -126,6 +133,7 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     ...(report ? { steps: report } : {}),
     ...(captions ? { captions } : {}),
     ...(chapterFile ? { chapters: chapterFile } : {}),
+    ...(walk ? { walkthrough: walk.file } : {}),
   };
 }
 

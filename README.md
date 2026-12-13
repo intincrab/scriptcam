@@ -7,6 +7,7 @@ Write a Playwright script. Get a finished product video of your real app.</p>
   <a href="#quick-start">Quick start</a> ·
   <a href="#writing-a-take">Writing a take</a> ·
   <a href="#reels">Reels</a> ·
+  <a href="#walkthroughs">Walkthroughs</a> ·
   <a href="#checking-every-step">Checking steps</a> ·
   <a href="#in-ci">CI</a> ·
   <a href="#reference">Reference</a>
@@ -52,6 +53,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 | `track.json` | The raw record: every action and its element's box |
 | `scene.json` | The video planned frame by frame, for other renderers |
 | `captions.srt` · `chapters.txt` | What `say()` spoke, and the marks as YouTube chapters, when the take has them |
+| `walkthrough.html` | With `--walkthrough`: the take to click through, one file |
 
 ## What you get
 
@@ -65,6 +67,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Private data stays private.** Blur emails, names or keys by selector before they reach a frame.
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
 - **Edited videos.** A reel joins takes, title cards and side-by-side clips, with cuts or crossfades.
+- **Click-through walkthroughs.** The same take as one HTML page the viewer clicks through, step by step.
 - **Speed.** A 28-second video renders in about 4 seconds on a 10-core Mac.
 
 ## Writing a take
@@ -258,6 +261,19 @@ export default defineReel({
 
 Each take's spoken lines play where its clips show them, and title cards become the reel's chapters. A reel writes `video.mp4`, `reel.json` (each clip's start and end, and every step on the reel's clock) and `sheet.jpg` with every step of every take. Each take keeps its own folder. A side-by-side clip plays takes filmed apart, so for two people reacting to each other, use `window()` in one take instead. A fade never takes more than half of either clip.
 
+## Walkthroughs
+
+```bash
+npx scriptcam record onboarding.take.ts --walkthrough   # film, and write walkthrough.html too
+npx scriptcam walkthrough out/onboarding                # or from a take or reel filmed earlier
+```
+
+`walkthrough.html` is the take as an interactive demo. Each step shows the page as it was just before, with the element to click highlighted and a note beside it. The viewer clicks the highlight to go on, or uses the arrow keys; a click beside it points the highlight out. Steps with nothing to click, such as scrolling or a callout, get a Next button.
+
+The note is what the take said on the way to that step, or a callout's own note, or else the step's label, such as `Click "Invite"`. Marks appear above it as chapters. A reel's walkthrough puts its title cards between the steps.
+
+It's one file with its pictures inside: no requests, so it opens from disk, an email or any static host, and embeds in an iframe. Every step has its own address (`#4`), it fits a phone, and it carries a small "Made with scriptcam" link. The frames it shows are the ones filmed, so redacted elements stay blurred. 18 steps come to about 2 MB.
+
 ## Checking every step
 
 Every take writes `steps/`: for each step, the finished frame that shows its result and a full-resolution close-up of the element it touched. `sheet.jpg` puts them all on one image with plain labels, such as `Type 21 characters into "Add a task"` or `Check "Email me a weekly digest"`.
@@ -305,6 +321,7 @@ Takes in your repo `import { defineTake } from 'scriptcam'`, and the Action make
 | `scriptcam reel <reel>` | Film the takes a reel names and join them |
 | `scriptcam ci <take>...` | Film several takes and compare each with a baseline |
 | `scriptcam login <url> --save <file>` | Sign in by hand and save the session |
+| `scriptcam walkthrough <out>` | Write `walkthrough.html` from an earlier take or reel |
 | `scriptcam hyperframes <out> <project>` | Write a take into a HyperFrames project |
 
 | Flag | |
@@ -312,6 +329,7 @@ Takes in your repo `import { defineTake } from 'scriptcam'`, and the Action make
 | `-o, --out <dir>` | Output folder. Default `out/<name>`, or `out` for `ci` |
 | `--fps <n>` | Frame rate of the video. Default 60 |
 | `--gif` | Also write a GIF |
+| `--walkthrough` | Also write `walkthrough.html` (`record`, `render`, `reel`) |
 | `--clock real\|virtual` | Override the take's clock (`record`, `ci`) |
 | `--jobs <n>` | Takes recorded at once (`ci`, `reel`) |
 | `--reuse` | Join again from earlier recordings (`reel`) |
@@ -485,6 +503,10 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - Film two windows live, side by side. Today a side-by-side clip plays takes that were filmed apart.
 
 ## Recent changes
+
+**Unreleased**
+
+- **Walkthroughs.** `--walkthrough` or `scriptcam walkthrough` writes a click-through demo of a take or reel as one HTML file.
 
 **0.2.0**
 

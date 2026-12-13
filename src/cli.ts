@@ -8,6 +8,8 @@ import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
 import { recordReel } from './reel.ts';
 import { render } from './render.ts';
+import { loadReel } from './reel.ts';
+import { writeWalkthrough } from './walkthrough.ts';
 import type { StepsReport } from './steps.ts';
 import type { Track } from './types.ts';
 import { VERSION } from './version.ts';
@@ -24,6 +26,8 @@ Usage:
                                                 side-by-side clips
   scriptcam hyperframes <out-dir> <project-dir>  write a take into a HyperFrames project as a
                                                 scene (compositions/) and its video (assets/)
+  scriptcam walkthrough <out-dir>               write walkthrough.html from an earlier take or
+                                                reel: every step to click through, one file
   scriptcam login <url> --save <file>           open a window to sign in by hand; the session
                                                 is saved for a take's storageState
 
@@ -35,6 +39,7 @@ Options:
       --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
       --gif         Also write a GIF
+      --walkthrough Also write walkthrough.html (record, render, reel)
       --jobs <n>    ci, reel: takes recorded at once (default: from cores and memory);
                     renders still run one at a time
       --reuse       reel: keep a take's earlier recording in the out folder instead
@@ -80,6 +85,7 @@ async function main(argv: string[]): Promise<number> {
       jobs: { type: 'string' },
       reuse: { type: 'boolean' },
       gif: { type: 'boolean' },
+      walkthrough: { type: 'boolean' },
       raw: { type: 'boolean' },
       headed: { type: 'boolean' },
       'no-video': { type: 'boolean' },
@@ -114,7 +120,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Saved ${result.cookies} cookies to ${path.relative(process.cwd(), result.file)}. It holds live session tokens: keep it out of git.`);
     return 0;
   }
-  if (!['record', 'render', 'ci', 'reel', 'hyperframes'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
+  if (!['record', 'render', 'ci', 'reel', 'hyperframes', 'walkthrough'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
     return 1;
   }
@@ -180,6 +186,7 @@ async function main(argv: string[]): Promise<number> {
         gif: values.gif ?? false,
         headed: values.headed ?? false,
         reuse: values.reuse ?? false,
+        walkthrough: values.walkthrough ?? false,
         ...(values.jobs ? { jobs: Number(values.jobs) } : {}),
       });
       if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
@@ -191,10 +198,24 @@ async function main(argv: string[]): Promise<number> {
         if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
         if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
         if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
+        if (result.walkthrough) console.log(`  walk   ${rel(result.walkthrough)}`);
         console.log(`  steps  ${rel(result.sheet)}`);
         for (const issue of result.issues) console.warn(`  issue  ${issue.take}: ${issue.message}`);
       }
       return strict && result.issues.length > 0 ? 2 : 0;
+    }
+    if (command === 'walkthrough') {
+      const outDir = path.resolve(target);
+      // The take's or reel's look, for the accent colour and background, if the script is still there.
+      const reelJson = await readFile(path.join(outDir, 'reel.json'), 'utf8').catch(() => undefined);
+      const script = reelJson
+        ? path.resolve(outDir, (JSON.parse(reelJson) as { script: string }).script)
+        : path.resolve(outDir, (JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track).script);
+      const look = await (reelJson ? loadReel(script).then((r) => r.look) : loadTake(script).then((t) => t.config.look)).catch(() => undefined);
+      const result = await writeWalkthrough({ outDir, ...(look ? { look } : {}) });
+      if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
+      else console.log(`Wrote a walkthrough of ${result.screens} screens (${(result.bytes / 1024 / 1024).toFixed(1)} MB)\n  page   ${rel(result.file)}`);
+      return 0;
     }
     if (command === 'render') {
       const outDir = path.resolve(target);
@@ -203,7 +224,7 @@ async function main(argv: string[]): Promise<number> {
       const look = await loadTake(path.resolve(outDir, track.script))
         .then((t) => t.config.look)
         .catch(() => undefined);
-      const result = await render({ outDir, look, fps, gif: values.gif ?? false });
+      const result = await render({ outDir, look, fps, gif: values.gif ?? false, walkthrough: values.walkthrough ?? false });
       if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
       else {
         console.log(`Rendered ${(result.durationMs / 1000).toFixed(1)} s, ${result.frames} frames`);
@@ -211,6 +232,7 @@ async function main(argv: string[]): Promise<number> {
         if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
         if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
         if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
+        if (result.walkthrough) console.log(`  walk   ${rel(result.walkthrough)}`);
         printSteps(result.steps, result.video);
       }
       return exitFor(result.steps);
@@ -226,6 +248,7 @@ async function main(argv: string[]): Promise<number> {
       noVideo: values['no-video'] ?? false,
       raw: values.raw ?? false,
       gif: values.gif ?? false,
+      walkthrough: values.walkthrough ?? false,
     });
     if (values.json) {
       console.log(JSON.stringify({ ok: true, ...result }));
@@ -241,6 +264,7 @@ async function main(argv: string[]): Promise<number> {
       if (result.raw) console.log(`  raw    ${rel(result.raw)}`);
       if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
       if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
+      if (result.walkthrough) console.log(`  walk   ${rel(result.walkthrough)}`);
       console.log(`  track  ${rel(result.track)}`);
       printSteps(result.steps, result.video);
       if (result.warning) console.warn(`  note   ${result.warning}`);
