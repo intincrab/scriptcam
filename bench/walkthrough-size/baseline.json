@@ -1,0 +1,5755 @@
+{
+ "tasks": {
+  "bytes": 2320719,
+  "data": {
+   "title": "Tasks",
+   "accent": "#5b4cf5",
+   "credit": true,
+   "background": "url(<picture>) center / cover",
+   "screens": [
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Add a task\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      71.56,
+      23.19,
+      4.61,
+      4.81
+     ],
+     "action": "click",
+     "text": "Click \"Add\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Add a task\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Press ↵ Enter",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.45,
+      50.19,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Draft the release notes\"",
+     "chapter": "Finish two tasks"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.45,
+      56.31,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Fix login redirect on Safari\"",
+     "chapter": "Finish two tasks"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      68.36,
+      30,
+      7.81,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"Open\" in \"Filter tasks\"",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Scroll down 320 px",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Scroll up 320 px",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      68.36,
+      30,
+      7.81,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"All tasks\" in \"Filter tasks\"",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      16.84,
+      1.75,
+      6.04,
+      3.56
+     ],
+     "action": "click",
+     "text": "Click \"Settings\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Open /settings.html",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Click \"Workspace name\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Press ⌘ A",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Workspace name\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      35.5,
+      52.34,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"Dark\" in \"Theme\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.14,
+      43.19,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Email me a weekly digest\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      48.56,
+      9.78,
+      4.56
+     ],
+     "action": "click",
+     "text": "Click \"Save changes\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "end",
+     "aspect": 1.6,
+     "text": "That's it"
+    }
+   ]
+  },
+  "frames": [
+   "frames/000000.jpg",
+   "frames/000022.jpg",
+   "frames/000045.jpg",
+   "frames/000068.jpg",
+   "frames/000094.jpg",
+   "frames/000097.jpg",
+   "frames/000098.jpg",
+   "frames/000100.jpg",
+   "frames/000119.jpg",
+   "frames/000100.jpg",
+   "frames/000135.jpg",
+   "frames/000135.jpg",
+   "frames/000136.jpg",
+   "frames/000137.jpg",
+   "frames/000138.jpg",
+   "frames/000147.jpg",
+   "frames/000149.jpg",
+   "frames/000150.jpg",
+   "frames/000151.jpg"
+  ],
+  "views": {
+   "1600x1000@2": {
+    "ui": [
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "1 / 19",
+      "hash": "#1",
+      "progress": "5.26316%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 569,
+       "y": 265,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "2 / 19",
+      "hash": "#2",
+      "progress": "10.5263%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 996,
+       "y": 197,
+       "w": 77,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Add\"",
+      "tip": {
+       "x": 945,
+       "y": 265,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nClick \"Add\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "3 / 19",
+      "hash": "#3",
+      "progress": "15.7895%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 569,
+       "y": 265,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "4 / 19",
+      "hash": "#4",
+      "progress": "21.0526%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 574,
+       "y": 265,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "5 / 19",
+      "hash": "#5",
+      "progress": "26.3158%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 336,
+       "y": 433,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Draft the release notes\"",
+      "tip": {
+       "x": 224,
+       "y": 316,
+       "w": 256,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Draft the release notes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "6 / 19",
+      "hash": "#6",
+      "progress": "31.5789%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 336,
+       "y": 487,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Fix login redirect on Safari\"",
+      "tip": {
+       "x": 213,
+       "y": 370,
+       "w": 279,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Fix login redirect on Safari\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "7 / 19",
+      "hash": "#7",
+      "progress": "36.8421%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 951,
+       "y": 257,
+       "w": 121,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 884,
+       "y": 327,
+       "w": 255,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"Open\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "8 / 19",
+      "hash": "#8",
+      "progress": "42.1053%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 618,
+       "y": 754,
+       "w": 165,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll down 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "9 / 19",
+      "hash": "#9",
+      "progress": "47.3684%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 625,
+       "y": 754,
+       "w": 151,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll up 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "10 / 19",
+      "hash": "#10",
+      "progress": "52.6316%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 951,
+       "y": 257,
+       "w": 121,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"All tasks\" in \"Filter tasks\"",
+      "tip": {
+       "x": 874,
+       "y": 327,
+       "w": 276,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"All tasks\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "11 / 19",
+      "hash": "#11",
+      "progress": "57.8947%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 230,
+       "y": 9,
+       "w": 97,
+       "h": 43,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 189,
+       "y": 66,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Settings\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "12 / 19",
+      "hash": "#12",
+      "progress": "63.1579%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 615,
+       "y": 754,
+       "w": 170,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nOpen /settings.html\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "13 / 19",
+      "hash": "#13",
+      "progress": "68.4211%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Workspace name\"",
+      "tip": {
+       "x": 597,
+       "y": 288,
+       "w": 206,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "14 / 19",
+      "hash": "#14",
+      "progress": "73.6842%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 611,
+       "y": 288,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "15 / 19",
+      "hash": "#15",
+      "progress": "78.9474%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Workspace name\"",
+      "tip": {
+       "x": 582,
+       "y": 288,
+       "w": 237,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nType into \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "16 / 19",
+      "hash": "#16",
+      "progress": "84.2105%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 305,
+       "w": 745,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Dark\" in \"Theme\"",
+      "tip": {
+       "x": 590,
+       "y": 375,
+       "w": 221,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nChoose \"Dark\" in \"Theme\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "17 / 19",
+      "hash": "#17",
+      "progress": "89.4737%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 332,
+       "y": 372,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Email me a weekly digest\"",
+      "tip": {
+       "x": 212,
+       "y": 418,
+       "w": 272,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nCheck \"Email me a weekly digest\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "18 / 19",
+      "hash": "#18",
+      "progress": "94.7368%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 419,
+       "w": 149,
+       "h": 52,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "x": 311,
+       "y": 302,
+       "w": 182,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Save changes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "19 / 19",
+      "hash": "#19",
+      "progress": "100%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 875,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     39.35717371059775,
+     38.55626784617118,
+     39.55155046206029,
+     38.73274828992698,
+     38.741743304194486,
+     39.58072557957973,
+     39.75491785376065,
+     39.03202619734073,
+     38.327718846259685,
+     39.03202619734073,
+     39.77992636153861,
+     39.77992636153861,
+     43.53803131554396,
+     41.0499517996533,
+     41.07005092833543,
+     40.938742790256725,
+     41.14810227285888,
+     43.489706026899825,
+     43.665023902704256
+    ],
+    "bgPsnr": 25.884189177644426
+   },
+   "1200x800@2": {
+    "ui": [
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "1 / 19",
+      "hash": "#1",
+      "progress": "5.26316%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 429,
+       "y": 213,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "2 / 19",
+      "hash": "#2",
+      "progress": "10.5263%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 784,
+       "y": 154,
+       "w": 63,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Add\"",
+      "tip": {
+       "x": 726,
+       "y": 213,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nClick \"Add\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "3 / 19",
+      "hash": "#3",
+      "progress": "15.7895%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 429,
+       "y": 213,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "4 / 19",
+      "hash": "#4",
+      "progress": "21.0526%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 434,
+       "y": 213,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "5 / 19",
+      "hash": "#5",
+      "progress": "26.3158%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 264,
+       "y": 340,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Draft the release notes\"",
+      "tip": {
+       "x": 150,
+       "y": 223,
+       "w": 256,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Draft the release notes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "6 / 19",
+      "hash": "#6",
+      "progress": "31.5789%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 264,
+       "y": 383,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Fix login redirect on Safari\"",
+      "tip": {
+       "x": 138,
+       "y": 266,
+       "w": 279,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Fix login redirect on Safari\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "7 / 19",
+      "hash": "#7",
+      "progress": "36.8421%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 749,
+       "y": 201,
+       "w": 98,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 670,
+       "y": 262,
+       "w": 255,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"Open\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "8 / 19",
+      "hash": "#8",
+      "progress": "42.1053%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 470,
+       "y": 569,
+       "w": 165,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll down 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "9 / 19",
+      "hash": "#9",
+      "progress": "47.3684%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 477,
+       "y": 569,
+       "w": 151,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll up 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "10 / 19",
+      "hash": "#10",
+      "progress": "52.6316%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 749,
+       "y": 201,
+       "w": 98,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"All tasks\" in \"Filter tasks\"",
+      "tip": {
+       "x": 660,
+       "y": 262,
+       "w": 276,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"All tasks\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "11 / 19",
+      "hash": "#11",
+      "progress": "57.8947%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 180,
+       "y": 6,
+       "w": 79,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 130,
+       "y": 57,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Settings\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "12 / 19",
+      "hash": "#12",
+      "progress": "63.1579%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 467,
+       "y": 569,
+       "w": 170,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nOpen /settings.html\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "13 / 19",
+      "hash": "#13",
+      "progress": "68.4211%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Workspace name\"",
+      "tip": {
+       "x": 449,
+       "y": 231,
+       "w": 206,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "14 / 19",
+      "hash": "#14",
+      "progress": "73.6842%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 463,
+       "y": 231,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "15 / 19",
+      "hash": "#15",
+      "progress": "78.9474%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Workspace name\"",
+      "tip": {
+       "x": 434,
+       "y": 231,
+       "w": 237,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nType into \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "16 / 19",
+      "hash": "#16",
+      "progress": "84.2105%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 239,
+       "w": 590,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Dark\" in \"Theme\"",
+      "tip": {
+       "x": 442,
+       "y": 300,
+       "w": 221,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nChoose \"Dark\" in \"Theme\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "17 / 19",
+      "hash": "#17",
+      "progress": "89.4737%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 261,
+       "y": 292,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Email me a weekly digest\"",
+      "tip": {
+       "x": 138,
+       "y": 334,
+       "w": 272,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nCheck \"Email me a weekly digest\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "18 / 19",
+      "hash": "#18",
+      "progress": "94.7368%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 329,
+       "w": 120,
+       "h": 43,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "x": 226,
+       "y": 212,
+       "w": 182,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Save changes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "19 / 19",
+      "hash": "#19",
+      "progress": "100%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1104,
+       "h": 690,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     39.3302699139569,
+     38.54071953445198,
+     39.411509839616414,
+     38.62421712571014,
+     38.78443821331837,
+     39.551285563844075,
+     39.73106597968035,
+     39.020784757584906,
+     38.281254817179835,
+     39.02084333834051,
+     39.763884028174516,
+     39.763884028174516,
+     43.41174004278487,
+     40.987430659087494,
+     40.999258312717465,
+     40.88241741151049,
+     41.110921634752216,
+     43.32335083679669,
+     43.54896650395833
+    ],
+    "bgPsnr": 25.94514818836339
+   }
+  },
+  "inputs": {
+   "frames/000000.jpg": "65fbf6789ae986081cfc66a865dcab1463bd001c685af112eb1722d37b3138ca",
+   "frames/000022.jpg": "811fecee22c5312c031838899df00ef14eecb8f487de46b7155f2e2e8f14ee87",
+   "frames/000045.jpg": "3cb32177200931bd93abd39491c493a2040d6ab969aa396f35ed5045a6f605da",
+   "frames/000068.jpg": "20339495766f2b1a44a9c50dfdd3046dcda0cb54c1f3baf6b1682140ca3f20de",
+   "frames/000094.jpg": "78c1dd4ad0ffb9c43802449092681aad6955d86eeb20ecc6cb9bb8cacab79e74",
+   "frames/000097.jpg": "8f2073f9b1801ed86017cbcc7967f5d894b5b2014d8b0ece0e34dc56f873e113",
+   "frames/000098.jpg": "be580a26768e1d5e27ef74b217cd300f7ba5067bec7ba109b7ec531542c9214d",
+   "frames/000100.jpg": "8b1466eacf94b0c9c7317a4129a73e9146b15b41a85e5eade42007399b515b2d",
+   "frames/000119.jpg": "16ae807270ab0696f4f4bf79eb6dd748f9f7933087e541e40477c5cbd20465d4",
+   "frames/000135.jpg": "7a704bd8512b2170652296df21cbd534317fd662d7f0d1a28c188e1a228ec902",
+   "frames/000136.jpg": "ff59035541f02a3781630240cdb3113d4692c821e819eccdd2c58394a07ab165",
+   "frames/000137.jpg": "f10ba7d369e7d495cac00862260a225c9ed05c92b2b4f6e30a9b9662c9b6bc60",
+   "frames/000138.jpg": "574f40b3fad4ad4f395f6b5664a2f45225c714ce9767db918ae0e775ef62fa8b",
+   "frames/000147.jpg": "582ae9b92aaf850128c5c9a7eea92db1dd46ca0e6dbaadb36ee51c2b93440595",
+   "frames/000149.jpg": "2657f66d6652c9972bcb6cbf3ca90e8d130c44d2ce17db438d1e38d332325eee",
+   "frames/000150.jpg": "dff19b37ebd3953edc20fb74a7697cfb717697f6c407b963aac8f561b9a34200",
+   "frames/000151.jpg": "495caf973c3a78b6630ed18d40ca66ae2ee240c6886a7959eb42cc812380bfe8",
+   "steps.json": "ef75f21bd5effb67e72d78314a7e9f6c23c6e59515858b8b1fdb7ec7fa8abe51",
+   "track.json": "784e3b57ccc69a29af7316696f4dc8181fceab65d412f33a514e66157f6f0769",
+   "bg:examples/backgrounds/varanasi-ghats.jpg": "d2cb18045b92f7762914b9ba12da8be5f1473422656c0ae3ebca757d82a2faae"
+  }
+ },
+ "tasks-plain": {
+  "bytes": 1795145,
+  "data": {
+   "title": "Tasks",
+   "accent": "#5b4cf5",
+   "credit": true,
+   "background": "linear-gradient(135deg, #7b8cf5, #c07fd6)",
+   "screens": [
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Add a task\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      71.56,
+      23.19,
+      4.61,
+      4.81
+     ],
+     "action": "click",
+     "text": "Click \"Add\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Add a task\"",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      23.19,
+      47.11,
+      4.81
+     ],
+     "action": "click",
+     "text": "Press ↵ Enter",
+     "chapter": "Add a task"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.45,
+      50.19,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Draft the release notes\"",
+     "chapter": "Finish two tasks"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.45,
+      56.31,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Fix login redirect on Safari\"",
+     "chapter": "Finish two tasks"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      68.36,
+      30,
+      7.81,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"Open\" in \"Filter tasks\"",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Scroll down 320 px",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Scroll up 320 px",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      68.36,
+      30,
+      7.81,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"All tasks\" in \"Filter tasks\"",
+     "chapter": "Filter and scroll"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      16.84,
+      1.75,
+      6.04,
+      3.56
+     ],
+     "action": "click",
+     "text": "Click \"Settings\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Open /settings.html",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Click \"Workspace name\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Press ⌘ A",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      25.81,
+      52.34,
+      4.81
+     ],
+     "action": "click",
+     "text": "Type into \"Workspace name\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      35.5,
+      52.34,
+      5.06
+     ],
+     "action": "click",
+     "text": "Choose \"Dark\" in \"Theme\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      24.14,
+      43.19,
+      1.41,
+      2.25
+     ],
+     "action": "click",
+     "text": "Check \"Email me a weekly digest\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      23.83,
+      48.56,
+      9.78,
+      4.56
+     ],
+     "action": "click",
+     "text": "Click \"Save changes\"",
+     "chapter": "Change a setting"
+    },
+    {
+     "kind": "end",
+     "aspect": 1.6,
+     "text": "That's it"
+    }
+   ]
+  },
+  "frames": [
+   "frames/000000.jpg",
+   "frames/000022.jpg",
+   "frames/000045.jpg",
+   "frames/000068.jpg",
+   "frames/000094.jpg",
+   "frames/000097.jpg",
+   "frames/000098.jpg",
+   "frames/000100.jpg",
+   "frames/000119.jpg",
+   "frames/000100.jpg",
+   "frames/000135.jpg",
+   "frames/000135.jpg",
+   "frames/000136.jpg",
+   "frames/000137.jpg",
+   "frames/000138.jpg",
+   "frames/000147.jpg",
+   "frames/000149.jpg",
+   "frames/000150.jpg",
+   "frames/000151.jpg"
+  ],
+  "views": {
+   "1600x1000@2": {
+    "ui": [
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "1 / 19",
+      "hash": "#1",
+      "progress": "5.26316%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 569,
+       "y": 265,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "2 / 19",
+      "hash": "#2",
+      "progress": "10.5263%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 996,
+       "y": 197,
+       "w": 77,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Add\"",
+      "tip": {
+       "x": 945,
+       "y": 265,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nClick \"Add\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "3 / 19",
+      "hash": "#3",
+      "progress": "15.7895%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 569,
+       "y": 265,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "4 / 19",
+      "hash": "#4",
+      "progress": "21.0526%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 197,
+       "w": 672,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 574,
+       "y": 265,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "5 / 19",
+      "hash": "#5",
+      "progress": "26.3158%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 336,
+       "y": 433,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Draft the release notes\"",
+      "tip": {
+       "x": 224,
+       "y": 316,
+       "w": 256,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Draft the release notes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "6 / 19",
+      "hash": "#6",
+      "progress": "31.5789%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 336,
+       "y": 487,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Fix login redirect on Safari\"",
+      "tip": {
+       "x": 213,
+       "y": 370,
+       "w": 279,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Fix login redirect on Safari\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "7 / 19",
+      "hash": "#7",
+      "progress": "36.8421%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 951,
+       "y": 257,
+       "w": 121,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 884,
+       "y": 327,
+       "w": 255,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"Open\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "8 / 19",
+      "hash": "#8",
+      "progress": "42.1053%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 618,
+       "y": 754,
+       "w": 165,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll down 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "9 / 19",
+      "hash": "#9",
+      "progress": "47.3684%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 625,
+       "y": 754,
+       "w": 151,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll up 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "10 / 19",
+      "hash": "#10",
+      "progress": "52.6316%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 951,
+       "y": 257,
+       "w": 121,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"All tasks\" in \"Filter tasks\"",
+      "tip": {
+       "x": 874,
+       "y": 327,
+       "w": 276,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"All tasks\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "11 / 19",
+      "hash": "#11",
+      "progress": "57.8947%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 230,
+       "y": 9,
+       "w": 97,
+       "h": 43,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 189,
+       "y": 66,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Settings\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "12 / 19",
+      "hash": "#12",
+      "progress": "63.1579%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 615,
+       "y": 754,
+       "w": 170,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nOpen /settings.html\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "13 / 19",
+      "hash": "#13",
+      "progress": "68.4211%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Workspace name\"",
+      "tip": {
+       "x": 597,
+       "y": 288,
+       "w": 206,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "14 / 19",
+      "hash": "#14",
+      "progress": "73.6842%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 611,
+       "y": 288,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "15 / 19",
+      "hash": "#15",
+      "progress": "78.9474%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 220,
+       "w": 745,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Workspace name\"",
+      "tip": {
+       "x": 582,
+       "y": 288,
+       "w": 237,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nType into \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "16 / 19",
+      "hash": "#16",
+      "progress": "84.2105%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 305,
+       "w": 745,
+       "h": 56,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Dark\" in \"Theme\"",
+      "tip": {
+       "x": 590,
+       "y": 375,
+       "w": 221,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nChoose \"Dark\" in \"Theme\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "17 / 19",
+      "hash": "#17",
+      "progress": "89.4737%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 332,
+       "y": 372,
+       "w": 32,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Email me a weekly digest\"",
+      "tip": {
+       "x": 212,
+       "y": 418,
+       "w": 272,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nCheck \"Email me a weekly digest\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "18 / 19",
+      "hash": "#18",
+      "progress": "94.7368%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 328,
+       "y": 419,
+       "w": 149,
+       "h": 52,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "x": 311,
+       "y": 302,
+       "w": 182,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Save changes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "19 / 19",
+      "hash": "#19",
+      "progress": "100%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 875,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     39.35717371059775,
+     38.55626784617118,
+     39.55155046206029,
+     38.73274828992698,
+     38.741743304194486,
+     39.58072557957973,
+     39.75491785376065,
+     39.03202619734073,
+     38.327718846259685,
+     39.03202619734073,
+     39.77992636153861,
+     39.77992636153861,
+     43.53803131554396,
+     41.0499517996533,
+     41.07005092833543,
+     40.938742790256725,
+     41.14810227285888,
+     43.489706026899825,
+     43.665023902704256
+    ],
+    "bgPsnr": 99
+   },
+   "1200x800@2": {
+    "ui": [
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "1 / 19",
+      "hash": "#1",
+      "progress": "5.26316%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 429,
+       "y": 213,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "2 / 19",
+      "hash": "#2",
+      "progress": "10.5263%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 784,
+       "y": 154,
+       "w": 63,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Add\"",
+      "tip": {
+       "x": 726,
+       "y": 213,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nClick \"Add\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "3 / 19",
+      "hash": "#3",
+      "progress": "15.7895%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Add a task\"",
+      "tip": {
+       "x": 429,
+       "y": 213,
+       "w": 188,
+       "h": 103,
+       "text": "ADD A TASK\n\nType into \"Add a task\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "4 / 19",
+      "hash": "#4",
+      "progress": "21.0526%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 154,
+       "w": 532,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 434,
+       "y": 213,
+       "w": 179,
+       "h": 103,
+       "text": "ADD A TASK\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "5 / 19",
+      "hash": "#5",
+      "progress": "26.3158%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 264,
+       "y": 340,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Draft the release notes\"",
+      "tip": {
+       "x": 150,
+       "y": 223,
+       "w": 256,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Draft the release notes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "6 / 19",
+      "hash": "#6",
+      "progress": "31.5789%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 264,
+       "y": 383,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Fix login redirect on Safari\"",
+      "tip": {
+       "x": 138,
+       "y": 266,
+       "w": 279,
+       "h": 103,
+       "text": "FINISH TWO TASKS\n\nCheck \"Fix login redirect on Safari\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "7 / 19",
+      "hash": "#7",
+      "progress": "36.8421%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 749,
+       "y": 201,
+       "w": 98,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 670,
+       "y": 262,
+       "w": 255,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"Open\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "8 / 19",
+      "hash": "#8",
+      "progress": "42.1053%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 470,
+       "y": 569,
+       "w": 165,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll down 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "9 / 19",
+      "hash": "#9",
+      "progress": "47.3684%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Choose \"Open\" in \"Filter tasks\"",
+      "tip": {
+       "x": 477,
+       "y": 569,
+       "w": 151,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nScroll up 320 px\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "10 / 19",
+      "hash": "#10",
+      "progress": "52.6316%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 749,
+       "y": 201,
+       "w": 98,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"All tasks\" in \"Filter tasks\"",
+      "tip": {
+       "x": 660,
+       "y": 262,
+       "w": 276,
+       "h": 103,
+       "text": "FILTER AND SCROLL\n\nChoose \"All tasks\" in \"Filter tasks\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "11 / 19",
+      "hash": "#11",
+      "progress": "57.8947%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 180,
+       "y": 6,
+       "w": 79,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 130,
+       "y": 57,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Settings\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "12 / 19",
+      "hash": "#12",
+      "progress": "63.1579%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Settings\"",
+      "tip": {
+       "x": 467,
+       "y": 569,
+       "w": 170,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nOpen /settings.html\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "13 / 19",
+      "hash": "#13",
+      "progress": "68.4211%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Workspace name\"",
+      "tip": {
+       "x": 449,
+       "y": 231,
+       "w": 206,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "14 / 19",
+      "hash": "#14",
+      "progress": "73.6842%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 463,
+       "y": 231,
+       "w": 179,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "15 / 19",
+      "hash": "#15",
+      "progress": "78.9474%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 172,
+       "w": 590,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into \"Workspace name\"",
+      "tip": {
+       "x": 434,
+       "y": 231,
+       "w": 237,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nType into \"Workspace name\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "16 / 19",
+      "hash": "#16",
+      "progress": "84.2105%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 239,
+       "w": 590,
+       "h": 47,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"Dark\" in \"Theme\"",
+      "tip": {
+       "x": 442,
+       "y": 300,
+       "w": 221,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nChoose \"Dark\" in \"Theme\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "17 / 19",
+      "hash": "#17",
+      "progress": "89.4737%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 261,
+       "y": 292,
+       "w": 28,
+       "h": 28,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Check \"Email me a weekly digest\"",
+      "tip": {
+       "x": 138,
+       "y": 334,
+       "w": 272,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nCheck \"Email me a weekly digest\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "18 / 19",
+      "hash": "#18",
+      "progress": "94.7368%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 257,
+       "y": 329,
+       "w": 120,
+       "h": 43,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "x": 226,
+       "y": 212,
+       "w": 182,
+       "h": 103,
+       "text": "CHANGE A SETTING\n\nClick \"Save changes\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Tasks",
+      "h1": "Tasks",
+      "count": "19 / 19",
+      "hash": "#19",
+      "progress": "100%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Save changes\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1104,
+       "h": 690,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     39.3302699139569,
+     38.54071953445198,
+     39.411509839616414,
+     38.62421712571014,
+     38.78443821331837,
+     39.551285563844075,
+     39.73106597968035,
+     39.020784757584906,
+     38.281254817179835,
+     39.02084333834051,
+     39.763884028174516,
+     39.763884028174516,
+     43.41174004278487,
+     40.987430659087494,
+     40.999258312717465,
+     40.88241741151049,
+     41.110921634752216,
+     43.32335083679669,
+     43.54896650395833
+    ],
+    "bgPsnr": 99
+   }
+  },
+  "inputs": {
+   "frames/000000.jpg": "65fbf6789ae986081cfc66a865dcab1463bd001c685af112eb1722d37b3138ca",
+   "frames/000022.jpg": "811fecee22c5312c031838899df00ef14eecb8f487de46b7155f2e2e8f14ee87",
+   "frames/000045.jpg": "3cb32177200931bd93abd39491c493a2040d6ab969aa396f35ed5045a6f605da",
+   "frames/000068.jpg": "20339495766f2b1a44a9c50dfdd3046dcda0cb54c1f3baf6b1682140ca3f20de",
+   "frames/000094.jpg": "78c1dd4ad0ffb9c43802449092681aad6955d86eeb20ecc6cb9bb8cacab79e74",
+   "frames/000097.jpg": "8f2073f9b1801ed86017cbcc7967f5d894b5b2014d8b0ece0e34dc56f873e113",
+   "frames/000098.jpg": "be580a26768e1d5e27ef74b217cd300f7ba5067bec7ba109b7ec531542c9214d",
+   "frames/000100.jpg": "8b1466eacf94b0c9c7317a4129a73e9146b15b41a85e5eade42007399b515b2d",
+   "frames/000119.jpg": "16ae807270ab0696f4f4bf79eb6dd748f9f7933087e541e40477c5cbd20465d4",
+   "frames/000135.jpg": "7a704bd8512b2170652296df21cbd534317fd662d7f0d1a28c188e1a228ec902",
+   "frames/000136.jpg": "ff59035541f02a3781630240cdb3113d4692c821e819eccdd2c58394a07ab165",
+   "frames/000137.jpg": "f10ba7d369e7d495cac00862260a225c9ed05c92b2b4f6e30a9b9662c9b6bc60",
+   "frames/000138.jpg": "574f40b3fad4ad4f395f6b5664a2f45225c714ce9767db918ae0e775ef62fa8b",
+   "frames/000147.jpg": "582ae9b92aaf850128c5c9a7eea92db1dd46ca0e6dbaadb36ee51c2b93440595",
+   "frames/000149.jpg": "2657f66d6652c9972bcb6cbf3ca90e8d130c44d2ce17db438d1e38d332325eee",
+   "frames/000150.jpg": "dff19b37ebd3953edc20fb74a7697cfb717697f6c407b963aac8f561b9a34200",
+   "frames/000151.jpg": "495caf973c3a78b6630ed18d40ca66ae2ee240c6886a7959eb42cc812380bfe8",
+   "steps.json": "ef75f21bd5effb67e72d78314a7e9f6c23c6e59515858b8b1fdb7ec7fa8abe51",
+   "track.json": "784e3b57ccc69a29af7316696f4dc8181fceab65d412f33a514e66157f6f0769"
+  }
+ },
+ "narrate": {
+  "bytes": 94346,
+  "data": {
+   "title": "Narrate",
+   "accent": "#5b4cf5",
+   "credit": true,
+   "background": "linear-gradient(135deg, #7b8cf5, #c07fd6)",
+   "screens": [
+    {
+     "kind": "step",
+     "aspect": 1.6071428571428572,
+     "box": [
+      88.42,
+      3.21,
+      8.03,
+      7.5
+     ],
+     "action": "next",
+     "text": "Add someone",
+     "sub": "This is everyone on the team. To add someone, click Invite. They get an email with a link to sign in, and they can start right away.",
+     "chapter": "Invite"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6071428571428572,
+     "box": [
+      88.42,
+      3.21,
+      8.03,
+      7.5
+     ],
+     "action": "click",
+     "text": "Click \"Invite\"",
+     "chapter": "Invite"
+    },
+    {
+     "kind": "end",
+     "aspect": 1.6071428571428572,
+     "text": "That's it"
+    }
+   ]
+  },
+  "frames": [
+   "frames/000000.jpg",
+   "frames/000000.jpg",
+   "frames/000000.jpg"
+  ],
+  "views": {
+   "1600x1000@2": {
+    "ui": [
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "1 / 3",
+      "hash": "#1",
+      "progress": "33.3333%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "x": 1232,
+       "y": 22,
+       "w": 124,
+       "h": 77,
+       "text": "",
+       "cls": "hot next",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Add someone",
+      "tip": {
+       "x": 1050,
+       "y": 113,
+       "w": 340,
+       "h": 167,
+       "text": "INVITE\n\nAdd someone\n\nThis is everyone on the team. To add someone, click Invite. They get an email with a link to sign in, and they can start right away.\n\nNext",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "2 / 3",
+      "hash": "#2",
+      "progress": "66.6667%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "x": 1232,
+       "y": 22,
+       "w": 124,
+       "h": 77,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Invite\"",
+      "tip": {
+       "x": 1205,
+       "y": 113,
+       "w": 179,
+       "h": 103,
+       "text": "INVITE\n\nClick \"Invite\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "3 / 3",
+      "hash": "#3",
+      "progress": "100%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Invite\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 871,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     51.33956889882346,
+     51.33956889882346,
+     51.33956889882346
+    ],
+    "bgPsnr": 99
+   },
+   "1200x800@2": {
+    "ui": [
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "1 / 3",
+      "hash": "#1",
+      "progress": "33.3333%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "x": 975,
+       "y": 16,
+       "w": 101,
+       "h": 64,
+       "text": "",
+       "cls": "hot next",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Add someone",
+      "tip": {
+       "x": 759,
+       "y": 94,
+       "w": 340,
+       "h": 167,
+       "text": "INVITE\n\nAdd someone\n\nThis is everyone on the team. To add someone, click Invite. They get an email with a link to sign in, and they can start right away.\n\nNext",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "2 / 3",
+      "hash": "#2",
+      "progress": "66.6667%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "x": 975,
+       "y": 16,
+       "w": 101,
+       "h": 64,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"Invite\"",
+      "tip": {
+       "x": 920,
+       "y": 94,
+       "w": 179,
+       "h": 103,
+       "text": "INVITE\n\nClick \"Invite\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Narrate",
+      "h1": "Narrate",
+      "count": "3 / 3",
+      "hash": "#3",
+      "progress": "100%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"Invite\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1109,
+       "h": 690,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     51.411815679737565,
+     51.41205372716614,
+     51.411815679737565
+    ],
+    "bgPsnr": 99
+   }
+  },
+  "inputs": {
+   "frames/000000.jpg": "7392321bb24fce54cc6f5a41d9ff8fbe220f8cf11d4c1cc63c083af5262f80d8",
+   "steps.json": "42333faf8b49ff5550dcde560f370bc445c605702cb5cb9a5f58b4bb34a05efb",
+   "track.json": "aa9be51d257b89ac7bfbd224e8a11e27057421e964bee9c454ffc5d30561483c"
+  }
+ },
+ "squoosh": {
+  "bytes": 3894751,
+  "data": {
+   "title": "Squoosh",
+   "accent": "#5b4cf5",
+   "credit": true,
+   "background": "url(<picture>) center / cover",
+   "screens": [
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Scroll down 123 px",
+     "chapter": "Open a sample photo"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      25.94,
+      82.62,
+      7.81,
+      17.39
+     ],
+     "action": "click",
+     "text": "Click \"2.8MB\"",
+     "chapter": "Open a sample photo"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "action": "next",
+     "text": "Open /editor",
+     "chapter": "Open a sample photo"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      77.73,
+      71.11,
+      21.09,
+      4.84
+     ],
+     "action": "click",
+     "text": "Choose \"WebP\" in the page",
+     "chapter": "Switch to WebP"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      95,
+      73.61,
+      4.22,
+      2.84
+     ],
+     "action": "click",
+     "text": "Click \"input\"",
+     "chapter": "Lower the quality"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      95,
+      73.61,
+      4.22,
+      2.84
+     ],
+     "action": "click",
+     "text": "Press ⌘ A",
+     "chapter": "Lower the quality"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      95,
+      73.61,
+      4.22,
+      2.84
+     ],
+     "action": "click",
+     "text": "Type into the page",
+     "chapter": "Lower the quality"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      95,
+      73.61,
+      4.22,
+      2.84
+     ],
+     "action": "click",
+     "text": "Press ↵ Enter",
+     "chapter": "Lower the quality"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6,
+     "box": [
+      48.74,
+      48.51,
+      2.52,
+      2.99
+     ],
+     "action": "click",
+     "text": "Click \"svg\"",
+     "chapter": "Compare the sides"
+    },
+    {
+     "kind": "end",
+     "aspect": 1.6,
+     "text": "That's it"
+    }
+   ]
+  },
+  "frames": [
+   "frames/000049.jpg",
+   "frames/000049.jpg",
+   "frames/000124.jpg",
+   "frames/000226.jpg",
+   "frames/000271.jpg",
+   "frames/000275.jpg",
+   "frames/000276.jpg",
+   "frames/000278.jpg",
+   "frames/000307.jpg",
+   "frames/000374.jpg"
+  ],
+  "views": {
+   "1600x1000@2": {
+    "ui": [
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "1 / 10",
+      "hash": "#1",
+      "progress": "10%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": null,
+      "tip": {
+       "x": 613,
+       "y": 754,
+       "w": 174,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nScroll down 123 px\n\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "2 / 10",
+      "hash": "#2",
+      "progress": "20%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 357,
+       "y": 717,
+       "w": 121,
+       "h": 164,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"2.8MB\"",
+      "tip": {
+       "x": 328,
+       "y": 600,
+       "w": 179,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nClick \"2.8MB\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "3 / 10",
+      "hash": "#3",
+      "progress": "30%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"2.8MB\"",
+      "tip": {
+       "x": 613,
+       "y": 754,
+       "w": 174,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nOpen /editor\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "4 / 10",
+      "hash": "#4",
+      "progress": "40%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 1082,
+       "y": 616,
+       "w": 307,
+       "h": 54,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"WebP\" in the page",
+      "tip": {
+       "x": 1123,
+       "y": 499,
+       "w": 226,
+       "h": 103,
+       "text": "SWITCH TO WEBP\n\nChoose \"WebP\" in the page\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "5 / 10",
+      "hash": "#5",
+      "progress": "50%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 1324,
+       "y": 638,
+       "w": 71,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"input\"",
+      "tip": {
+       "x": 1211,
+       "y": 521,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nClick \"input\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "6 / 10",
+      "hash": "#6",
+      "progress": "60%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 1324,
+       "y": 638,
+       "w": 71,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 1211,
+       "y": 521,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "7 / 10",
+      "hash": "#7",
+      "progress": "70%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 1324,
+       "y": 638,
+       "w": 71,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into the page",
+      "tip": {
+       "x": 1211,
+       "y": 521,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nType into the page\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "8 / 10",
+      "hash": "#8",
+      "progress": "80%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 1324,
+       "y": 638,
+       "w": 71,
+       "h": 37,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 1211,
+       "y": 521,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "9 / 10",
+      "hash": "#9",
+      "progress": "90%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "x": 676,
+       "y": 418,
+       "w": 47,
+       "h": 38,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"svg\"",
+      "tip": {
+       "x": 611,
+       "y": 301,
+       "w": 179,
+       "h": 103,
+       "text": "COMPARE THE SIDES\n\nClick \"svg\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "10 / 10",
+      "hash": "#10",
+      "progress": "100%",
+      "stage": {
+       "w": 1400,
+       "h": 875
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"svg\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 875,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 895,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     43.4494805584273,
+     43.453871015592924,
+     41.254502165859314,
+     38.522904838766735,
+     37.50598157844986,
+     37.32132359677897,
+     37.33485184383451,
+     37.2850281509339,
+     37.107300141137344,
+     37.307015716966426
+    ],
+    "bgPsnr": 25.17599991828291
+   },
+   "1200x800@2": {
+    "ui": [
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "1 / 10",
+      "hash": "#1",
+      "progress": "10%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": null,
+      "tip": {
+       "x": 465,
+       "y": 569,
+       "w": 174,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nScroll down 123 px\n\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "2 / 10",
+      "hash": "#2",
+      "progress": "20%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 280,
+       "y": 564,
+       "w": 98,
+       "h": 132,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"2.8MB\"",
+      "tip": {
+       "x": 240,
+       "y": 447,
+       "w": 179,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nClick \"2.8MB\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "3 / 10",
+      "hash": "#3",
+      "progress": "30%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"2.8MB\"",
+      "tip": {
+       "x": 465,
+       "y": 569,
+       "w": 174,
+       "h": 103,
+       "text": "OPEN A SAMPLE PHOTO\n\nOpen /editor\n\nBack\nNext",
+       "cls": "tip",
+       "side": "inside",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "4 / 10",
+      "hash": "#4",
+      "progress": "40%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 852,
+       "y": 485,
+       "w": 245,
+       "h": 45,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Choose \"WebP\" in the page",
+      "tip": {
+       "x": 862,
+       "y": 368,
+       "w": 226,
+       "h": 103,
+       "text": "SWITCH TO WEBP\n\nChoose \"WebP\" in the page\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "5 / 10",
+      "hash": "#5",
+      "progress": "50%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 1043,
+       "y": 502,
+       "w": 59,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"input\"",
+      "tip": {
+       "x": 915,
+       "y": 385,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nClick \"input\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "6 / 10",
+      "hash": "#6",
+      "progress": "60%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 1043,
+       "y": 502,
+       "w": 59,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ⌘ A",
+      "tip": {
+       "x": 915,
+       "y": 385,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nPress ⌘ A\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "7 / 10",
+      "hash": "#7",
+      "progress": "70%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 1043,
+       "y": 502,
+       "w": 59,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Type into the page",
+      "tip": {
+       "x": 915,
+       "y": 385,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nType into the page\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "8 / 10",
+      "hash": "#8",
+      "progress": "80%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 1043,
+       "y": 502,
+       "w": 59,
+       "h": 32,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Press ↵ Enter",
+      "tip": {
+       "x": 915,
+       "y": 385,
+       "w": 179,
+       "h": 103,
+       "text": "LOWER THE QUALITY\n\nPress ↵ Enter\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "9 / 10",
+      "hash": "#9",
+      "progress": "90%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "x": 532,
+       "y": 329,
+       "w": 40,
+       "h": 33,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Click \"svg\"",
+      "tip": {
+       "x": 463,
+       "y": 212,
+       "w": 179,
+       "h": 103,
+       "text": "COMPARE THE SIDES\n\nClick \"svg\"\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "above",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Squoosh",
+      "h1": "Squoosh",
+      "count": "10 / 10",
+      "hash": "#10",
+      "progress": "100%",
+      "stage": {
+       "w": 1104,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Click \"svg\"",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1104,
+       "h": 690,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 493,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     43.55666585385972,
+     43.55697183480298,
+     41.29031488355028,
+     38.4086939403102,
+     37.7605714475389,
+     37.602672805635834,
+     37.60569237342163,
+     37.576696381962236,
+     37.382319258853656,
+     37.435331804395055
+    ],
+    "bgPsnr": 25.33363501942727
+   }
+  },
+  "inputs": {
+   "frames/000049.jpg": "0bc46cfc56ac83e81bb9610424070c4139d89329ecba9ab130ceefcf3f95c522",
+   "frames/000124.jpg": "c9c72f2e630073ad0e904dd86bc991bbfa195e81791153d3e8b7d1bf4cb41ead",
+   "frames/000226.jpg": "1d7a17f1fe2628f2ffa25eb701763b2a287aef41ad63c08e8de1ac00e2a39ce6",
+   "frames/000271.jpg": "df18d19a9326c1144e708e782948a1d348675617b53575e941905ca80197928c",
+   "frames/000275.jpg": "af10e0194fb8073be0a98b89f466359d9dcd80dcea333275e43225d37a0c5236",
+   "frames/000276.jpg": "3d99283f548939ea8bf61559c15f499119ba6fdea1e32d344f83b36df4385a4e",
+   "frames/000278.jpg": "dcaa0992dc2b60ba3873dc159802b6ceae8209cec58ed68d652aeb33069b3ac0",
+   "frames/000307.jpg": "9e99462cc2e607bfe50c06c22d5184d39efcdd067dea370f6f5bfaf60f6ae14d",
+   "frames/000374.jpg": "c632cc63e956e25324bf39b388dd9ec8712f2749fd8b23f315a35cd052d1a04c",
+   "steps.json": "338bac38f4ba1ea11e18d505ff0ee4b1be38fd73d3efe0a916ebdc2a9a7c2280",
+   "track.json": "78640cb53f625e03c4a13dfc648917510807ca610ca94f5a0ae7ee39ad4e6f56",
+   "bg:examples/backgrounds/tiger.jpg": "5726f0dd8712f4c2cd186d53c002482035ca14b58938dcfc6686121eb0335690"
+  }
+ },
+ "tone": {
+  "bytes": 175661,
+  "data": {
+   "title": "Inviting people",
+   "accent": "#5b4cf5",
+   "credit": true,
+   "background": "linear-gradient(135deg, #7b8cf5, #c07fd6)",
+   "screens": [
+    {
+     "kind": "title",
+     "text": "Inviting people"
+    },
+    {
+     "kind": "step",
+     "aspect": 1.6071428571428572,
+     "box": [
+      88.42,
+      3.21,
+      8.03,
+      7.5
+     ],
+     "action": "click",
+     "text": "Invite someone. They get an email with a link to sign in, and they can start right away, no setup.",
+     "chapter": "Invite"
+    },
+    {
+     "kind": "end",
+     "aspect": 1.6071428571428572,
+     "text": "That's it"
+    }
+   ]
+  },
+  "frames": [
+   null,
+   "tone/frames/000000.jpg",
+   "tone/frames/000000.jpg"
+  ],
+  "views": {
+   "1600x1000@2": {
+    "ui": [
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "1 / 3",
+      "hash": "#1",
+      "progress": "33.3333%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": null,
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 871,
+       "text": "Inviting people\nStart",
+       "cls": "card title",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "2 / 3",
+      "hash": "#2",
+      "progress": "66.6667%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "x": 1232,
+       "y": 22,
+       "w": 124,
+       "h": 77,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Invite someone. They get an email with a link to sign in, and they can start right away, no setup.",
+      "tip": {
+       "x": 1050,
+       "y": 113,
+       "w": 340,
+       "h": 146,
+       "text": "INVITE\n\nInvite someone. They get an email with a link to sign in, and they can start right away, no setup.\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "3 / 3",
+      "hash": "#3",
+      "progress": "100%",
+      "stage": {
+       "w": 1400,
+       "h": 871
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Invite someone. They get an email with a link to sign in, and they can start right away, no setup.",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1400,
+       "h": 871,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 641,
+       "y": 891,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     99,
+     51.33956889882346,
+     51.33956889882346
+    ],
+    "bgPsnr": 99
+   },
+   "1200x800@2": {
+    "ui": [
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "1 / 3",
+      "hash": "#1",
+      "progress": "33.3333%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": null,
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1109,
+       "h": 690,
+       "text": "Inviting people\nStart",
+       "cls": "card title",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "2 / 3",
+      "hash": "#2",
+      "progress": "66.6667%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "x": 975,
+       "y": 16,
+       "w": 101,
+       "h": 64,
+       "text": "",
+       "cls": "hot",
+       "side": null,
+       "visibility": "visible"
+      },
+      "hotLabel": "Invite someone. They get an email with a link to sign in, and they can start right away, no setup.",
+      "tip": {
+       "x": 759,
+       "y": 94,
+       "w": 340,
+       "h": 146,
+       "text": "INVITE\n\nInvite someone. They get an email with a link to sign in, and they can start right away, no setup.\n\nBack\nClick the highlight",
+       "cls": "tip",
+       "side": "below",
+       "visibility": "visible"
+      },
+      "card": {
+       "hidden": true
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     },
+     {
+      "title": "Inviting people",
+      "h1": "Inviting people",
+      "count": "3 / 3",
+      "hash": "#3",
+      "progress": "100%",
+      "stage": {
+       "w": 1109,
+       "h": 690
+      },
+      "hot": {
+       "hidden": true
+      },
+      "hotLabel": "Invite someone. They get an email with a link to sign in, and they can start right away, no setup.",
+      "tip": {
+       "hidden": true
+      },
+      "card": {
+       "x": 0,
+       "y": 0,
+       "w": 1109,
+       "h": 690,
+       "text": "That's it\nBack\nStart over",
+       "cls": "card",
+       "side": null,
+       "visibility": "visible"
+      },
+      "under": "",
+      "credit": {
+       "x": 496,
+       "y": 710,
+       "w": 118,
+       "h": 17,
+       "text": "Made with scriptcam",
+       "cls": "credit",
+       "side": null,
+       "visibility": "visible"
+      }
+     }
+    ],
+    "psnr": [
+     99,
+     51.411815679737565,
+     51.411815679737565
+    ],
+    "bgPsnr": 99
+   }
+  },
+  "inputs": {
+   "reel.json": "455dd06b2acc2fd05ca18da2d2554582d385fd1053336471cf8e74ca187aafc3",
+   "tone/frames/000000.jpg": "7392321bb24fce54cc6f5a41d9ff8fbe220f8cf11d4c1cc63c083af5262f80d8",
+   "tone/steps.json": "507390f48895a0a20fc442c0fa690980b876f1875204e2b89b99c0373ef8e560",
+   "tone/track.json": "dd987102da6eabe502529421876c2766847b8866ba2267bd2531f6114ac82eac"
+  }
+ }
+}
