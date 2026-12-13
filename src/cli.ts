@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
+import { codegen } from './codegen.ts';
 import { startEditor } from './editor.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
@@ -32,6 +33,8 @@ Usage:
                                                 reel: every step to click through, one file
   scriptcam login <url> --save <file>           open a window to sign in by hand; the session
                                                 is saved for a take's storageState
+  scriptcam codegen <url> [-o file.take.ts]     click through your app in a browser; the steps
+                                                are written as a take (default: recorded.take.ts)
   scriptcam edit <out-dir>                      open an editor for a filmed take: trim, zooms,
                                                 chapters, callout and caption text, the look.
                                                 Saved to edits.json; no filming again
@@ -40,6 +43,8 @@ Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
                     for ci, the folder that holds one folder per take (default: out)
       --baseline <dir>  ci: an out folder from an earlier run to compare with
+      --storage <file>  codegen: start signed in, from a file scriptcam login saved
+      --viewport <WxH>  codegen: the browser's size in CSS px (default: 1280x800)
       --port <n>    edit: the port on 127.0.0.1 (default: a free one)
       --no-open     edit: print the address instead of opening a browser
       --name <id>   hyperframes: the scene's id and file name (default: the out folder's name)
@@ -102,6 +107,8 @@ async function main(argv: string[]): Promise<number> {
       name: { type: 'string' },
       width: { type: 'string' },
       save: { type: 'string' },
+      storage: { type: 'string' },
+      viewport: { type: 'string' },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -128,6 +135,34 @@ async function main(argv: string[]): Promise<number> {
     const result = await login(target, values.save);
     console.log(`Saved ${result.cookies} cookies to ${path.relative(process.cwd(), result.file)}. It holds live session tokens: keep it out of git.`);
     return 0;
+  }
+  if (command === 'codegen') {
+    if (!target) {
+      console.error('Usage: scriptcam codegen <url> [-o file.take.ts]');
+      return 1;
+    }
+    const size = values.viewport ? /^(\d+)x(\d+)$/.exec(values.viewport) : undefined;
+    if (values.viewport && !size) {
+      console.error(`--viewport must look like 1280x800, got ${values.viewport}`);
+      return 1;
+    }
+    const out = values.out ?? 'recorded.take.ts';
+    console.log('Click through your app in the window that opens, then close it.');
+    try {
+      const result = await codegen({
+        url: target,
+        out,
+        ...(values.storage ? { storageState: values.storage } : {}),
+        ...(size ? { viewport: { width: Number(size[1]), height: Number(size[2]) } } : {}),
+      });
+      console.log(`Wrote ${result.actions} actions to ${path.relative(process.cwd(), result.file)}`);
+      if (result.passwords) console.log('  note   password fields read TAKE_PASSWORD from the environment; it is not saved in the take');
+      console.log(`Film it: npx scriptcam record ${path.relative(process.cwd(), result.file)}`);
+      return 0;
+    } catch (err) {
+      console.error(`Recording failed: ${err instanceof Error ? err.message : String(err)}`);
+      return 1;
+    }
   }
   if (command === 'edit') {
     if (!target) {
