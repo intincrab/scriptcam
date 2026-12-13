@@ -57,11 +57,17 @@ export interface TakeConfig {
    */
   clock?: 'real' | 'virtual';
   /**
-   * CSS selectors of elements to blur, such as `['.email', '[data-secret]']`. They are
-   * blurred in the page while it is filmed, so what they show never reaches a frame,
+   * CSS selectors of elements to hide, such as `['.email', '[data-secret]']`. They are
+   * blurred (or blocked, with `redactStyle`) in the page while it is filmed, so what they show never reaches a frame,
    * and steps name them "[hidden]" instead of by their text.
    */
   redact?: string[];
+  /**
+   * How redacted elements look. `blur` (default) keeps their shape and colour. `block`
+   * paints over them in grey, text and pictures gone: use it for keys and passwords,
+   * since short blurred text in a known font can sometimes be read back.
+   */
+  redactStyle?: 'blur' | 'block';
   /** How `say()` speaks: the computer's own voice by default. */
   voice?: VoiceOptions;
   /** How the finished video looks: size, background, zoom, cursor. */

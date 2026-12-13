@@ -104,6 +104,8 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   if (!Array.isArray(redact) || redact.some((s) => typeof s !== 'string' || !s.trim())) {
     throw new Error('redact must be a list of CSS selectors');
   }
+  const redactStyle = cfg.redactStyle ?? 'blur';
+  if (redactStyle !== 'blur' && redactStyle !== 'block') throw new Error(`redactStyle must be 'blur' or 'block', got ${String(redactStyle)}`);
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
@@ -227,7 +229,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
           pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
         }
       });
-      if (redact.length) await c.addInitScript(redactPage, redact);
+      if (redact.length) await c.addInitScript(redactPage, { selectors: redact, style: redactStyle });
       await c.addInitScript(pageInstrument, BINDING);
       // The fake clock has to be in place before the app's first timer.
       if (clock === 'virtual') {

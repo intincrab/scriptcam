@@ -219,11 +219,22 @@ export function pageInstrument(binding: string): void {
  * paint on, and tells pageInstrument to name them "[hidden]". Added with
  * `addInitScript` before pageInstrument; serialised like it, so self-contained.
  */
-export function redactPage(selectors: string[]): void {
-  const sel = selectors.join(',');
+export function redactPage(opts: { selectors: string[]; style: 'blur' | 'block' }): void {
+  const sel = opts.selectors.join(',');
   (window as unknown as Record<string, unknown>).__scriptcamRedact = sel;
-  // Blur in proportion to the text size, so small and large text are equally unreadable.
-  const css = `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
+  const is = `:is(${sel})`;
+  const css =
+    opts.style === 'block'
+      ? // A grey block: no text, no pictures and no backgrounds left to read.
+        `${is} { background: rgb(128 128 140 / 0.42) !important; border-color: transparent !important; box-shadow: none !important; border-radius: 4px !important; }
+${is} * { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+${is}, ${is} *, ${is}::before, ${is}::after, ${is} *::before, ${is} *::after, ${is}::placeholder, ${is} *::placeholder {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; text-decoration-color: transparent !important; }
+${is} :is(img, svg, video, canvas, picture, iframe, object, embed) { opacity: 0 !important; }
+${is}:is(img, video) { object-position: -99999px 0 !important; }
+${is}:is(svg, canvas, iframe, object, embed) { opacity: 0 !important; }`
+      : // Blur in proportion to the text size, so small and large text are equally unreadable.
+        `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
   // A style keeps to its own tree: a shadow root needs one of its own, kept there
   // when the component replaces its contents.
   const keep = (root: Document | ShadowRoot): void => {

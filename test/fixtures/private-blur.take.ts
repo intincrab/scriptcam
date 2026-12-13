@@ -2,7 +2,7 @@ import { defineTake } from '../../src/index.ts';
 
 // Private things a take must keep out of its video and files; see leaks.test.ts.
 export default defineTake(
-  { serve: './app', url: '/private.html', viewport: { width: 800, height: 480 }, redact: ['.email'], slowMo: 0 },
+  { serve: './app', url: '/private.html', viewport: { width: 800, height: 480 }, redact: ['.email'], redactStyle: 'blur', slowMo: 0 },
   async ({ page, pause }) => {
     await pause(500);
     await page.click('#route');

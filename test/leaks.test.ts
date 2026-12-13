@@ -10,10 +10,10 @@ import type { StepsReport } from '../src/steps.ts';
 import type { Track } from '../src/types.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const runs: Record<'blur', { out: string; result: RecordResult; track: Track }> = {} as never;
+const runs: Record<'blur' | 'block', { out: string; result: RecordResult; track: Track }> = {} as never;
 
 before(async () => {
-  for (const style of ['blur'] as const) {
+  for (const style of ['blur', 'block'] as const) {
     const out = mkdtempSync(path.join(tmpdir(), `scriptcam-leaks-${style}-`));
     const result = await record({ script: path.join(here, `fixtures/private-${style}.take.ts`), outDir: out, fps: 30, walkthrough: style === 'blur' });
     runs[style] = { out, result, track: JSON.parse(readFileSync(result.track, 'utf8')) as Track };
@@ -66,7 +66,7 @@ const before_ = ({ out, track }: (typeof runs)['blur']) => {
   return path.join(out, track.frames.filter((f) => f.t < left).at(-1)!.file);
 };
 
-for (const style of ['blur'] as const) {
+for (const style of ['blur', 'block'] as const) {
   test(`${style}: redaction reaches shadow roots, open, closed, written in the HTML or rewritten`, async () => {
     const run = runs[style];
     const frame = before_(run);
@@ -75,7 +75,28 @@ for (const style of ['blur'] as const) {
     assert.ok(plain > 0.005, `the plain row should be sharp (${plain})`);
     for (const [name, top] of [['document', 30], ['open', 80], ['closed', 130], ['written', 180], ['rewritten', 230]] as const) {
       const s = await sharpness(frame, top, dpr);
-      assert.ok(s < plain / 8, `${name}: the email should be blurred (${s} vs ${plain})`);
+      assert.ok(s < plain / 8, `${name}: the email should be ${style === 'block' ? 'covered' : 'blurred'} (${s} vs ${plain})`);
     }
   });
 }
+
+test('block leaves no text at all where blur leaves soft shapes', async () => {
+  const soft = async (style: 'blur' | 'block') => {
+    const run = runs[style];
+    const img = await loadImage(readFileSync(before_(run)));
+    const dpr = run.track.deviceScaleFactor;
+    // Inside the element, clear of the block's rounded corners.
+    const [w, h] = [280 * dpr, 16 * dpr];
+    const ctx = createCanvas(w, h).getContext('2d');
+    ctx.drawImage(img, 60 * dpr, 37 * dpr, w, h, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    // Spread of brightness across the row: text, even blurred, varies; a flat block doesn't.
+    const v: number[] = [];
+    for (let i = 0; i < d.length; i += 4) v.push(d[i]! + d[i + 1]! + d[i + 2]!);
+    const mean = v.reduce((a, b) => a + b, 0) / v.length;
+    return Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
+  };
+  const [blur, block] = [await soft('blur'), await soft('block')];
+  assert.ok(block < 4, `the block should be flat (${block})`);
+  assert.ok(blur > block * 3, `blur ${blur} vs block ${block}`);
+});
