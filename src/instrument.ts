@@ -214,27 +214,32 @@ export function pageInstrument(binding: string): void {
   );
 }
 
-/**
- * Blurs the elements matching `selectors` in every page and frame, from the first
- * paint on, and tells pageInstrument to name them "[hidden]". Added with
- * `addInitScript` before pageInstrument; serialised like it, so self-contained.
- */
-export function redactPage(opts: { selectors: string[]; style: 'blur' | 'block' }): void {
-  const sel = opts.selectors.join(',');
-  (window as unknown as Record<string, unknown>).__scriptcamRedact = sel;
+/** The style that hides redacted elements: blurred, or a grey block. Also used by `recapture`. */
+export function redactCss(selectors: string[], style: 'blur' | 'block'): string {
+  const sel = selectors.join(',');
   const is = `:is(${sel})`;
-  const css =
-    opts.style === 'block'
-      ? // A grey block: no text, no pictures and no backgrounds left to read.
-        `${is} { background: rgb(128 128 140 / 0.42) !important; border-color: transparent !important; box-shadow: none !important; border-radius: 4px !important; }
+  return style === 'block'
+    ? // A grey block: no text, no pictures and no backgrounds left to read.
+      `${is} { background: rgb(128 128 140 / 0.42) !important; border-color: transparent !important; box-shadow: none !important; border-radius: 4px !important; }
 ${is} * { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 ${is}, ${is} *, ${is}::before, ${is}::after, ${is} *::before, ${is} *::after, ${is}::placeholder, ${is} *::placeholder {
   color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; text-decoration-color: transparent !important; }
 ${is} :is(img, svg, video, canvas, picture, iframe, object, embed) { opacity: 0 !important; }
 ${is}:is(img, video) { object-position: -99999px 0 !important; }
 ${is}:is(svg, canvas, iframe, object, embed) { opacity: 0 !important; }`
-      : // Blur in proportion to the text size, so small and large text are equally unreadable.
-        `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
+    : // Blur in proportion to the text size, so small and large text are equally unreadable.
+      `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
+}
+
+/**
+ * Blurs the elements matching `selectors` in every page and frame, from the first
+ * paint on, and tells pageInstrument to name them "[hidden]". Added with
+ * `addInitScript` before pageInstrument; serialised like it, so self-contained.
+ */
+export function redactPage(opts: { selectors: string[]; css: string }): void {
+  const sel = opts.selectors.join(',');
+  (window as unknown as Record<string, unknown>).__scriptcamRedact = sel;
+  const css = opts.css;
   // A style keeps to its own tree: a shadow root needs one of its own, kept there
   // when the component replaces its contents.
   const keep = (root: Document | ShadowRoot): void => {

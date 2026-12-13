@@ -9,6 +9,7 @@ import { startEditor } from './editor.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
+import { recapture } from './recapture.ts';
 import { recordReel } from './reel.ts';
 import { render } from './render.ts';
 import { loadReel } from './reel.ts';
@@ -38,6 +39,9 @@ Usage:
   scriptcam direct "<goal>" --url <url>         Claude explores your app, writes the take,
                                                 films it, checks the result and films again
                                                 until it's right (needs Claude API access)
+  scriptcam recapture <out-dir> [changes]       film a take recorded with --dom again from its
+                                                DOM: other text, CSS or redactions, no app
+                                                needed; then render it
   scriptcam edit <out-dir>                      open an editor for a filmed take: trim, zooms,
                                                 chapters, callout and caption text, the look.
                                                 Saved to edits.json; no filming again
@@ -57,6 +61,12 @@ Options:
       --narrate     direct: let the take speak, in the computer's voice
       --allow-origin <url>  direct: another site it may visit, such as a sign-in
                     page (repeatable)
+      --dom         record: also save the page's DOM (dom.json) for recapture
+      --replace <a=b>   recapture: show b wherever the page said a (repeatable)
+      --css <file>  recapture: add this stylesheet to every page
+      --redact <sel>    recapture: hide more elements, by CSS selector (repeatable)
+      --redact-style <s>  recapture: blur (default) or block
+      --reset       recapture: put back the frames as filmed
       --port <n>    edit: the port on 127.0.0.1 (default: a free one)
       --no-open     edit: print the address instead of opening a browser
       --name <id>   hyperframes: the scene's id and file name (default: the out folder's name)
@@ -129,6 +139,12 @@ async function main(argv: string[]): Promise<number> {
       'max-steps': { type: 'string' },
       narrate: { type: 'boolean' },
       'allow-origin': { type: 'string', multiple: true },
+      dom: { type: 'boolean' },
+      replace: { type: 'string', multiple: true },
+      css: { type: 'string' },
+      redact: { type: 'string', multiple: true },
+      'redact-style': { type: 'string' },
+      reset: { type: 'boolean' },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -274,7 +290,7 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
   }
-  if (!['record', 'render', 'ci', 'reel', 'hyperframes', 'walkthrough'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
+  if (!['record', 'render', 'recapture', 'ci', 'reel', 'hyperframes', 'walkthrough'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
     return 1;
   }
@@ -371,7 +387,38 @@ async function main(argv: string[]): Promise<number> {
       else console.log(`Wrote a walkthrough of ${result.screens} screens (${(result.bytes / 1024 / 1024).toFixed(1)} MB)\n  page   ${rel(result.file)}`);
       return 0;
     }
-    if (command === 'render') {
+    if (command === 'recapture') {
+      const replace: [string, string][] = [];
+      for (const r of values.replace ?? []) {
+        const i = r.indexOf('=');
+        if (i <= 0) {
+          console.error(`--replace must look like "old text=new text", got ${r}`);
+          return 1;
+        }
+        replace.push([r.slice(0, i), r.slice(i + 1)]);
+      }
+      const style = values['redact-style'];
+      if (style !== undefined && style !== 'blur' && style !== 'block') {
+        console.error(`--redact-style must be blur or block, got ${style}`);
+        return 1;
+      }
+      const result = await recapture({
+        outDir: target,
+        ...(replace.length ? { replace } : {}),
+        ...(values.css ? { css: await readFile(values.css, 'utf8') } : {}),
+        ...(values.redact?.length ? { redact: values.redact } : {}),
+        ...(style ? { redactStyle: style } : {}),
+        reset: values.reset ?? false,
+      });
+      if (!values.json) {
+        console.log(
+          values.reset
+            ? 'Put back the frames as filmed'
+            : `Filmed ${result.frames} frames again from the DOM (${result.shots} page states${result.patched ? `, ${result.patched} with canvases or videos kept from the filming` : ''})`,
+        );
+      }
+    }
+    if (command === 'render' || command === 'recapture') {
       const outDir = path.resolve(target);
       const track = JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track;
       // Use the take's look, if the script is still where it was.
@@ -401,6 +448,7 @@ async function main(argv: string[]): Promise<number> {
       headed: values.headed ?? false,
       noVideo: values['no-video'] ?? false,
       raw: values.raw ?? false,
+      dom: values.dom ?? false,
       gif: values.gif ?? false,
       walkthrough: values.walkthrough ?? false,
     });

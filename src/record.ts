@@ -10,7 +10,8 @@ import { hasCommand } from './proc.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { FrameMapper } from './frames.ts';
-import { pageInstrument, redactPage } from './instrument.ts';
+import { DOM_BINDING, domRecorder, type DomCapture, type DomEvent } from './dom.ts';
+import { pageInstrument, redactCss, redactPage } from './instrument.ts';
 import { scrubMessage } from './scrub.ts';
 import { Narrator } from './narration.ts';
 import { smoothScroll } from './scroll.ts';
@@ -38,6 +39,13 @@ export interface RecordOptions {
   gif?: boolean;
   /** Also write walkthrough.html, a click-through of every step. */
   walkthrough?: boolean;
+  /**
+   * Also record the page's DOM (dom.json, with rrweb), so `recapture` can film it again
+   * with other text, styles or redactions without running the app. Redacted elements
+   * are left out of it and password fields are masked; everything else on the page,
+   * typed text included, is in it.
+   */
+  dom?: boolean;
   /** Overrides the take's `clock`. */
   clock?: 'real' | 'virtual';
   /**
@@ -63,6 +71,8 @@ export interface RecordResult {
   chapters?: string;
   /** walkthrough.html, with `walkthrough`. */
   walkthrough?: string;
+  /** dom.json, with `dom`. */
+  dom?: string;
   frames: number;
   events: number;
   /** Length of the recording; the finished video is shorter when pauses were sped up. */
@@ -111,7 +121,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   // A take replaces everything an earlier take left in the folder.
   // voice/ stays: lines that didn't change aren't spoken again. Edits name the old
   // recording's events, so a new recording starts without them.
-  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'track.original.json', 'edits.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt', 'walkthrough.html']) {
+  for (const old of ['frames', 'frames.pixels', 'dom.json', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'track.original.json', 'edits.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt', 'walkthrough.html']) {
     await rm(path.join(outDir, old), { recursive: true, force: true });
   }
   await mkdir(outDir, { recursive: true });
@@ -123,6 +133,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   // Event times: the wall clock, or on the virtual clock the page's own time.
   const now = (): number => virtual?.now() ?? Date.now();
   const raw: RawEvent[] = [];
+  // With `dom`: the first tab's DOM, as rrweb events.
+  const domEvents: DomEvent[] = [];
+  let domPage: Page | undefined;
 
   try {
     if (cfg.serve) server = await serveStatic(path.resolve(path.dirname(scriptPath), cfg.serve));
@@ -230,7 +243,13 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
           pending.push(frames.toPage(source.frame, payload).then((e) => void (e && raw.push(e))));
         }
       });
-      if (redact.length) await c.addInitScript(redactPage, { selectors: redact, style: redactStyle });
+      if (opts.dom && c === context) {
+        await c.exposeBinding(DOM_BINDING, (source, event: DomEvent) => {
+          if (source.page === domPage && source.frame === source.page.mainFrame()) domEvents.push(event);
+        });
+        await c.addInitScript({ content: await domRecorder(redact) });
+      }
+      if (redact.length) await c.addInitScript(redactPage, { selectors: redact, css: redactCss(redact, redactStyle) });
       await c.addInitScript(pageInstrument, BINDING);
       // The fake clock has to be in place before the app's first timer.
       if (clock === 'virtual') {
@@ -246,6 +265,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await prepare(context);
 
     const page = await context.newPage();
+    domPage = page;
     for (const sel of redact) {
       // A selector the browser can't parse would leave everything unblurred.
       const ok = await page.evaluate((q) => {
@@ -379,6 +399,12 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     };
 
     const trackFile = path.join(outDir, 'track.json');
+    let domFile: string | undefined;
+    if (opts.dom) {
+      domFile = path.join(outDir, 'dom.json');
+      const dom: DomCapture = { version: 1, t0, events: domEvents.sort((a, b) => a.timestamp - b.timestamp) };
+      await writeFile(domFile, JSON.stringify(dom));
+    }
     let warning: string | undefined;
     const wantsVideo = !opts.noVideo;
     const ffmpegOk = wantsVideo && (await hasCommand('ffmpeg'));
@@ -408,6 +434,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       ...(rendered?.chapters ? { chapters: rendered.chapters } : {}),
       ...(rendered?.walkthrough ? { walkthrough: rendered.walkthrough } : {}),
       ...(track.video ? { raw: path.join(outDir, track.video.file) } : {}),
+      ...(domFile ? { dom: domFile } : {}),
       frames: track.frames.length,
       events: events.length,
       durationMs,
