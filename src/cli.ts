@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
+import { startEditor } from './editor.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
@@ -30,11 +32,16 @@ Usage:
                                                 reel: every step to click through, one file
   scriptcam login <url> --save <file>           open a window to sign in by hand; the session
                                                 is saved for a take's storageState
+  scriptcam edit <out-dir>                      open an editor for a filmed take: trim, zooms,
+                                                chapters, callout and caption text, the look.
+                                                Saved to edits.json; no filming again
 
 Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
                     for ci, the folder that holds one folder per take (default: out)
       --baseline <dir>  ci: an out folder from an earlier run to compare with
+      --port <n>    edit: the port on 127.0.0.1 (default: a free one)
+      --no-open     edit: print the address instead of opening a browser
       --name <id>   hyperframes: the scene's id and file name (default: the out folder's name)
       --width <px>  hyperframes: the scene's width; height follows the page (default: 1440)
       --fps <n>     Frame rate of the video (default: 60)
@@ -95,6 +102,8 @@ async function main(argv: string[]): Promise<number> {
       name: { type: 'string' },
       width: { type: 'string' },
       save: { type: 'string' },
+      port: { type: 'string' },
+      'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -119,6 +128,28 @@ async function main(argv: string[]): Promise<number> {
     const result = await login(target, values.save);
     console.log(`Saved ${result.cookies} cookies to ${path.relative(process.cwd(), result.file)}. It holds live session tokens: keep it out of git.`);
     return 0;
+  }
+  if (command === 'edit') {
+    if (!target) {
+      console.error('Usage: scriptcam edit <out-dir>');
+      return 1;
+    }
+    const port = values.port === undefined ? undefined : Number(values.port);
+    if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) {
+      console.error(`--port must be a port number, got ${values.port}`);
+      return 1;
+    }
+    try {
+      const editor = await startEditor({ outDir: target, ...(port ? { port } : {}) });
+      console.log(`Editing ${path.relative(process.cwd(), path.resolve(target)) || '.'} at\n  ${editor.url}\nPress Ctrl+C to stop.`);
+      if (!values['no-open']) openBrowser(editor.url);
+      await new Promise<void>((resolve) => process.once('SIGINT', resolve));
+      await editor.close();
+      return 0;
+    } catch (err) {
+      console.error(`The editor failed: ${err instanceof Error ? err.message : String(err)}`);
+      return 1;
+    }
   }
   if (!['record', 'render', 'ci', 'reel', 'hyperframes', 'walkthrough'].includes(command) || !target || (command === 'hyperframes' && !positionals[2])) {
     console.error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
@@ -281,6 +312,15 @@ async function main(argv: string[]): Promise<number> {
     }
     return 1;
   }
+}
+
+/** Opens the system's browser, if there is one; the address is printed either way. */
+function openBrowser(url: string): void {
+  const [cmd, args] =
+    process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+  child.on('error', () => {});
+  child.unref();
 }
 
 process.exitCode = await main(process.argv.slice(2));

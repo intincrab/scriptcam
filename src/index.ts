@@ -20,6 +20,8 @@ export { exportHyperframes } from './hyperframes.ts';
 export { writeWalkthrough } from './walkthrough.ts';
 export { applyEdits } from './edits.ts';
 export type { Edits, LookEdits } from './edits.ts';
+export { startEditor } from './editor.ts';
+export type { Editor, EditorOptions } from './editor.ts';
 export type { WalkthroughOptions, WalkthroughResult } from './walkthrough.ts';
 export type { HyperframesOptions, HyperframesResult } from './hyperframes.ts';
 export type { CiOptions, CiResult, CiTake, Comparison, StepChange } from './ci.ts';
