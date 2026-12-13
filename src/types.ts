@@ -194,6 +194,7 @@ export interface ScrollEvent extends EventBase {
 
 export interface NavigateEvent extends EventBase {
   kind: 'navigate';
+  /** Without its query string or a fragment that isn't a route: those can hold tokens. */
   url: string;
 }
 

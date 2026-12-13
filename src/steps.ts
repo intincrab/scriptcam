@@ -167,10 +167,11 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
   return steps;
 }
 
+/** Path and hash route only: a query string can hold a token, even in a track recorded before they were dropped. */
 function shortUrl(url: string): string {
   try {
     const u = new URL(url);
-    return u.pathname + u.search || '/';
+    return u.pathname + (/^#\/[^?=&]*$/.test(u.hash) ? u.hash : '') || '/';
   } catch {
     return url;
   }

@@ -11,6 +11,7 @@ import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { FrameMapper } from './frames.ts';
 import { pageInstrument, redactPage } from './instrument.ts';
+import { scrubMessage } from './scrub.ts';
 import { Narrator } from './narration.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
@@ -164,7 +165,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       forget(p);
       seen.push(p);
       if (!capture) return; // before the first frame, nothing to switch
-      raw.push({ kind: 'tab', at, url: p.url(), tab: tabs.get(p) ?? 0, opened, ...(otherWindow ? { window: windowLabel(p.context()) } : {}) });
+      raw.push({ kind: 'tab', at, url: pageUrl(p.url()), tab: tabs.get(p) ?? 0, opened, ...(otherWindow ? { window: windowLabel(p.context()) } : {}) });
       const c = capture;
       switching = switching.then(() => c.follow(p)).catch(() => {});
     };
@@ -175,7 +176,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const SWITCHES = new Set<RawEvent['kind']>(['click', 'input', 'key', 'change']);
     const problems: (Omit<PageProblem, 't'> & { at: number })[] = [];
     const note = (p: Omit<PageProblem, 't'>) => {
-      if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: p.message.slice(0, 300), at: now() });
+      if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: scrubMessage(p.message).slice(0, 300), at: now() });
     };
     const watch = (p: Page): void => {
       tabs.set(p, tabs.size);
@@ -199,7 +200,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       });
       p.on('framenavigated', (frame) => {
         // Only what happens on camera belongs in the track.
-        if (capture && p === onCamera && frame === p.mainFrame()) raw.push({ kind: 'navigate', at: now(), url: frame.url() });
+        if (capture && p === onCamera && frame === p.mainFrame()) raw.push({ kind: 'navigate', at: now(), url: pageUrl(frame.url()) });
       });
       p.on('close', () => {
         forget(p);
@@ -452,6 +453,23 @@ const VIRTUAL_FPS = 30;
 
 /** The most problems kept from one take: a broken loop could log thousands. */
 const MAX_PROBLEMS = 50;
+
+/**
+ * A page's address as the track keeps it: without the query string, and without a
+ * fragment unless it is a route like `#/settings`. Reset links, sign-in callbacks
+ * and magic links carry their tokens there, and steps.json and walkthroughs show it.
+ */
+export function pageUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const route = /^#\/[^?=&]*$/.test(u.hash) ? u.hash : '';
+    u.search = '';
+    u.hash = '';
+    return u.href + route;
+  } catch {
+    return url.split(/[?#]/)[0]!;
+  }
+}
 
 /**
  * A URL without its query string or fragment, which can hold tokens. On the
