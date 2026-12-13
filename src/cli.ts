@@ -35,6 +35,9 @@ Usage:
                                                 is saved for a take's storageState
   scriptcam codegen <url> [-o file.take.ts]     click through your app in a browser; the steps
                                                 are written as a take (default: recorded.take.ts)
+  scriptcam direct "<goal>" --url <url>         Claude explores your app, writes the take,
+                                                films it, checks the result and films again
+                                                until it's right (needs Claude API access)
   scriptcam edit <out-dir>                      open an editor for a filmed take: trim, zooms,
                                                 chapters, callout and caption text, the look.
                                                 Saved to edits.json; no filming again
@@ -45,6 +48,15 @@ Options:
       --baseline <dir>  ci: an out folder from an earlier run to compare with
       --storage <file>  codegen: start signed in, from a file scriptcam login saved
       --viewport <WxH>  codegen: the browser's size in CSS px (default: 1280x800)
+      --url <url>   direct: the page to start on
+      --take <file> direct: the take to write (default: <out>/direct.take.ts)
+      --model <id>  direct: the Claude model (default: claude-opus-5-5)
+      --effort <e>  direct: low, medium, high, xhigh or max (default: high)
+      --max-rounds <n>  direct: times it may film the take (default: 3)
+      --max-steps <n>   direct: actions while exploring (default: 80)
+      --narrate     direct: let the take speak, in the computer's voice
+      --allow-origin <url>  direct: another site it may visit, such as a sign-in
+                    page (repeatable)
       --port <n>    edit: the port on 127.0.0.1 (default: a free one)
       --no-open     edit: print the address instead of opening a browser
       --name <id>   hyperframes: the scene's id and file name (default: the out folder's name)
@@ -109,6 +121,14 @@ async function main(argv: string[]): Promise<number> {
       save: { type: 'string' },
       storage: { type: 'string' },
       viewport: { type: 'string' },
+      url: { type: 'string' },
+      take: { type: 'string' },
+      model: { type: 'string' },
+      effort: { type: 'string' },
+      'max-rounds': { type: 'string' },
+      'max-steps': { type: 'string' },
+      narrate: { type: 'boolean' },
+      'allow-origin': { type: 'string', multiple: true },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -161,6 +181,74 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     } catch (err) {
       console.error(`Recording failed: ${err instanceof Error ? err.message : String(err)}`);
+      return 1;
+    }
+  }
+  if (command === 'direct') {
+    if (!target || !values.url) {
+      console.error('Usage: scriptcam direct "<goal>" --url <url> [-o out/direct]');
+      return 1;
+    }
+    const size = values.viewport ? /^(\d+)x(\d+)$/.exec(values.viewport) : undefined;
+    if (values.viewport && !size) {
+      console.error(`--viewport must look like 1280x800, got ${values.viewport}`);
+      return 1;
+    }
+    const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+    const effort = efforts.find((e) => e === values.effort);
+    if (values.effort && !effort) {
+      console.error(`--effort must be one of ${efforts.join(', ')}, got ${values.effort}`);
+      return 1;
+    }
+    const count = (flag: 'max-rounds' | 'max-steps'): number | undefined | null => {
+      const v = values[flag];
+      if (v === undefined) return undefined;
+      const n = Number(v);
+      return Number.isInteger(n) && n >= 1 ? n : null;
+    };
+    const maxRounds = count('max-rounds');
+    const maxSteps = count('max-steps');
+    if (maxRounds === null || maxSteps === null) {
+      console.error('--max-rounds and --max-steps must be whole numbers from 1');
+      return 1;
+    }
+    const { direct } = await import('./direct.ts');
+    try {
+      const result = await direct({
+        goal: target,
+        url: values.url,
+        outDir: values.out ?? 'out/direct',
+        ...(values.take ? { takeFile: values.take } : {}),
+        ...(values.storage ? { storageState: values.storage } : {}),
+        ...(size ? { viewport: { width: Number(size[1]), height: Number(size[2]) } } : {}),
+        ...(values.model ? { model: values.model } : {}),
+        ...(effort ? { effort } : {}),
+        ...(maxRounds ? { maxRounds } : {}),
+        ...(maxSteps ? { maxSteps } : {}),
+        narrate: values.narrate ?? false,
+        allowOrigins: values['allow-origin'] ?? [],
+        headed: values.headed ?? false,
+        log: (line) => console.log(line),
+      });
+      const rel = (p: string) => path.relative(process.cwd(), p);
+      if (values.json) {
+        console.log(JSON.stringify(result));
+      } else {
+        console.log(result.approved ? `Done: ${result.summary ?? 'the take is filmed'}` : 'Stopped before Claude called the take done.');
+        console.log(`  take   ${rel(result.take)}`);
+        if (result.video) console.log(`  video  ${rel(result.video)}`);
+        const u = result.usage;
+        console.log(
+          `  usage  ${u.requests} requests, ${u.inputTokens + u.cacheWriteTokens + u.cacheReadTokens} tokens in (${u.cacheReadTokens} from cache), ${u.outputTokens} out${u.costUsd !== undefined ? `, about $${u.costUsd.toFixed(2)}` : ''}`,
+        );
+      }
+      return result.video ? 0 : 1;
+    } catch (err) {
+      console.error(`Directing failed: ${err instanceof Error ? err.message : String(err)}`);
+      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      if (err instanceof Anthropic.AuthenticationError || (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError))) {
+        console.error('  Sign in to the Claude API with `ant auth login`, or set ANTHROPIC_API_KEY.');
+      }
       return 1;
     }
   }
