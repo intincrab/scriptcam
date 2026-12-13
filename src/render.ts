@@ -205,8 +205,15 @@ export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Bu
     });
   }
   const stills = new Map<string, { jpeg: Buffer; outT: number }>();
+  const workers = new Set<Worker>();
   try {
-    const results = await Promise.all(parts.map((part) => (count === 1 ? renderPart(part) : inWorker(part))));
+    const results = await Promise.all(parts.map((part) => (count === 1 ? renderPart(part) : inWorker(part, workers)))).catch(
+      async (err: unknown) => {
+        // One part failed: the rest would go on rendering into a folder about to be deleted.
+        await Promise.all([...workers].map((w) => w.terminate()));
+        throw err;
+      },
+    );
     for (const r of results) for (const [key, still] of r.stills) stills.set(key, still);
     const { ffmpeg, video } = job;
     if (count === 1) {
@@ -245,10 +252,12 @@ export const defaultWorkers = (cores: number, freeBytes: number) =>
 /** The worker's module: render-part.ts from source, render-part.js once built. */
 const PART_URL = new URL(`./render-part${path.extname(new URL(import.meta.url).pathname)}`, import.meta.url);
 
-/** Runs one part in a worker thread. */
-function inWorker(job: PartJob): Promise<PartResult> {
+/** Runs one part in a worker thread, listed in `running` until it stops. */
+function inWorker(job: PartJob, running: Set<Worker>): Promise<PartResult> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(PART_URL, { workerData: { scriptcamPart: job } });
+    running.add(worker);
+    worker.once('exit', () => running.delete(worker));
     let settled = false;
     worker.once('message', (msg: { ok: true; result: PartResult } | { ok: false; error: string }) => {
       settled = true;
