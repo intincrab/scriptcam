@@ -282,7 +282,7 @@ npx scriptcam walkthrough out/onboarding                # or from a take or reel
 
 The note is what the take said on the way to that step, or a callout's own note, or else the step's label, such as `Click "Invite"`. Marks appear above it as chapters. A reel's walkthrough puts its title cards between the steps.
 
-It's one file with its pictures inside: no requests, so it opens from disk, an email or any static host, and embeds in an iframe. Every step has its own address (`#4`), it fits a phone, and it carries a small "Made with scriptcam" link. The frames it shows are the ones filmed, so redacted elements stay blurred. 18 steps come to about 2 MB.
+It's one file with its pictures inside: no requests, so it opens from disk, an email or any static host, and embeds in an iframe. Every step has its own address (`#4`), it fits a phone, and it carries a small "Made with scriptcam" link. The frames it shows are the ones filmed, so redacted elements stay blurred. Pictures are stored as AVIF tiles, each kept once, so 19 screens come to about 320 KB; they need Safari 16.4, Chrome 85 or Firefox 93 or later.
 
 ## Checking every step
 
@@ -482,7 +482,7 @@ Steps never run ahead of the wall clock, so a machine that can't keep up lets th
 
 <br>
 
-The camera, timing and cursor are planned into `scene.json` first. Each output frame is then drawn from its row with Skia (`@napi-rs/canvas`): the background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays. The frames are piped as raw pixels to FFmpeg (x264 `veryfast`). Spoken lines are mixed into one audio track at their place on the output clock, which never speeds up while a line plays, and added without re-encoding the picture, along with the chapters.
+The camera, timing and cursor are planned into `scene.json` first. Each output frame is then drawn from its row with Skia (`@napi-rs/canvas`): the background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays. A frame where nothing moved is not drawn again. Only the frames that changed go to FFmpeg (x264 `veryfast`), as raw pixels with timestamps in a Matroska stream. Spoken lines are mixed into one audio track at their place on the output clock, which never speeds up while a line plays, and added without re-encoding the picture, along with the chapters.
 
 The video is cut into parts, each drawn and encoded by its own worker thread, then joined without re-encoding. By default there's about one worker per 2.5 cores, and no more than free memory allows at about 250 MB each. A reel is the same machinery with more than one clip: overlapping clips crossfade, and side-by-side clips share one canvas. GIFs use a two-pass palette.
 
@@ -526,6 +526,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - **Fewer ways to leak.** Redaction reaches inside shadow DOM; `redactStyle: 'block'` covers elements completely. Page addresses lose their query strings and token fragments, and app errors lose emails and tokens, before anything is written.
 - **Cleaner failures.** An encoder that stops early is reported with its own error instead of crashing, a failed render stops its other workers, and `login` closes its window when the page won't load.
 - **Walkthroughs.** `--walkthrough` or `scriptcam walkthrough` writes a click-through demo of a take or reel as one HTML file.
+- **Faster and smaller.** Rendering is 1.3× faster with byte-identical video, the time outside a take drops from 0.43 s to 0.13 s, and walkthroughs are 7× smaller.
 
 **0.2.0**
 
