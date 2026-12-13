@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Private</title>
+    <style>
+      body { margin: 0; font: 20px system-ui, sans-serif; }
+      .row { position: absolute; left: 40px; height: 30px; width: 320px; margin: 0; }
+      p { margin: 0; line-height: 30px; }
+    </style>
+  </head>
+  <body>
+    <p class="row email" style="top: 30px">plain@example.com</p>
+    <x-open class="row" style="top: 80px"></x-open>
+    <x-closed class="row" style="top: 130px"></x-closed>
+    <div class="row" style="top: 180px"><template shadowrootmode="open"><p class="email">written@example.com</p></template></div>
+    <x-rewrite class="row" style="top: 230px"></x-rewrite>
+    <p class="row" style="top: 280px">Grace Hopper, Editor</p>
+    <a id="route" class="row" style="top: 340px" href="#/settings">Settings</a>
+    <a id="reset" class="row" style="top: 390px" href="next.html?reset_token=SECRET123#access_token=FRAG456">Reset password</a>
+    <script>
+      const p = (text) => `<p class="email">${text}</p>`;
+      customElements.define('x-open', class extends HTMLElement {
+        constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = p('open@example.com'); }
+      });
+      customElements.define('x-closed', class extends HTMLElement {
+        constructor() { super(); this.attachShadow({ mode: 'closed' }).innerHTML = p('closed@example.com'); }
+      });
+      // Replaces everything in its shadow root after it first renders.
+      customElements.define('x-rewrite', class extends HTMLElement {
+        constructor() {
+          super();
+          const root = this.attachShadow({ mode: 'open' });
+          root.innerHTML = '<p>Loading…</p>';
+          setTimeout(() => (root.innerHTML = p('rewrite@example.com')), 150);
+        }
+      });
+      console.error('Sync failed for ada@example.com with token=abc123secret456');
+    </script>
+  </body>
+</html>

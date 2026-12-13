@@ -224,22 +224,53 @@ export function redactPage(selectors: string[]): void {
   (window as unknown as Record<string, unknown>).__scriptcamRedact = sel;
   // Blur in proportion to the text size, so small and large text are equally unreadable.
   const css = `${sel} { filter: blur(max(7px, 0.6em)) !important; }`;
-  const add = (): void => {
+  // A style keeps to its own tree: a shadow root needs one of its own, kept there
+  // when the component replaces its contents.
+  const keep = (root: Document | ShadowRoot): void => {
     const style = document.createElement('style');
     style.setAttribute('data-scriptcam', 'redact');
     style.textContent = css;
-    (document.head ?? document.documentElement).appendChild(style);
-    // An app that rewrites <head> would take the blur away: put it back.
+    const parent = (): Node => (root instanceof Document ? (root.head ?? root.documentElement) : root);
+    parent().appendChild(style);
+    // An app that rewrites <head> or a component's shadow root would take the blur away: put it back.
     new MutationObserver(() => {
-      if (!style.isConnected) (document.head ?? document.documentElement).appendChild(style);
+      if (!style.isConnected) parent().appendChild(style);
+    }).observe(root instanceof Document ? root.documentElement : root, { childList: true, subtree: true });
+  };
+  const roots = new WeakSet<ShadowRoot>();
+  const covered = (root: ShadowRoot | null): void => {
+    if (!root || roots.has(root)) return;
+    roots.add(root);
+    keep(root);
+    root.querySelectorAll('*').forEach((el) => covered(el.shadowRoot));
+  };
+  // Shadow roots made by script, open or closed, get the style as they are made.
+  const attach = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (this: Element, init: ShadowRootInit): ShadowRoot {
+    const root = attach.call(this, init);
+    covered(root);
+    return root;
+  };
+  // Shadow roots written in the HTML (<template shadowrootmode>) are open: find them as they arrive.
+  const scan = (): void => {
+    keep(document);
+    document.querySelectorAll('*').forEach((el) => covered(el.shadowRoot));
+    new MutationObserver((records) => {
+      for (const r of records) {
+        r.addedNodes.forEach((n) => {
+          if (!(n instanceof Element)) return;
+          covered(n.shadowRoot);
+          n.querySelectorAll('*').forEach((el) => covered(el.shadowRoot));
+        });
+      }
     }).observe(document.documentElement, { childList: true, subtree: true });
   };
-  if (document.documentElement) add();
+  if (document.documentElement) scan();
   else {
     new MutationObserver((_, obs) => {
       if (!document.documentElement) return;
       obs.disconnect();
-      add();
+      scan();
     }).observe(document, { childList: true });
   }
 }
