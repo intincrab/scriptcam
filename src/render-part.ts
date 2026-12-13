@@ -5,7 +5,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { Compositor, drawBackground } from './compose.ts';
 import type { Look } from './look.ts';
-import { pipeTo, write } from './proc.ts';
+import { feed, pipeTo, write } from './proc.ts';
 import { sceneFrame, type Scene } from './scene-frame.ts';
 import type { Box, Size } from './types.ts';
 
@@ -289,7 +289,7 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
     job.file,
   ]);
 
-  try {
+  await feed(enc, async () => {
     for (let k = job.from; k < job.to; k++) {
       const active: [number, Clip][] = [];
       for (const [i, c] of job.clips.entries()) if (c && k >= c.start && k < c.start + c.frames) active.push([i, c]);
@@ -332,10 +332,7 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
       // until it finishes (5 GB for 600 frames).
       await nextTurn();
     }
-  } finally {
-    enc.stdin.end();
-  }
-  await enc.done;
+  });
   return { stills };
 }
 

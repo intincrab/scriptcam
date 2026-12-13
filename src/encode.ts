@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pipeTo, write } from './proc.ts';
+import { feed, pipeTo, write } from './proc.ts';
 import { X264 } from './render-part.ts';
 import type { FrameRef } from './types.ts';
 
@@ -46,7 +46,7 @@ export async function encodeFrames(opts: {
     '-movflags', '+faststart',
     path.join(outDir, opts.file),
   ]);
-  try {
+  await feed(enc, async () => {
     let loaded = -1;
     let bytes = Buffer.alloc(0);
     for (const index of order) {
@@ -56,8 +56,5 @@ export async function encodeFrames(opts: {
       }
       await write(enc.stdin, bytes);
     }
-  } finally {
-    enc.stdin.end();
-  }
-  await enc.done;
+  });
 }

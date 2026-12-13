@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pipeTo, write } from './proc.ts';
+import { feed, pipeTo, write } from './proc.ts';
 import type { Scene } from './scene-frame.ts';
 
 export interface HyperframesOptions {
@@ -65,7 +65,7 @@ async function pageVideo(scene: Scene, takeDir: string, file: string, ffmpeg: st
     file,
   ]);
   const cache = new Map<number, Buffer>();
-  try {
+  await feed(enc, async () => {
     for (const row of scene.rows) {
       let jpeg = cache.get(row[0]);
       if (!jpeg) {
@@ -75,10 +75,7 @@ async function pageVideo(scene: Scene, takeDir: string, file: string, ffmpeg: st
       }
       await write(enc.stdin, jpeg);
     }
-  } finally {
-    enc.stdin.end();
-  }
-  await enc.done;
+  });
 }
 
 export interface Keyframe {
