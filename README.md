@@ -108,7 +108,8 @@ Besides `page` and `context`, a take gets:
 | `baseURL` | — | Base URL of a running app, when `serve` isn't used |
 | `storageState` | — | A saved session to start signed in, relative to the script |
 | `label` | `"Window 1"` | Name of the first window, shown once the take opens others |
-| `redact` | — | CSS selectors of elements to blur; see [Hiding private data](#hiding-private-data) |
+| `redact` | — | CSS selectors of elements to hide; see [Hiding private data](#hiding-private-data) |
+| `redactStyle` | `'blur'` | `'block'` paints over them in grey instead |
 | `voice` | the computer's | How `say()` speaks; see [Narration](#narration) |
 | `viewport` | 1280×800 | CSS pixels |
 | `deviceScaleFactor` | 2 | Frames are captured at this scale, so 2560×1600 by default |
@@ -188,7 +189,16 @@ Sign in by hand in the window that opens, then close it. Set `storageState: './a
 defineTake({ url: '/people', redact: ['.email', '[data-secret]', '#billing select'] }, async ({ page }) => { /* … */ });
 ```
 
-Matching elements are blurred in the page while it's filmed, in every tab, window and iframe, so their content never reaches a frame on disk: not the video, the step stills, the close-ups or the frames that other renderers read. Steps and `track.json` call them `"[hidden]"` instead of naming them by their text, and a select's chosen option isn't recorded. A selector Chrome can't parse stops the take before filming starts.
+Matching elements are blurred in the page while it's filmed, in every tab, window and iframe and inside web components' shadow DOM, so their content never reaches a frame on disk: not the video, the step stills, the close-ups, the walkthrough or the frames that other renderers read. Steps and `track.json` call them `"[hidden]"` instead of naming them by their text, and a select's chosen option isn't recorded. A selector Chrome can't parse stops the take before filming starts. In a shadow root a selector matches only within it, so `.email` finds an email inside a component but `x-card .email` doesn't.
+
+Blur keeps the page's look, but short blurred text in a known font can sometimes be read back. For keys, passwords and anything that mustn't be guessed, set `redactStyle: 'block'`: the elements become flat grey blocks with no text, pictures or backgrounds left.
+
+scriptcam also keeps the usual places a secret hides out of what it writes, with or without `redact`:
+
+- **Page addresses** are recorded without their query string, and without a fragment unless it's a route like `#/settings`. Reset links, sign-in callbacks and magic links carry their tokens there.
+- **App errors** have email addresses, tokens, named secrets (`password=…`, `"apiKey": "…"`) and the query strings of any addresses in them replaced, before they reach `track.json`, `steps.json` or a CI summary.
+
+Typed text is never recorded, only how many characters were typed.
 
 ### Tabs and windows
 
@@ -280,7 +290,7 @@ Every take writes `steps/`: for each step, the finished frame that shows its res
 
 `steps.json` lists the steps and any **issues**:
 
-- **App errors.** Uncaught exceptions, `console.error`, failed requests and 4xx/5xx responses, each pinned to the step that was running. Query strings are dropped, since they can hold tokens.
+- **App errors.** Uncaught exceptions, `console.error`, failed requests and 4xx/5xx responses, each pinned to the step that was running. Query strings, email addresses and tokens are taken out, since the summary may be posted on a pull request.
 - **Blank pages** after a step.
 - **Actions outside the window**, on elements cut off by its edge, or on elements with no size.
 
@@ -506,6 +516,8 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 **Unreleased**
 
+- **Fewer ways to leak.** Redaction reaches inside shadow DOM; `redactStyle: 'block'` covers elements completely. Page addresses lose their query strings and token fragments, and app errors lose emails and tokens, before anything is written.
+- **Cleaner failures.** An encoder that stops early is reported with its own error instead of crashing, a failed render stops its other workers, and `login` closes its window when the page won't load.
 - **Walkthroughs.** `--walkthrough` or `scriptcam walkthrough` writes a click-through demo of a take or reel as one HTML file.
 
 **0.2.0**
