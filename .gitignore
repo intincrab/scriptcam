@@ -4,3 +4,4 @@ out/
 *.log
 bench/.cache/
 bench/results/
+.wish/
