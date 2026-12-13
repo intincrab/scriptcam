@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type CDPSession, type Locator, type Page } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
 import { keepNativeFrames, startVirtualCapture, type VirtualCapture } from './virtual.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
@@ -13,7 +13,7 @@ import { FrameMapper } from './frames.ts';
 import { pageInstrument, redactPage } from './instrument.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
-import type { PageProblem, Take, Track, WindowOptions } from './types.ts';
+import type { PageProblem, PointOptions, Take, TargetInfo, Track, WindowOptions } from './types.ts';
 import { VERSION } from './version.ts';
 
 const BINDING = '__scriptcam_emit';
@@ -269,6 +269,23 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       const last = raw.findLast((e) => e.kind === 'cursor' || e.kind === 'click');
       return last && 'x' in last ? { x: last.x, y: last.y } : { x: viewport.width / 2, y: viewport.height / 2 };
     };
+    const wait = (ms: number): Promise<void> => (virtual ? virtual.wait(ms) : new Promise((resolve) => setTimeout(resolve, ms)));
+    // callout() and spotlight(): measured now, drawn by the render.
+    const point = async (style: 'callout' | 'spotlight', target: Locator, text: string | undefined, o: PointOptions = {}) => {
+      const ms = o.ms ?? POINT_MS;
+      if (!(ms > 0)) throw new Error(`${style}: ms must be more than 0`);
+      await switching;
+      await target.scrollIntoViewIfNeeded();
+      const p = target.page();
+      if (p !== onCamera) film(p, false, now());
+      await switching;
+      const box = await target.boundingBox();
+      if (!box) throw new Error(`${style}: ${String(target)} isn't visible`);
+      const target_: TargetInfo = { ...(await target.evaluate(describeForCallout)), selector: String(target), box };
+      const at = now();
+      raw.push({ kind: 'callout', at, end: at + ms, style, ...(text ? { text } : {}), target: target_ });
+      if (o.wait !== false) await wait(ms);
+    };
     try {
       await take.run({
         page,
@@ -284,6 +301,8 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
           return p;
         },
         pause: (ms) => (virtual ? virtual.wait(ms) : page.waitForTimeout(ms)),
+        callout: (target, text, o) => point('callout', target, text, o),
+        spotlight: (target, o) => point('spotlight', target, o?.text, o),
         // scroll() always scrolls the tab on camera.
         scroll: async (dy, scrollOpts) => {
           await switching;
@@ -372,6 +391,34 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await browser?.close().catch(() => {});
     await server?.close();
   }
+}
+
+/** How long a callout or spotlight stays up by default, ms. */
+const POINT_MS = 2500;
+
+/** Runs in the page: the element's tag and a short label, "[hidden]" when the take redacts it. */
+function describeForCallout(el: Element): { tag: string; label?: string } {
+  const tag = el.tagName.toLowerCase();
+  const sel = (window as unknown as Record<string, unknown>).__scriptcamRedact;
+  if (typeof sel === 'string' && sel && el.closest(sel)) return { tag, label: '[hidden]' };
+  // Text inside it that the take redacts reads as "[hidden]".
+  const hidden = typeof sel === 'string' && sel ? Array.from(el.querySelectorAll(sel)) : [];
+  const parts: string[] = [];
+  const walk = (node: Node): void => {
+    if (node instanceof Element && hidden.includes(node)) {
+      parts.push(' [hidden] ');
+      return;
+    }
+    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? '');
+    else if (node instanceof Element && getComputedStyle(node).display === 'none') return;
+    else node.childNodes.forEach(walk);
+    if (node instanceof Element && getComputedStyle(node).display !== 'inline') parts.push(' ');
+  };
+  const text0 = el.getAttribute('aria-label') ?? (hidden.length ? (walk(el), parts.join('')) : el instanceof HTMLElement ? el.innerText : el.textContent);
+  const raw = text0 || '';
+  const text = raw.replace(/\s+/g, ' ').trim();
+  if (!text) return { tag };
+  return { tag, label: text.length > 60 ? text.slice(0, 59) + '…' : text };
 }
 
 /** Frame rate of the virtual clock: each step costs a full screenshot. */

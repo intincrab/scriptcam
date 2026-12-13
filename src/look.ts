@@ -28,6 +28,8 @@ export interface LookOptions {
   keys?: boolean;
   /** Show the window's label (see `window()`) above it, when a take films more than one. Default true. */
   labels?: boolean;
+  /** Colour of callouts: their ring and note. Default a deep violet. */
+  accent?: string;
 }
 
 export type Look = Required<Omit<LookOptions, 'camera' | 'speedUpIdle'>> & {
@@ -47,6 +49,7 @@ export function resolveLook(o: LookOptions = {}): Look {
     cursor: o.cursor ?? true,
     keys: o.keys ?? true,
     labels: o.labels ?? true,
+    accent: o.accent ?? '#5b4cf5',
   };
 }
 

@@ -180,6 +180,8 @@ function toAction(e: TrackEvent): Action | undefined {
       return { t: e.t, end: e.end, box: e.target.box };
     case 'key':
       return e.target ? { t: e.t, end: e.t, box: e.target.box } : undefined;
+    case 'callout':
+      return { t: e.t, end: e.end, box: e.target.box };
     default:
       return undefined;
   }

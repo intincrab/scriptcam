@@ -120,6 +120,12 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
       case 'navigate':
         steps.push({ ...base, kind: e.kind, label: `Open ${shortUrl(e.url)}`, at: end + 300 });
         break;
+      case 'callout': {
+        const what = e.style === 'spotlight' ? `Spotlight ${quote(e.target.label ?? e.target.tag)}` : `Point at ${quote(e.target.label ?? e.target.tag)}`;
+        // Judged once the overlay has faded in.
+        steps.push({ ...base, kind: e.kind, label: e.text ? `${what}: ${e.text}` : what, box: e.target.box, at: Math.min(e.end, e.t + 450) });
+        break;
+      }
       case 'tab': {
         const blank = !e.url || e.url === 'about:blank';
         const label = e.window

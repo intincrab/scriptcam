@@ -43,6 +43,26 @@ export function pageInstrument(binding: string): void {
     return typeof sel === 'string' && sel !== '' && el.closest(sel) !== null;
   };
 
+  // An element's text, with any redacted elements inside it read as "[hidden]".
+  const visibleText = (el: HTMLElement): string => {
+    const sel = win.__scriptcamRedact;
+    const hidden = typeof sel === 'string' && sel ? Array.from(el.querySelectorAll(sel)) : [];
+    if (!hidden.length) return el.innerText;
+    const parts: string[] = [];
+    const walk = (node: Node): void => {
+      if (node instanceof Element && hidden.includes(node)) {
+        parts.push(' [hidden] ');
+        return;
+      }
+      if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? '');
+      else if (node instanceof Element && getComputedStyle(node).display === 'none') return;
+      else node.childNodes.forEach(walk);
+      if (node instanceof Element && getComputedStyle(node).display !== 'inline') parts.push(' ');
+    };
+    walk(el);
+    return parts.join('');
+  };
+
   const labelOf = (el: Element): string | undefined => {
     if (redacted(el)) return '[hidden]';
     const aria = el.getAttribute('aria-label');
@@ -64,7 +84,7 @@ export function pageInstrument(binding: string): void {
     }
     // Never read the text of an editable region: that is what the user typed.
     if (!isEditable(el) && el instanceof HTMLElement) {
-      const text = clean(el.innerText);
+      const text = clean(visibleText(el));
       if (text) return text;
     }
     return clean(el.getAttribute('title') ?? el.getAttribute('alt'));

@@ -11,7 +11,9 @@ export type RawEvent =
   | { kind: 'navigate'; at: number; url: string }
   /** Sent by the recorder when another tab comes on camera; `tab` numbers tabs from 0. */
   | { kind: 'tab'; at: number; url: string; tab: number; opened: boolean; window?: string }
-  | { kind: 'mark'; at: number; label: string };
+  | { kind: 'mark'; at: number; label: string }
+  /** Sent by the recorder for callout() and spotlight(); `end` is epoch ms too. */
+  | { kind: 'callout'; at: number; end: number; style: 'callout' | 'spotlight'; text?: string; target: TargetInfo };
 
 /** Keystrokes further apart than this start a new typing burst. */
 const TYPE_GAP_MS = 1200;
@@ -113,6 +115,9 @@ export function buildEvents(raw: RawEvent[], t0: number): { events: TrackEvent[]
         break;
       case 'mark':
         events.push({ kind: 'mark', t, label: e.label });
+        break;
+      case 'callout':
+        events.push({ kind: 'callout', t, end: rel(e.end), style: e.style, ...(e.text ? { text: e.text } : {}), target: e.target });
         break;
     }
   }

@@ -72,6 +72,16 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     outT: Math.min(Math.round((Math.min(frames - 1, Math.round((timeline.toOutput(s.at) / 1000) * fps)) * 1000) / fps), Math.round(timeline.duration)),
   }));
 
+  const callouts = track.events
+    .filter((e): e is Extract<TrackEvent, { kind: 'callout' }> => e.kind === 'callout')
+    .map((e) => ({
+      t: out(e.t),
+      end: out(e.end),
+      style: e.style,
+      ...(e.text ? { text: e.text } : {}),
+      box: { x: r1(e.target.box.x), y: r1(e.target.box.y), width: r1(e.target.box.width), height: r1(e.target.box.height) },
+    }));
+
   // The window on camera: the first, then each one a tab event moves to.
   const labels: NonNullable<Scene['labels']> = [];
   if (look.labels && track.label) {
@@ -103,6 +113,7 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     ripples,
     chips,
     ...(labels.length ? { labels } : {}),
+    ...(callouts.length ? { callouts } : {}),
     steps,
     cursorPath: CURSOR_PATH,
     cursorScale: CURSOR_SCALE,

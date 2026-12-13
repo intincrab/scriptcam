@@ -16,6 +16,8 @@ export interface FrameInput {
   chip?: { text: string; alpha: number };
   /** The window's label, drawn above it. */
   label?: string;
+  /** Callouts and spotlights on page elements. */
+  callouts?: SceneFrame['callouts'];
 }
 
 /** Where a compositor draws, for layouts other than one window in the middle. */
@@ -92,6 +94,14 @@ export class Compositor {
     // Page CSS px → output px, through the camera.
     const k = w.width / rect.width;
     const toOut = (x: number, y: number) => [w.x + (x - rect.x) * k, w.y + (y - rect.y) * k] as const;
+    const toOutBox = (b: Box): Box => {
+      const [x, y] = toOut(b.x, b.y);
+      return { x, y, width: b.width * k, height: b.height * k };
+    };
+    const points = f.callouts ?? [];
+    for (const c of points) if (c.style === 'spotlight') this.drawSpotlight(toOutBox(c.box), c.alpha, k);
+    for (const c of points) if (c.style === 'callout') this.drawRing(toOutBox(c.box), c.alpha, k);
+    for (const c of points) if (c.text) this.drawNote(c.text, toOutBox(c.box), c.alpha, k);
     for (const r of f.ripples) {
       const [x, y] = toOut(r.x, r.y);
       const fade = 1 - r.progress;
@@ -111,6 +121,98 @@ export class Compositor {
 
     if (f.chip && f.chip.alpha > 0) this.drawChip(f.chip.text, f.chip.alpha);
     if (f.label) this.drawLabel(f.label);
+  }
+
+  /** Dims the window around `b` (output px), leaving a soft-edged hole. */
+  private drawSpotlight(b: Box, alpha: number, k: number): void {
+    const ctx = this.ctx;
+    const w = this.win;
+    const pad = 8 * k;
+    const r = Math.min(14 * k, (b.height + 2 * pad) / 2);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.rect(w.x, w.y, w.width, w.height);
+    ctx.roundRect(b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad, r);
+    ctx.fillStyle = 'rgba(14, 12, 28, 0.58)';
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    ctx.roundRect(b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad, r);
+    ctx.lineWidth = Math.max(1.5, 1.5 * k);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** A ring in the accent colour around `b` (output px), settling in from slightly larger. */
+  private drawRing(b: Box, alpha: number, k: number): void {
+    const ctx = this.ctx;
+    const pad = (6 + 6 * (1 - easeOut(alpha))) * k;
+    const lw = Math.max(2.5, this.look.size.height * 0.0028);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.roundRect(b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad, Math.min(12 * k, (b.height + 2 * pad) / 2));
+    // A white halo under the ring keeps it visible on dark pages and on the accent colour itself.
+    ctx.lineWidth = lw + 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.stroke();
+    ctx.shadowColor = this.look.accent;
+    ctx.shadowBlur = lw * 4;
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = this.look.accent;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** A note in the accent colour above `b` (output px), or below it when there is no room, with a pointer. */
+  private drawNote(text: string, b: Box, alpha: number, k: number): void {
+    const ctx = this.ctx;
+    const w = this.win;
+    const H = this.look.size.height;
+    const size = Math.round(H * 0.027);
+    const padX = size * 0.75;
+    const padY = size * 0.5;
+    const line = size * 1.3;
+    const tip = size * 0.45;
+    const gap = 10 * k + tip;
+    const edge = size * 0.6;
+    ctx.save();
+    ctx.font = `600 ${size}px -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
+    const lines = wrapText(ctx, text, Math.min(w.width * 0.42, size * 22));
+    const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 2 * padX;
+    const height = lines.length * line + 2 * padY - (line - size);
+    const cx = b.x + b.width / 2;
+    const above = b.y - gap - height >= w.y + edge;
+    const below = b.y + b.height + gap + height <= w.y + w.height - edge;
+    const placeAbove = above || !below;
+    const rise = (1 - easeOut(alpha)) * size * 0.35;
+    const y = placeAbove ? Math.max(w.y + edge, b.y - gap - height) + rise : b.y + b.height + gap - rise;
+    const x = Math.min(w.x + w.width - edge - width, Math.max(w.x + edge, cx - width / 2));
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = 'rgba(10,8,30,0.35)';
+    ctx.shadowBlur = size * 0.8;
+    ctx.shadowOffsetY = size * 0.15;
+    ctx.fillStyle = this.look.accent;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, Math.min(size * 0.55, height / 2));
+    // The pointer, kept within the note's straight edge.
+    const px = Math.min(x + width - size, Math.max(x + size, cx));
+    if (placeAbove) {
+      ctx.moveTo(px - tip, y + height - 1);
+      ctx.lineTo(px, y + height + tip);
+      ctx.lineTo(px + tip, y + height - 1);
+    } else {
+      ctx.moveTo(px - tip, y + 1);
+      ctx.lineTo(px, y - tip);
+      ctx.lineTo(px + tip, y + 1);
+    }
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, x + padX, y + padY + i * line + size * 0.04));
+    ctx.restore();
   }
 
   /** A pill with the window's label, above its top-left corner, or just inside it when there is no room. */
@@ -170,6 +272,21 @@ export class Compositor {
 }
 
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
+
+/** Breaks `text` into lines no wider than `max` px in the context's font. */
+export function wrapText(ctx: SKRSContext2D, text: string, max: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > max) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
 
 /** The look's background over the whole canvas: the image scaled to cover, or the gradient with a soft light. */
 export function drawBackground(ctx: SKRSContext2D, look: Look, backdrop: Image | undefined): void {

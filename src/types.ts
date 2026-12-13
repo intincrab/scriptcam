@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from 'playwright';
+import type { BrowserContext, Locator, Page } from 'playwright';
 import type { LookOptions } from './look.ts';
 import type { ScrollOptions } from './scroll.ts';
 
@@ -95,6 +95,24 @@ export interface TakeContext {
    * which slowMo turns into a jump every few hundred ms.
    */
   scroll: (dy: number, opts?: ScrollOptions) => Promise<void>;
+  /**
+   * Draws a ring around the element and a note next to it, such as "Counts per
+   * person". The element is scrolled into view first; the camera frames it.
+   */
+  callout: (target: Locator, text: string, opts?: PointOptions) => Promise<void>;
+  /** Dims the rest of the page around the element, with an optional note. */
+  spotlight: (target: Locator, opts?: PointOptions & { text?: string }) => Promise<void>;
+}
+
+/** Options for `callout()` and `spotlight()`. */
+export interface PointOptions {
+  /** How long it stays up, ms. Default 2500. */
+  ms?: number;
+  /**
+   * Wait until it goes away before the take goes on. Default true; `false` returns at
+   * once, to keep it up while the take acts or speaks.
+   */
+  wait?: boolean;
 }
 
 export type TakeFn = (ctx: TakeContext) => Promise<void>;
@@ -186,6 +204,15 @@ export interface MarkEvent extends EventBase {
   label: string;
 }
 
+/** A callout or spotlight on an element, drawn by the render from `t` to `end`. */
+export interface CalloutEvent extends EventBase {
+  kind: 'callout';
+  end: number;
+  style: 'callout' | 'spotlight';
+  text?: string;
+  target: TargetInfo;
+}
+
 export type TrackEvent =
   | ClickEvent
   | TypeEvent
@@ -194,7 +221,8 @@ export type TrackEvent =
   | ScrollEvent
   | NavigateEvent
   | TabEvent
-  | MarkEvent;
+  | MarkEvent
+  | CalloutEvent;
 
 export interface CursorSample {
   t: number;

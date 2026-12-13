@@ -146,6 +146,7 @@ class TakeDrawer {
       ripples: f.ripples,
       chip: f.chip,
       label: this.shot.label ?? f.label,
+      callouts: f.callouts,
     });
   }
 }

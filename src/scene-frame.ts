@@ -48,6 +48,8 @@ export interface Scene {
   chips: { t: number; end: number; text: string }[];
   /** Which window is on camera, by label, from `t` to `end`. Only for takes with more than one window. */
   labels?: { t: number; end: number; text: string }[];
+  /** Callouts and spotlights on an element (page CSS px), fading in over 220 ms and out over 260 ms. */
+  callouts?: { t: number; end: number; style: 'callout' | 'spotlight'; text?: string; box: Box }[];
   /** Each step of the take: when it starts, and the output time of the frame that shows its result. */
   steps: { n: number; label: string; t: number; outT: number }[];
   /** The pointer as an SVG path, tip at (0, 0), about 12.6 × 19.8 units: fill dark, stroke white. */
@@ -68,6 +70,8 @@ export interface SceneFrame {
   chip?: { text: string; alpha: number };
   /** The label of the window on camera. */
   label?: string;
+  /** Callouts and spotlights showing, with their opacity. */
+  callouts: { style: 'callout' | 'spotlight'; text?: string; box: Box; alpha: number }[];
 }
 
 /** The state of frame k, with ripples and chips resolved: what a renderer draws. */
@@ -83,6 +87,14 @@ export function sceneFrame(scene: Scene, k: number): SceneFrame {
     ripples: scene.ripples
       .filter((r) => t >= r.t && t < r.end)
       .map((r) => ({ x: r.x, y: r.y, progress: (t - r.t) / Math.max(1, r.end - r.t) })),
+    callouts: (scene.callouts ?? [])
+      .filter((c) => t >= c.t && t < c.end)
+      .map((c) => ({
+        style: c.style,
+        ...(c.text ? { text: c.text } : {}),
+        box: c.box,
+        alpha: Math.max(0, Math.min(1, (t - c.t) / 220, (c.end - t) / 260)),
+      })),
   };
   if (cx !== null && cy !== null && press !== null) {
     const scale = Math.min(scene.cursorScale.max, Math.sqrt(zoomed)) * scene.cursorScale.base * press;

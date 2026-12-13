@@ -58,6 +58,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **A cursor that moves like a person.** It glides on a slightly curved path that lands exactly as the click happens, with a press and a ripple.
 - **Pauses that don't drag.** The middle of a long wait plays 6× faster. The moments around each action keep their normal speed.
 - **Shortcuts on screen.** Enter, ⌘K and the like appear as chips.
+- **Callouts and spotlights.** Point at an element with a note, or dim everything around it.
 - **A clean frame.** A rounded window with a shadow on a gradient or a picture.
 - **Private data stays private.** Blur emails, names or keys by selector before they reach a frame.
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
@@ -89,6 +90,8 @@ Besides `page` and `context`, a take gets:
 | `pause(ms)` | Holds the camera still. |
 | `scroll(dy, { at, duration, dx })` | Scrolls like a trackpad, eased over half a second or more. Use it rather than a loop of `page.mouse.wheel`, which `slowMo` turns into a jump every few hundred milliseconds. |
 | `window({ label, storageState, url })` | Opens a second browser window as another user. See [Tabs and windows](#tabs-and-windows). |
+| `callout(locator, text, { ms, wait })` | Rings an element and puts a note beside it. See [Pointing at things](#pointing-at-things). |
+| `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
 
 ### Options
 
@@ -119,6 +122,7 @@ Besides `page` and `context`, a take gets:
 | `camera` | on | Zoom options such as `{ maxZoom: 1.5 }`, or `false` to keep the whole page in view |
 | `speedUpIdle` | on | Pause speed-up options, or `false` to play everything at normal speed |
 | `cursor` · `keys` · `labels` | `true` | The cursor and ripples, shortcut chips, window labels |
+| `accent` | deep violet | Colour of callouts |
 
 ```ts
 defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
@@ -126,6 +130,17 @@ defineTake({ url: '/', look: { background: './backgrounds/varanasi-ghats.jpg' } 
 ```
 
 [`examples/backgrounds`](examples/backgrounds) has halftone pictures ready to use.
+
+### Pointing at things
+
+```ts
+await callout(page.getByRole('button', { name: 'Invite' }), 'Add someone to the team');
+await spotlight(page.getByRole('table'), { text: 'Everyone with access' });
+```
+
+A callout draws a ring in the accent colour around the element with a note above it, or below when there's no room. A spotlight dims the rest of the page. Both scroll the element into view, the camera frames it, and each is a step, so the step sheet shows exactly what it pointed at.
+
+They stay up for 2.5 seconds by default (`ms`), and the take waits for them. Pass `wait: false` to keep one up while the take carries on. The element's box is measured when it's called, so a callout follows the layout from one run to the next, but not an element that moves while it's showing.
 
 ### Signed-in apps
 
@@ -340,6 +355,7 @@ Everything needed to draw the finished video, with no camera, timing or cursor c
   "ripples": [{ "t": 4120, "end": 4620, "x": 1062, "y": 166 }],
   "chips": [{ "t": 7651, "end": 8751, "text": "↵ Enter" }],
   "labels": [{ "t": 0, "end": 4200, "text": "Admin" }],          // which window is on camera; only with window()
+  "callouts": [{ "t": 5100, "end": 7600, "style": "callout", "text": "Add someone", "box": { "x": 702, "y": 18, "width": 74, "height": 38 } }],
   "steps": [{ "n": 1, "label": "Type 21 characters into \"Add a task\"", "t": 1350, "outT": 3700 }],
   "cursorPath": "M0 0L0 17L4.2 13.2…", "cursorScale": { "base": 1.25, "max": 1.5 }
 }
@@ -347,11 +363,11 @@ Everything needed to draw the finished video, with no camera, timing or cursor c
 
 </details>
 
-Crops and the cursor are in page CSS pixels: draw `sources[source]` cropped to the crop rectangle (times `deviceScaleFactor` in image pixels) wherever the page goes. `sceneFrame(scene, k)` from `scriptcam/scene`, a module with no Node dependencies, works out frame k with its ripples, chip and label:
+Crops and the cursor are in page CSS pixels: draw `sources[source]` cropped to the crop rectangle (times `deviceScaleFactor` in image pixels) wherever the page goes. `sceneFrame(scene, k)` from `scriptcam/scene`, a module with no Node dependencies, works out frame k with its ripples, chip, label and callouts:
 
 ```ts
 import { sceneFrame } from 'scriptcam/scene';
-const { source, crop, cursor, ripples, chip, label } = sceneFrame(scene, k);
+const { source, crop, cursor, ripples, chip, label, callouts } = sceneFrame(scene, k);
 ```
 
 ### Other renderers
