@@ -220,7 +220,11 @@ export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Bu
       await run(ffmpeg, ['-y', '-loglevel', 'error', '-i', parts[0]!.file, '-c', 'copy', '-movflags', '+faststart', video]);
     } else {
       const list = path.join(partDir, 'parts.txt');
-      await writeFile(list, parts.map((j) => `file '${path.basename(j.file)}'`).join('\n') + '\n');
+      // Each part's exact length: without it, concat starts a part where the one before
+      // ends by its MP4 duration, which is kept in whole milliseconds. A part of 38 frames
+      // at 60 fps (633.3 ms) then puts every later frame a third of a millisecond early.
+      const lines = parts.map((j) => `file '${path.basename(j.file)}'\nduration ${((j.to - j.from) / j.fps).toFixed(6)}`);
+      await writeFile(list, lines.join('\n') + '\n');
       await run(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', video]);
     }
   } finally {
