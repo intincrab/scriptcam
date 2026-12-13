@@ -43,6 +43,8 @@ export default defineTake({ url: 'https://example.com' }, async ({ page, pause }
 npx scriptcam record hello.take.ts
 ```
 
+Or skip writing it: `npx scriptcam codegen https://example.com -o hello.take.ts` opens a browser, and the clicks you make become the take. See [Recording a take by clicking](#recording-a-take-by-clicking).
+
 Takes are TypeScript and run as they are, with no build step. That writes `out/hello/`:
 
 | File | What it is |
@@ -54,6 +56,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 | `scene.json` | The video planned frame by frame, for other renderers |
 | `captions.srt` · `chapters.txt` | What `say()` spoke, and the marks as YouTube chapters, when the take has them |
 | `walkthrough.html` | With `--walkthrough`: the take to click through, one file |
+| `edits.json` · `track.original.json` | After `scriptcam edit`: your changes, and the recording as filmed |
 
 ## What you get
 
@@ -67,6 +70,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Private data stays private.** Blur emails, names or keys by selector before they reach a frame.
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
 - **Edited videos.** A reel joins takes, title cards and side-by-side clips, with cuts or crossfades.
+- **Fixes without filming again.** Trim, turn zooms off, rename chapters and retype captions in a local editor; it renders again in a few seconds.
 - **Click-through walkthroughs.** The same take as one HTML page the viewer clicks through, step by step.
 - **Speed.** A 28-second video renders in about 4 seconds on a 10-core Mac.
 
@@ -98,6 +102,22 @@ Besides `page` and `context`, a take gets:
 | `callout(locator, text, { ms, wait })` | Rings an element and puts a note beside it. See [Pointing at things](#pointing-at-things). |
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
 | `say(text, { wait })` | Speaks a line over the video, with captions. See [Narration](#narration). |
+
+### Recording a take by clicking
+
+```bash
+npx scriptcam codegen http://localhost:3000 -o signup.take.ts
+npx scriptcam codegen https://app.example.com --storage auth.json   # start signed in
+```
+
+A browser opens with Playwright's recorder. Click through the flow, close the window, and the steps are written as a take, with the same locators Playwright's own code generator picks. scriptcam then makes them read well on video:
+
+- the page you started on becomes the take's `url`, so filming starts on a loaded page
+- text you typed is typed key by key with `pressSequentially`, instead of pasted with `fill`
+- each action gets a `pause()` to see what it did, and a page you go to becomes a `mark()`
+- a password field reads `process.env.TAKE_PASSWORD` instead: what you typed is never saved, and the recorder's own file is deleted
+
+Lines it doesn't know, such as a popup, are kept as Playwright wrote them. The result is an ordinary take to adjust by hand: add `say()` lines, callouts and longer pauses where the video needs them. `--viewport 1440x900` changes the browser's size, which the take keeps.
 
 ### Options
 
@@ -284,6 +304,27 @@ The note is what the take said on the way to that step, or a callout's own note,
 
 It's one file with its pictures inside: no requests, so it opens from disk, an email or any static host, and embeds in an iframe. Every step has its own address (`#4`), it fits a phone, and it carries a small "Made with scriptcam" link. The frames it shows are the ones filmed, so redacted elements stay blurred. Pictures are stored as AVIF tiles, each kept once, so 19 screens come to about 320 KB; they need Safari 16.4, Chrome 85 or Firefox 93 or later.
 
+## Editing without filming again
+
+```bash
+npx scriptcam edit out/onboarding
+```
+
+This opens a page on `127.0.0.1` with the video beside what can change without filming again:
+
+| | |
+|---|---|
+| Trim | Where the video starts and ends. Play to a moment and press Set. |
+| Chapters | Rename, remove or add them; they become `chapters.txt` and the walkthrough's headings. |
+| Zoom | A switch for each action: off keeps the camera wide for it. |
+| Callouts | New text for a callout or spotlight, or leave it out. |
+| Narration | New words for a line. It is spoken again in the take's voice, and the captions follow. |
+| Look | Zoom on or off and how far, the pause speed-up, the cursor, shortcut chips and captions. |
+
+Render saves `edits.json` and renders the take with it, in about 3 seconds for the 28-second demo; ⌘/Ctrl+Enter does the same. Undo all edits goes back to the take as filmed. `scriptcam render` applies `edits.json` too, so the edits stay when you change the look in code.
+
+The recording as filmed is kept in `track.original.json`. Filming the take again starts without edits, since they name the old recording's actions. A changed line that takes longer to say than the old one runs into what follows; the editor says by how much. The page only answers on `127.0.0.1` and with the token in the address it prints.
+
 ## Checking every step
 
 Every take writes `steps/`: for each step, the finished frame that shows its result and a full-resolution close-up of the element it touched. `sheet.jpg` puts them all on one image with plain labels, such as `Type 21 characters into "Add a task"` or `Check "Email me a weekly digest"`.
@@ -332,6 +373,8 @@ Takes in your repo `import { defineTake } from 'scriptcam'`, and the Action make
 | `scriptcam ci <take>...` | Film several takes and compare each with a baseline |
 | `scriptcam login <url> --save <file>` | Sign in by hand and save the session |
 | `scriptcam walkthrough <out>` | Write `walkthrough.html` from an earlier take or reel |
+| `scriptcam codegen <url>` | Click through an app; the steps are written as a take |
+| `scriptcam edit <out>` | Open an editor for a filmed take: trim, zooms, chapters, text, look |
 | `scriptcam hyperframes <out> <project>` | Write a take into a HyperFrames project |
 
 | Flag | |
@@ -350,6 +393,8 @@ Takes in your repo `import { defineTake } from 'scriptcam'`, and the Action make
 | `--no-video` | Write frames and `track.json` only (`record`) |
 | `--json` | Print one JSON object, for agents: steps, issues, and a screenshot path when a step fails |
 | `--name <id>` · `--width <px>` | The scene's id and width (`hyperframes`) |
+| `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`) |
+| `--port <n>` · `--no-open` | The editor's port, and print its address instead of opening it (`edit`) |
 
 ### `track.json`
 
@@ -520,6 +565,12 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - Film two windows live, side by side. Today a side-by-side clip plays takes that were filmed apart.
 
 ## Recent changes
+
+**Unreleased**
+
+- **`scriptcam codegen`**: click through an app and the steps are written as a take, typed key by key, with pauses and chapters, and no passwords saved.
+- **`scriptcam edit`**: trim, turn zooms off, rename chapters, retype callouts and narration, and change the look in a local editor, without filming again.
+- **A more reliable virtual clock** on a busy machine.
 
 **0.3.0**
 
