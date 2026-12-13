@@ -1,0 +1,52 @@
+{
+ "overheadS": 0.43,
+ "overheadMin": 0.43,
+ "overheadMax": 0.43,
+ "wallS": 2.26,
+ "takeS": 1.83,
+ "procS": 2.49,
+ "runs": [
+  {
+   "overheadS": 0.43,
+   "wallS": 2.26,
+   "takeS": 1.83,
+   "procS": 2.48
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.26,
+   "takeS": 1.83,
+   "procS": 2.48
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.26,
+   "takeS": 1.83,
+   "procS": 2.49
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.29,
+   "takeS": 1.86,
+   "procS": 2.52
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.25,
+   "takeS": 1.83,
+   "procS": 2.48
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.26,
+   "takeS": 1.83,
+   "procS": 2.49
+  },
+  {
+   "overheadS": 0.43,
+   "wallS": 2.27,
+   "takeS": 1.84,
+   "procS": 2.5
+  }
+ ]
+}

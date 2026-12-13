@@ -257,7 +257,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       }, sel);
       if (!ok) throw new Error(`redact: ${JSON.stringify(sel)} isn't a valid CSS selector`);
     }
-    if (cfg.url) await page.goto(cfg.url, { waitUntil: 'load' });
+    if (cfg.url) await openFirst(page, cfg.url, baseURL);
 
     const shots = { maxSize: { width: viewport.width * dpr, height: viewport.height * dpr }, quality: cfg.quality ?? 92 };
     if (clock === 'virtual') {
@@ -416,6 +416,34 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await capture?.stop().catch(() => {});
     await browser?.close().catch(() => {});
     await server?.close();
+  }
+}
+
+/**
+ * page.goto(url, { waitUntil: 'load' }) for the page the take starts on, without slowMo.
+ * Playwright sleeps slowMo after every goto, once the page has loaded; before the first
+ * frame nobody sees that pause, it only keeps the take from starting. Navigates the way
+ * Playwright does (Page.navigate, the URL resolved against baseURL) and fails the same way.
+ */
+async function openFirst(page: Page, url: string, baseURL: string | undefined): Promise<void> {
+  let target = url;
+  if (baseURL) {
+    try {
+      target = new URL(url, baseURL).toString();
+    } catch {
+      // Playwright navigates to the URL as given.
+    }
+  }
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const loaded = page.waitForNavigation({ waitUntil: 'load' });
+    loaded.catch(() => {}); // awaited below once the navigation has started
+    const res = (await cdp.send('Page.navigate', { url: target, referrerPolicy: 'unsafeUrl' })) as { errorText?: string; isDownload?: boolean };
+    if (res.isDownload) throw new Error(`page.goto: Download is starting at ${target}`);
+    if (res.errorText) throw new Error(`page.goto: ${res.errorText} at ${target}`);
+    await loaded;
+  } finally {
+    await cdp.detach().catch(() => {});
   }
 }
 
