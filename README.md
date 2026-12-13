@@ -490,15 +490,22 @@ The video is cut into parts, each drawn and encoded by its own worker thread, th
 
 ## Performance
 
-`npm run bench` times each scenario in its own process, against a saved baseline. On a 10-core M-series Mac:
+`npm run bench` times each scenario in its own process, against a saved baseline. Before is 09215a4, the code just before the speed-ups below; now is the current main. Both ran back to back on a 10-core Apple M5, twice each, taking the fastest of three runs:
 
-| Scenario | Time | |
-|---|---|---|
-| `render`: the 28 s demo at 1080p60 | 4.2 s | 2.3× faster than single-threaded |
-| `render-long`: a 3-minute take | 27.7 s | 2.3× faster |
-| `reel`: a 56 s reel with a title card, fades, trims and a side-by-side clip | 8.1 s | |
-| `ci-load`: six short takes, recorded and rendered | 7.2 s | 2.5× faster |
-| `startup`: overhead around a 3 s take | 0.4 s | |
+| Scenario | Before | Now | Change |
+|---|---:|---:|---|
+| `render`: the 28 s demo at 1080p60 | 4.02 s | 3.05 s | 1.32× faster |
+| `render-long`: a 3-minute take | 27.50 s | 21.45 s | 1.28× faster |
+| `reel`: a 56 s reel with a title card, fades, trims and a side-by-side clip | 8.47 s | 7.49 s | 1.13× faster |
+| `ci-load`: six short takes, recorded and rendered | 7.08 s | 6.33 s | 1.12× faster |
+| `startup`: time spent outside a 3 s take | 0.43 s | 0.13 s | 3.3× less |
+| Walkthrough of the demo take, 19 screens | 2.32 MB | 318 KB | 7.3× smaller |
+
+Rendered videos are byte-identical to before, and peak memory is unchanged (about 1.1 GB for `render`). Where the time went:
+
+- **Render:** frames where nothing moved are sent again instead of redrawn (43% of the demo), FFmpeg gets only the frames that changed, and the steps are written while the last parts finish. x264 alone needs about 1.6 s of the 3.05 s.
+- **Startup:** the first page load no longer waits out Playwright's `slowMo` pause, which the video never showed.
+- **Walkthrough:** each 64 px tile is stored once, as AVIF, and tiles that only scrolled are taken from an earlier picture. Writing one now takes about 13 s instead of under a second.
 
 Use `--only render,reel` to pick scenarios, `--runs 3` to take the fastest of three, `--save-baseline` to keep a run as the baseline, and `--fresh` to record the demo again. Peak memory is reported for scriptcam's own process, not Chrome or FFmpeg.
 
