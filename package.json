@@ -1,6 +1,6 @@
 {
   "name": "scriptcam",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "VHS for web apps: a Playwright script in, a polished product video out.",
   "license": "MIT",
   "type": "module",

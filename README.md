@@ -521,7 +521,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
-**Unreleased**
+**0.3.0**
 
 - **Fewer ways to leak.** Redaction reaches inside shadow DOM; `redactStyle: 'block'` covers elements completely. Page addresses lose their query strings and token fragments, and app errors lose emails and tokens, before anything is written.
 - **Cleaner failures.** An encoder that stops early is reported with its own error instead of crashing, a failed render stops its other workers, and `login` closes its window when the page won't load.
