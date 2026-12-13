@@ -1,0 +1,20 @@
+#!/bin/sh
+# ffmpeg with x264's "-crf <n>" swapped for "-qp 0" (lossless): put this folder first on
+# PATH to make the reference renders. Each swap is logged to $WISH_LOSSLESS_LOG, so the
+# proof can tell the reference really went through it.
+n=$#
+swap=0
+for a in "$@"; do
+  if [ "$swap" = 1 ]; then
+    set -- "$@" 0
+    swap=0
+  elif [ "$a" = "-crf" ]; then
+    set -- "$@" -qp
+    swap=1
+    [ -n "${WISH_LOSSLESS_LOG:-}" ] && echo crf >> "$WISH_LOSSLESS_LOG"
+  else
+    set -- "$@" "$a"
+  fi
+done
+shift "$n"
+exec "$WISH_REAL_FFMPEG" "$@"

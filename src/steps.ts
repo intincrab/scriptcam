@@ -265,6 +265,34 @@ export function printDiff(a: string, b: string): number {
   return changed;
 }
 
+/** A step's crop of the page (PNG bytes) and its print: both come from the recording alone. */
+export interface StepCrop {
+  crop: Buffer;
+  print: Uint8Array;
+}
+
+/** Crops and prints every step from the recorded frames: they don't need the finished video. */
+export async function cropSteps(outDir: string, track: Track, steps: Step[]): Promise<Map<number, StepCrop>> {
+  const dpr = track.deviceScaleFactor;
+  const frameAt = (t: number) => {
+    let i = 0;
+    while (i + 1 < track.frames.length && track.frames[i + 1]!.t <= t) i++;
+    return track.frames[i]!;
+  };
+  const out = new Map<number, StepCrop>();
+  for (const s of steps) {
+    const frame = await loadImage(await readFile(path.join(outDir, frameAt(s.at).file)));
+    const region = cropRegion(s.box, track.viewport);
+    const scale = Math.min(1, 900 / (region.width * dpr));
+    const crop = createCanvas(Math.round(region.width * dpr * scale), Math.round(region.height * dpr * scale));
+    crop
+      .getContext('2d')
+      .drawImage(frame, region.x * dpr, region.y * dpr, region.width * dpr, region.height * dpr, 0, 0, crop.width, crop.height);
+    out.set(s.n, { crop: crop.encodeSync('png'), print: grayThumb(frame, PRINT.width, PRINT.height) });
+  }
+  return out;
+}
+
 /**
  * Writes a crop and a print for every step, checks for blank pages, and lays
  * the stills out on one contact sheet. `stills` holds the finished frame
@@ -277,18 +305,15 @@ export async function writeSteps(opts: {
   stills: Map<number, { jpeg: Buffer; outT: number }>;
   /** Where the page sits in the stills, for the contact sheet. Default: as the take's render put it. */
   window?: Box;
+  /** The steps' crops and prints, if `cropSteps` already made them. */
+  crops?: Promise<Map<number, StepCrop>>;
 }): Promise<StepsReport> {
   const { outDir, track, steps, stills } = opts;
   const dir = path.join(outDir, 'steps');
   await mkdir(dir, { recursive: true });
-  const dpr = track.deviceScaleFactor;
   const records: StepRecord[] = [];
   const issues: Issue[] = [...problemIssues(steps, track.problems ?? []), ...boxIssues(steps, track.viewport)];
-  const frameAt = (t: number) => {
-    let i = 0;
-    while (i + 1 < track.frames.length && track.frames[i + 1]!.t <= t) i++;
-    return track.frames[i]!;
-  };
+  const crops = await (opts.crops ?? cropSteps(outDir, track, steps));
 
   for (const s of steps) {
     const id = String(s.n).padStart(2, '0');
@@ -296,17 +321,10 @@ export async function writeSteps(opts: {
     const stillFile = `steps/${id}.jpg`;
     if (still) await writeFile(path.join(outDir, stillFile), still.jpeg);
 
-    const frame = await loadImage(await readFile(path.join(outDir, frameAt(s.at).file)));
-    const region = cropRegion(s.box, track.viewport);
-    const scale = Math.min(1, 900 / (region.width * dpr));
-    const crop = createCanvas(Math.round(region.width * dpr * scale), Math.round(region.height * dpr * scale));
-    crop
-      .getContext('2d')
-      .drawImage(frame, region.x * dpr, region.y * dpr, region.width * dpr, region.height * dpr, 0, 0, crop.width, crop.height);
+    const { crop, print: thumb } = crops.get(s.n)!;
     const cropFile = `steps/${id}-crop.png`;
-    await writeFile(path.join(outDir, cropFile), crop.encodeSync('png'));
+    await writeFile(path.join(outDir, cropFile), crop);
 
-    const thumb = grayThumb(frame, PRINT.width, PRINT.height);
     if (stats(thumb).sd < 1) {
       issues.push({ kind: 'blank', step: s.n, message: `Step ${s.n} (${s.label}) left a blank page` });
     }

@@ -8,7 +8,7 @@ import { renderPart, type Clip, type PartJob, type PartResult, type StillRequest
 import { buildScene } from './scene.ts';
 import type { Scene } from './scene-frame.ts';
 import { addSoundtrack, toSrt, toYouTube, type Chapter } from './soundtrack.ts';
-import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
+import { cropSteps, pickSteps, writeSteps, type StepsReport } from './steps.ts';
 import { writeWalkthrough } from './walkthrough.ts';
 import type { Size, Track } from './types.ts';
 
@@ -81,7 +81,7 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     deviceScaleFactor: track.deviceScaleFactor,
     ...(backdrop ? { backdrop } : {}),
   };
-  const got = await renderClips({
+  const run = startClips({
     clips: [{ kind: 'take', start: 0, frames: ticks, take, from: 0 }],
     size: look.size,
     fps,
@@ -90,6 +90,11 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     ffmpeg,
     ...(opts.workers ? { workers: opts.workers } : {}),
   });
+  // The steps' crops come from the recording, not the video: they are made once the first
+  // part is drawn and cores come free. Awaited by writeSteps; until then a failure isn't unhandled.
+  const crops = opts.steps === false ? undefined : run.firstPart.then(() => cropSteps(outDir, track, steps));
+  crops?.catch(() => {});
+  const got = await run.stills;
   const byStep = new Map([...got].map(([key, still]) => [Number(key), still]));
 
   // The spoken lines as the audio track, the marks as chapters.
@@ -97,15 +102,15 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     e.kind === 'mark' ? [{ t: Math.round(timeline.toOutput(Math.min(e.t, track.durationMs))), title: e.label }] : [],
   );
   const cues = (scene.voice ?? []).map((v) => ({ file: path.join(outDir, v.file), at: v.t, ms: v.end - v.t }));
-  await addSoundtrack(ffmpeg, video, scene.durationMs, cues, chapters);
+  const g = typeof opts.gif === 'object' ? opts.gif : {};
+  const gif = opts.gif ? path.join(outDir, file.replace(/\.mp4$/, '') + '.gif') : undefined;
+  // The parts are joined, and the sound and GIF made, while the steps are written.
+  const finishing = run.done.then(async () => {
+    await addSoundtrack(ffmpeg, video, scene.durationMs, cues, chapters);
+    if (gif) await toGif(ffmpeg, video, gif, g.width ?? 800, g.fps ?? 15);
+  });
+  finishing.catch(() => {});
   const { captions, chapterFile } = await writeTexts(outDir, scene.captions ?? [], chapters);
-
-  let gif: string | undefined;
-  if (opts.gif) {
-    const g = typeof opts.gif === 'object' ? opts.gif : {};
-    gif = path.join(outDir, file.replace(/\.mp4$/, '') + '.gif');
-    await toGif(ffmpeg, video, gif, g.width ?? 800, g.fps ?? 15);
-  }
 
   const durationMs = scene.durationMs;
   track.render = {
@@ -122,7 +127,12 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   // Rows one per line: readable in a diff, and far smaller than pretty-printing every number.
   await writeFile(path.join(outDir, 'scene.json'), sceneJson(scene));
   await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
-  const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills: byStep });
+  const written = opts.steps === false ? undefined : writeSteps({ outDir, track, steps, stills: byStep, ...(crops ? { crops } : {}) });
+  // Both finish before either's error is thrown: nothing is left writing into the folder.
+  const [video_, steps_] = await Promise.allSettled([finishing, written]);
+  if (video_.status === 'rejected') throw video_.reason;
+  if (steps_.status === 'rejected') throw steps_.reason;
+  const report = steps_.value;
   await rm(path.join(outDir, 'walkthrough.html'), { force: true });
   const walk = opts.walkthrough && report ? await writeWalkthrough({ outDir, ...(opts.look ? { look: opts.look } : {}) }) : undefined;
   return {
@@ -165,12 +175,42 @@ export interface ClipsJob {
   workers?: number;
 }
 
+type Stills = Map<string, { jpeg: Buffer; outT: number }>;
+
+/** A render of clips under way, as `startClips` reports it. */
+export interface ClipsRun {
+  /** Settles when the first part is drawn: from then on, cores start to come free. */
+  firstPart: Promise<void>;
+  /** The stills asked for, by key, once every part is drawn; the parts may still be joining. */
+  stills: Promise<Stills>;
+  /** Settles when the MP4 is written, with the stills. */
+  done: Promise<Stills>;
+}
+
 /**
  * Cuts the video into parts, draws and encodes each in its own worker, then joins
  * them without re-encoding. Short videos are one part: a worker costs more than it saves.
  * Returns the stills asked for, by key.
  */
-export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Buffer; outT: number }>> {
+export function renderClips(job: ClipsJob): Promise<Stills> {
+  return startClips(job).done;
+}
+
+/** `renderClips`, reporting when the first part and all of them are drawn, so other work can use the cores that come free. */
+export function startClips(job: ClipsJob): ClipsRun {
+  let firstDrawn = () => {};
+  const firstPart = new Promise<void>((resolve) => (firstDrawn = resolve));
+  let allDrawn: (s: Stills) => void = () => {};
+  let failed: (err: unknown) => void = () => {};
+  const stills = new Promise<Stills>((resolve, reject) => ((allDrawn = resolve), (failed = reject)));
+  // Only awaited by those who want them; a failure reaches `done` either way.
+  stills.catch(() => {});
+  const done = clips(job, firstDrawn, allDrawn);
+  done.catch(failed);
+  return { firstPart, stills, done };
+}
+
+async function clips(job: ClipsJob, onFirstPart: () => void, onDrawn: (stills: Stills) => void): Promise<Stills> {
   const ticks = Math.max(0, ...job.clips.map((c) => c.start + c.frames));
   for (const b of new Set(job.clips.flatMap(backdrops))) {
     await access(b).catch((err: Error) => {
@@ -204,10 +244,11 @@ export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Bu
       threads,
     });
   }
-  const stills = new Map<string, { jpeg: Buffer; outT: number }>();
+  const stills: Stills = new Map();
   const workers = new Set<Worker>();
   try {
-    const results = await Promise.all(parts.map((part) => (count === 1 ? renderPart(part) : inWorker(part, workers)))).catch(
+    const draw = (part: PartJob) => (count === 1 ? renderPart(part) : inWorker(part, workers)).then((r) => (onFirstPart(), r));
+    const results = await Promise.all(parts.map(draw)).catch(
       async (err: unknown) => {
         // One part failed: the rest would go on rendering into a folder about to be deleted.
         await Promise.all([...workers].map((w) => w.terminate()));
@@ -215,6 +256,7 @@ export async function renderClips(job: ClipsJob): Promise<Map<string, { jpeg: Bu
       },
     );
     for (const r of results) for (const [key, still] of r.stills) stills.set(key, still);
+    onDrawn(stills);
     const { ffmpeg, video } = job;
     if (count === 1) {
       await run(ffmpeg, ['-y', '-loglevel', 'error', '-i', parts[0]!.file, '-c', 'copy', '-movflags', '+faststart', video]);

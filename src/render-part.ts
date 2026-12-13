@@ -5,6 +5,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { Compositor, drawBackground } from './compose.ts';
 import type { Look } from './look.ts';
+import { mkvFrame, mkvHeader } from './mkv.ts';
 import { feed, pipeTo, write } from './proc.ts';
 import { sceneFrame, type Scene } from './scene-frame.ts';
 import type { Box, Size } from './types.ts';
@@ -105,6 +106,10 @@ class TakeDrawer {
   private loaded = -1;
   private image: Image | undefined;
   private next: { source: number; image: Promise<Image> } | undefined;
+  private frame: Omit<Parameters<Compositor['draw']>[0], 'source'> | undefined;
+  private key: string | undefined;
+  /** The key of the frame on the canvas now. */
+  private painted: string | undefined;
 
   private constructor(shot: TakeShot, compositor: Compositor) {
     this.shot = shot;
@@ -122,8 +127,12 @@ class TakeDrawer {
     return readFile(path.join(outDir, scene.sources[source]!)).then((bytes) => loadImage(bytes));
   }
 
-  /** Draws scene frame `k` (held on the last frame past the end). */
-  async draw(k: number): Promise<void> {
+  /**
+   * Gets scene frame `k` (held on the last frame past the end) ready to paint, and says whether
+   * it looks any different from the frame painted last: a still page shows the same frame for
+   * many ticks, and drawing it again would give the same pixels.
+   */
+  async prepare(k: number): Promise<boolean> {
     const { scene } = this.shot.take;
     const f = sceneFrame(scene, k);
     if (f.source !== this.loaded || !this.image) {
@@ -139,8 +148,7 @@ class TakeDrawer {
       }
       this.next = upcoming === undefined ? undefined : { source: upcoming, image: this.decode(upcoming) };
     }
-    this.compositor.draw({
-      source: this.image,
+    this.frame = {
       crop: f.crop,
       cursor: f.cursor,
       ripples: f.ripples,
@@ -148,14 +156,30 @@ class TakeDrawer {
       label: this.shot.label ?? f.label,
       callouts: f.callouts,
       ...(f.caption ? { caption: f.caption } : {}),
-    });
+    };
+    this.key = `${f.source} ${JSON.stringify(this.frame)}`;
+    return this.key !== this.painted;
+  }
+
+  /** Paints the prepared frame on the compositor's canvas. */
+  paint(): void {
+    this.compositor.draw({ source: this.image!, ...this.frame! });
+    this.painted = this.key;
+  }
+
+  /** Draws scene frame `k`, unless the canvas already shows it; says whether it drew. */
+  async draw(k: number): Promise<boolean> {
+    if (!(await this.prepare(k))) return false;
+    this.paint();
+    return true;
   }
 }
 
 /** Draws a clip at its own frame `local` (0 = the clip's first). */
 interface ClipDrawer {
   canvas: Canvas;
-  draw(local: number): Promise<void>;
+  /** Draws, and says whether the canvas changed: false when it already showed this frame. */
+  draw(local: number): Promise<boolean>;
   /** A still of one of its takes at `local`, as that take looks on its own. */
   still(shot: number, local: number): Promise<Canvas>;
 }
@@ -186,8 +210,14 @@ async function sideDrawer(clip: Extract<Clip, { kind: 'side' }>, size: Size): Pr
   return {
     canvas: first.compositor.canvas,
     async draw(local) {
-      await first.draw(offset(clip.shots[0]!, local));
-      for (const [i, d] of rest.entries()) await d.draw(offset(clip.shots[i + 1]!, local));
+      // The windows share one canvas, and only the first draws the background: when any
+      // window changes, all are painted again.
+      let changed = await first.prepare(offset(clip.shots[0]!, local));
+      for (const [i, d] of rest.entries()) changed = (await d.prepare(offset(clip.shots[i + 1]!, local))) || changed;
+      if (!changed) return false;
+      first.paint();
+      for (const d of rest) d.paint();
+      return true;
     },
     async still(shot, local) {
       let d = solo.get(shot);
@@ -213,14 +243,18 @@ async function titleDrawer(clip: Extract<Clip, { kind: 'title' }>, fps: number):
   }
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
+  let painted: number | undefined;
   return {
     canvas,
     async draw(local) {
-      ctx.drawImage(base, 0, 0);
-      // The text rises into place and fades in over the first 600 ms.
+      // The text rises into place and fades in over the first 600 ms, then holds.
       const p = Math.min(1, (local * 1000) / fps / 600);
       const e = 1 - (1 - p) ** 3;
+      if (e === painted) return false;
+      ctx.drawImage(base, 0, 0);
       drawTitle(ctx, W, H, clip.title, clip.sub, e, (1 - e) * H * 0.025);
+      painted = e;
+      return true;
     },
     still: async () => canvas,
   };
@@ -278,49 +312,62 @@ export async function renderPart(job: PartJob): Promise<PartResult> {
   const enc = pipeTo(job.ffmpeg, [
     '-y',
     '-loglevel', 'error',
-    '-f', 'rawvideo',
-    '-pix_fmt', 'rgba',
-    '-s', `${size.width}x${size.height}`,
-    '-framerate', String(fps),
+    // Raw RGBA frames with timestamps (see mkv.ts); fps repeats a frame until the next one arrives.
+    '-f', 'matroska',
     '-i', '-',
-    '-vf', 'format=yuv420p',
+    '-vf', `format=yuv420p,fps=${fps}`,
     ...X264,
     '-threads', String(job.threads),
+    '-frames:v', String(job.to - job.from),
     job.file,
   ]);
 
+  /** The finished frame from the clips' canvases: one as it is, none as black, two crossfading. */
+  const frameOf = (k: number, active: [number, Clip][], canvases: Canvas[]): Canvas => {
+    if (canvases.length === 1) return canvases[0]!;
+    if (canvases.length === 0) {
+      mixCtx.fillStyle = '#000';
+      mixCtx.fillRect(0, 0, size.width, size.height);
+      return mix;
+    }
+    // A crossfade: the later clip over the earlier, more opaque each frame.
+    const [, a] = active[0]!;
+    const [, b] = active[1]!;
+    const overlap = Math.max(1, a.start + a.frames - b.start);
+    mixCtx.globalAlpha = 1;
+    mixCtx.drawImage(canvases[0]!, 0, 0);
+    mixCtx.globalAlpha = Math.min(1, (k - b.start + 0.5) / overlap);
+    mixCtx.drawImage(canvases[1]!, 0, 0);
+    mixCtx.globalAlpha = 1;
+    return mix;
+  };
+  // The last frame sent, and the clips it showed.
+  let last: { pixels: Buffer; clips: string } | undefined;
   await feed(enc, async () => {
+    await write(enc.stdin, mkvHeader(size.width, size.height));
     for (let k = job.from; k < job.to; k++) {
       const active: [number, Clip][] = [];
       for (const [i, c] of job.clips.entries()) if (c && k >= c.start && k < c.start + c.frames) active.push([i, c]);
       // Clips that ended are dropped, with their images.
       for (const i of drawers.keys()) if (!active.some(([j]) => j === i)) drawers.delete(i);
       const canvases: Canvas[] = [];
+      let changed = false;
       for (const [i, c] of active) {
         let d = drawers.get(i);
         if (!d) drawers.set(i, (d = await clipDrawer(c, size, fps)));
-        await d.draw(k - c.start);
+        changed = (await d.draw(k - c.start)) || changed;
         canvases.push(d.canvas);
       }
-      let frame: Canvas;
-      if (canvases.length === 1) frame = canvases[0]!;
-      else if (canvases.length === 0) {
-        mixCtx.fillStyle = '#000';
-        mixCtx.fillRect(0, 0, size.width, size.height);
-        frame = mix;
-      } else {
-        // A crossfade: the later clip over the earlier, more opaque each frame.
-        const [, a] = active[0]!;
-        const [, b] = active[1]!;
-        const overlap = Math.max(1, a.start + a.frames - b.start);
-        mixCtx.globalAlpha = 1;
-        mixCtx.drawImage(canvases[0]!, 0, 0);
-        mixCtx.globalAlpha = Math.min(1, (k - b.start + 0.5) / overlap);
-        mixCtx.drawImage(canvases[1]!, 0, 0);
-        mixCtx.globalAlpha = 1;
-        frame = mix;
+      const clips = active.map(([i]) => i).join(' ');
+      // A frame no clip changed is the last one again, and goes unsent: the encoder repeats
+      // it. The part's final frame is always sent, so the part ends where it should.
+      const same = canvases.length < 2 && !changed && last?.clips === clips;
+      if (!same || k === job.to - 1) {
+        const pixels = same ? last!.pixels : frameOf(k, active, canvases).data();
+        last = { pixels, clips };
+        await write(enc.stdin, mkvFrame(((k - job.from) * 1e9) / fps, pixels.length));
+        await write(enc.stdin, pixels);
       }
-      await write(enc.stdin, frame.data());
       for (const r of wanted.get(k) ?? []) {
         const c = job.clips[r.clip]!;
         const d = drawers.get(r.clip)!;
