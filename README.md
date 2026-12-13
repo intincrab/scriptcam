@@ -361,6 +361,17 @@ The GitHub Action wraps it. [`examples/github-workflow.yml`](examples/github-wor
 
 Takes in your repo `import { defineTake } from 'scriptcam'`, and the Action makes that resolve. It installs Chromium, and FFmpeg if it's missing.
 
+## With an AI agent
+
+[`skills/scriptcam/SKILL.md`](skills/scriptcam/SKILL.md) teaches a coding agent to make videos with scriptcam: check the setup, write a take, film it with `--json`, read the step sheet before calling it done, keep sessions and private data out of frame, and fix videos with `edits.json` instead of filming again. It ships in the npm package. To use it in Claude Code, copy the folder into your project's skills, or your own for every project:
+
+```bash
+mkdir -p .claude/skills && cp -r node_modules/scriptcam/skills/scriptcam .claude/skills/      # this project
+mkdir -p ~/.claude/skills && cp -r node_modules/scriptcam/skills/scriptcam ~/.claude/skills/  # every project
+```
+
+Other agents that read `SKILL.md` files take the same folder. For one that doesn't, point it at the file from `AGENTS.md`.
+
 ## Reference
 
 ### Commands
