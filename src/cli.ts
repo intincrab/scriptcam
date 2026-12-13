@@ -189,6 +189,8 @@ async function main(argv: string[]): Promise<number> {
         console.log(`Joined ${(result.durationMs / 1000).toFixed(1)} s: ${parts.join(', ')}`);
         console.log(`  video  ${rel(result.video)}`);
         if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
+        if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
+        if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
         console.log(`  steps  ${rel(result.sheet)}`);
         for (const issue of result.issues) console.warn(`  issue  ${issue.take}: ${issue.message}`);
       }
@@ -207,6 +209,8 @@ async function main(argv: string[]): Promise<number> {
         console.log(`Rendered ${(result.durationMs / 1000).toFixed(1)} s, ${result.frames} frames`);
         console.log(`  video  ${rel(result.video)}`);
         if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
+        if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
+        if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
         printSteps(result.steps, result.video);
       }
       return exitFor(result.steps);
@@ -235,6 +239,8 @@ async function main(argv: string[]): Promise<number> {
       if (result.video) console.log(`  video  ${rel(result.video)}`);
       if (result.gif) console.log(`  gif    ${rel(result.gif)}`);
       if (result.raw) console.log(`  raw    ${rel(result.raw)}`);
+      if (result.captions) console.log(`  srt    ${rel(result.captions)}`);
+      if (result.chapters) console.log(`  chaps  ${rel(result.chapters)}`);
       console.log(`  track  ${rel(result.track)}`);
       printSteps(result.steps, result.video);
       if (result.warning) console.warn(`  note   ${result.warning}`);

@@ -11,6 +11,7 @@ import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { FrameMapper } from './frames.ts';
 import { pageInstrument, redactPage } from './instrument.ts';
+import { Narrator } from './narration.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
 import type { PageProblem, PointOptions, Take, TargetInfo, Track, WindowOptions } from './types.ts';
@@ -53,6 +54,10 @@ export interface RecordResult {
   steps?: StepsReport;
   /** The unedited screen, with `raw`. */
   raw?: string;
+  /** captions.srt, when the take spoke. */
+  captions?: string;
+  /** chapters.txt, from the take's marks. */
+  chapters?: string;
   frames: number;
   events: number;
   /** Length of the recording; the finished video is shorter when pauses were sped up. */
@@ -97,7 +102,8 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const outDir = path.resolve(opts.outDir);
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
-  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json']) {
+  // voice/ stays: lines that didn't change aren't spoken again.
+  for (const old of ['frames', 'raw.mp4', 'video.mp4', 'video.gif', 'failure.png', 'track.json', 'steps', 'steps.json', 'captions.srt', 'chapters.txt']) {
     await rm(path.join(outDir, old), { recursive: true, force: true });
   }
   await mkdir(outDir, { recursive: true });
@@ -269,6 +275,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       const last = raw.findLast((e) => e.kind === 'cursor' || e.kind === 'click');
       return last && 'x' in last ? { x: last.x, y: last.y } : { x: viewport.width / 2, y: viewport.height / 2 };
     };
+    const narrator = new Narrator(outDir, cfg.voice);
     const wait = (ms: number): Promise<void> => (virtual ? virtual.wait(ms) : new Promise((resolve) => setTimeout(resolve, ms)));
     // callout() and spotlight(): measured now, drawn by the render.
     const point = async (style: 'callout' | 'spotlight', target: Locator, text: string | undefined, o: PointOptions = {}) => {
@@ -303,6 +310,14 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
         pause: (ms) => (virtual ? virtual.wait(ms) : page.waitForTimeout(ms)),
         callout: (target, text, o) => point('callout', target, text, o),
         spotlight: (target, o) => point('spotlight', target, o?.text, o),
+        say: async (text, o = {}) => {
+          if (typeof text !== 'string' || !text.trim()) throw new Error('say() needs something to say');
+          // Spoken first, so the line starts on the clock only once it's ready to play.
+          const line = await narrator.speak(text.trim());
+          const at = now();
+          raw.push({ kind: 'say', at, end: at + line.ms, text: text.trim(), file: line.file });
+          if (o.wait !== false) await wait(line.ms + SAY_GAP_MS);
+        },
         // scroll() always scrolls the tab on camera.
         scroll: async (dy, scrollOpts) => {
           await switching;
@@ -320,6 +335,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     }
 
     await switching;
+    await narrator.prune();
     // Not page.waitForTimeout: the take may have closed the first tab.
     const tail = cfg.tail ?? 1000;
     await (virtual ? virtual.wait(tail) : new Promise((resolve) => setTimeout(resolve, tail)));
@@ -380,6 +396,8 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       ...(rendered ? { video: rendered.video, videoDurationMs: rendered.durationMs } : {}),
       ...(rendered?.gif ? { gif: rendered.gif } : {}),
       ...(rendered?.steps ? { steps: rendered.steps } : {}),
+      ...(rendered?.captions ? { captions: rendered.captions } : {}),
+      ...(rendered?.chapters ? { chapters: rendered.chapters } : {}),
       ...(track.video ? { raw: path.join(outDir, track.video.file) } : {}),
       frames: track.frames.length,
       events: events.length,
@@ -392,6 +410,9 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     await server?.close();
   }
 }
+
+/** A breath after each line say() waits for, ms, so the next action doesn't land on its last word. */
+const SAY_GAP_MS = 250;
 
 /** How long a callout or spotlight stays up by default, ms. */
 const POINT_MS = 2500;

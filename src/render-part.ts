@@ -147,6 +147,7 @@ class TakeDrawer {
       chip: f.chip,
       label: this.shot.label ?? f.label,
       callouts: f.callouts,
+      ...(f.caption ? { caption: f.caption } : {}),
     });
   }
 }

@@ -7,6 +7,7 @@ import { run } from './proc.ts';
 import { renderPart, type Clip, type PartJob, type PartResult, type StillRequest, type TakeSource } from './render-part.ts';
 import { buildScene } from './scene.ts';
 import type { Scene } from './scene-frame.ts';
+import { addSoundtrack, toSrt, toYouTube, type Chapter } from './soundtrack.ts';
 import { pickSteps, writeSteps, type StepsReport } from './steps.ts';
 import type { Size, Track } from './types.ts';
 
@@ -33,6 +34,10 @@ export interface RenderResult {
   durationMs: number;
   frames: number;
   steps?: StepsReport;
+  /** captions.srt, when the take spoke. */
+  captions?: string;
+  /** chapters.txt, from the take's marks, as YouTube reads them. */
+  chapters?: string;
 }
 
 /** Turns a recording into the finished video: zoom, cursor, framing, faster pauses. */
@@ -82,6 +87,14 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   });
   const byStep = new Map([...got].map(([key, still]) => [Number(key), still]));
 
+  // The spoken lines as the audio track, the marks as chapters.
+  const chapters: Chapter[] = track.events.flatMap((e) =>
+    e.kind === 'mark' ? [{ t: Math.round(timeline.toOutput(Math.min(e.t, track.durationMs))), title: e.label }] : [],
+  );
+  const cues = (scene.voice ?? []).map((v) => ({ file: path.join(outDir, v.file), at: v.t, ms: v.end - v.t }));
+  await addSoundtrack(ffmpeg, video, scene.durationMs, cues, chapters);
+  const { captions, chapterFile } = await writeTexts(outDir, scene.captions ?? [], chapters);
+
   let gif: string | undefined;
   if (opts.gif) {
     const g = typeof opts.gif === 'object' ? opts.gif : {};
@@ -105,7 +118,30 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
   await writeFile(path.join(outDir, 'scene.json'), sceneJson(scene));
   await rm(path.join(outDir, 'steps'), { recursive: true, force: true });
   const report = opts.steps === false ? undefined : await writeSteps({ outDir, track, steps, stills: byStep });
-  return { video, ...(gif ? { gif } : {}), durationMs, frames: ticks, ...(report ? { steps: report } : {}) };
+  return {
+    video,
+    ...(gif ? { gif } : {}),
+    durationMs,
+    frames: ticks,
+    ...(report ? { steps: report } : {}),
+    ...(captions ? { captions } : {}),
+    ...(chapterFile ? { chapters: chapterFile } : {}),
+  };
+}
+
+/** Writes captions.srt and chapters.txt, and removes ones an earlier render left when there are none. */
+export async function writeTexts(
+  dir: string,
+  captions: { t: number; end: number; text: string }[],
+  chapters: Chapter[],
+): Promise<{ captions?: string; chapterFile?: string }> {
+  const srt = path.join(dir, 'captions.srt');
+  const txt = path.join(dir, 'chapters.txt');
+  await rm(srt, { force: true });
+  await rm(txt, { force: true });
+  if (captions.length) await writeFile(srt, toSrt(captions));
+  if (chapters.length) await writeFile(txt, toYouTube(chapters));
+  return { ...(captions.length ? { captions: srt } : {}), ...(chapters.length ? { chapterFile: txt } : {}) };
 }
 
 /** Draws and encodes clips into one MP4, in parallel parts. */

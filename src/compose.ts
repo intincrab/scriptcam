@@ -18,6 +18,8 @@ export interface FrameInput {
   label?: string;
   /** Callouts and spotlights on page elements. */
   callouts?: SceneFrame['callouts'];
+  /** What's being said, at the bottom of the window. */
+  caption?: SceneFrame['caption'];
 }
 
 /** Where a compositor draws, for layouts other than one window in the middle. */
@@ -119,7 +121,9 @@ export class Compositor {
     }
     ctx.restore();
 
-    if (f.chip && f.chip.alpha > 0) this.drawChip(f.chip.text, f.chip.alpha);
+    // A caption takes the bottom of the window; a shortcut chip moves up above it.
+    const captionTop = f.caption && f.caption.alpha > 0 && this.look.captions ? this.drawCaption(f.caption.text, f.caption.alpha) : undefined;
+    if (f.chip && f.chip.alpha > 0) this.drawChip(f.chip.text, f.chip.alpha, captionTop);
     if (f.label) this.drawLabel(f.label);
   }
 
@@ -243,7 +247,34 @@ export class Compositor {
     ctx.restore();
   }
 
-  private drawChip(text: string, alpha: number): void {
+  /** Draws a caption centred near the bottom of the window; returns its top, output px. */
+  private drawCaption(text: string, alpha: number): number {
+    const ctx = this.ctx;
+    const w = this.win;
+    const size = Math.round(this.look.size.height * 0.03);
+    const line = size * 1.32;
+    const padX = size * 0.8;
+    const padY = size * 0.45;
+    ctx.save();
+    ctx.font = `500 ${size}px -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
+    const lines = wrapText(ctx, text, w.width * 0.72);
+    const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 2 * padX;
+    const height = lines.length * line + 2 * padY - (line - size);
+    const x = w.x + (w.width - width) / 2;
+    const y = w.y + w.height - height - size * 1.1;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(16, 16, 24, 0.84)';
+    roundRect(ctx, x, y, width, height, size * 0.45);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, x + width / 2, y + padY + i * line + size * 0.04));
+    ctx.restore();
+    return y;
+  }
+
+  private drawChip(text: string, alpha: number, above?: number): void {
     const ctx = this.ctx;
     const h = Math.round(this.look.size.height * 0.05);
     ctx.save();
@@ -251,7 +282,7 @@ export class Compositor {
     ctx.font = `600 ${Math.round(h * 0.46)}px -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
     const width = ctx.measureText(text).width + h * 0.9;
     const x = this.win.x + (this.win.width - width) / 2;
-    const y = this.win.y + this.win.height - h * 1.6;
+    const y = above !== undefined ? above - h - h * 0.35 : this.win.y + this.win.height - h * 1.6;
     ctx.shadowColor = 'rgba(0,0,0,0.3)';
     ctx.shadowBlur = h * 0.4;
     ctx.fillStyle = 'rgba(24, 24, 32, 0.88)';

@@ -1,5 +1,6 @@
 import type { BrowserContext, Locator, Page } from 'playwright';
 import type { LookOptions } from './look.ts';
+import type { VoiceOptions } from './narration.ts';
 import type { ScrollOptions } from './scroll.ts';
 
 /** Size in CSS pixels. */
@@ -61,6 +62,8 @@ export interface TakeConfig {
    * and steps name them "[hidden]" instead of by their text.
    */
   redact?: string[];
+  /** How `say()` speaks: the computer's own voice by default. */
+  voice?: VoiceOptions;
   /** How the finished video looks: size, background, zoom, cursor. */
   look?: LookOptions;
 }
@@ -102,6 +105,12 @@ export interface TakeContext {
   callout: (target: Locator, text: string, opts?: PointOptions) => Promise<void>;
   /** Dims the rest of the page around the element, with an optional note. */
   spotlight: (target: Locator, opts?: PointOptions & { text?: string }) => Promise<void>;
+  /**
+   * Speaks a line over the video, with captions, and waits until it's said. The line
+   * is spoken before it starts, so the take's pacing follows the voice. Pass
+   * `wait: false` to act while it speaks.
+   */
+  say: (text: string, opts?: { wait?: boolean }) => Promise<void>;
 }
 
 /** Options for `callout()` and `spotlight()`. */
@@ -213,6 +222,15 @@ export interface CalloutEvent extends EventBase {
   target: TargetInfo;
 }
 
+/** A line `say()` spoke, from `t` to `end`. */
+export interface SayEvent extends EventBase {
+  kind: 'say';
+  end: number;
+  text: string;
+  /** The spoken line, a WAV relative to the out folder. */
+  file: string;
+}
+
 export type TrackEvent =
   | ClickEvent
   | TypeEvent
@@ -222,7 +240,8 @@ export type TrackEvent =
   | NavigateEvent
   | TabEvent
   | MarkEvent
-  | CalloutEvent;
+  | CalloutEvent
+  | SayEvent;
 
 export interface CursorSample {
   t: number;

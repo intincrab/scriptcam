@@ -51,6 +51,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 | `steps.json` | The steps, and any issues found |
 | `track.json` | The raw record: every action and its element's box |
 | `scene.json` | The video planned frame by frame, for other renderers |
+| `captions.srt` · `chapters.txt` | What `say()` spoke, and the marks as YouTube chapters, when the take has them |
 
 ## What you get
 
@@ -59,6 +60,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Pauses that don't drag.** The middle of a long wait plays 6× faster. The moments around each action keep their normal speed.
 - **Shortcuts on screen.** Enter, ⌘K and the like appear as chips.
 - **Callouts and spotlights.** Point at an element with a note, or dim everything around it.
+- **A voice that sets the pace.** `say()` narrates over the video, with captions and chapters, and the take waits for each line.
 - **A clean frame.** A rounded window with a shadow on a gradient or a picture.
 - **Private data stays private.** Blur emails, names or keys by selector before they reach a frame.
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
@@ -92,6 +94,7 @@ Besides `page` and `context`, a take gets:
 | `window({ label, storageState, url })` | Opens a second browser window as another user. See [Tabs and windows](#tabs-and-windows). |
 | `callout(locator, text, { ms, wait })` | Rings an element and puts a note beside it. See [Pointing at things](#pointing-at-things). |
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
+| `say(text, { wait })` | Speaks a line over the video, with captions. See [Narration](#narration). |
 
 ### Options
 
@@ -103,6 +106,7 @@ Besides `page` and `context`, a take gets:
 | `storageState` | — | A saved session to start signed in, relative to the script |
 | `label` | `"Window 1"` | Name of the first window, shown once the take opens others |
 | `redact` | — | CSS selectors of elements to blur; see [Hiding private data](#hiding-private-data) |
+| `voice` | the computer's | How `say()` speaks; see [Narration](#narration) |
 | `viewport` | 1280×800 | CSS pixels |
 | `deviceScaleFactor` | 2 | Frames are captured at this scale, so 2560×1600 by default |
 | `slowMo` | 300 | Delay before every Playwright action, ms |
@@ -123,6 +127,7 @@ Besides `page` and `context`, a take gets:
 | `speedUpIdle` | on | Pause speed-up options, or `false` to play everything at normal speed |
 | `cursor` · `keys` · `labels` | `true` | The cursor and ripples, shortcut chips, window labels |
 | `accent` | deep violet | Colour of callouts |
+| `captions` | `true` | Show what `say()` speaks at the bottom of the window |
 
 ```ts
 defineTake({ url: '/', look: { camera: { maxZoom: 1.5 }, background: ['#0f172a', '#334155'] } }, async ({ page }) => { /* … */ });
@@ -141,6 +146,30 @@ await spotlight(page.getByRole('table'), { text: 'Everyone with access' });
 A callout draws a ring in the accent colour around the element with a note above it, or below when there's no room. A spotlight dims the rest of the page. Both scroll the element into view, the camera frames it, and each is a step, so the step sheet shows exactly what it pointed at.
 
 They stay up for 2.5 seconds by default (`ms`), and the take waits for them. Pass `wait: false` to keep one up while the take carries on. The element's box is measured when it's called, so a callout follows the layout from one run to the next, but not an element that moves while it's showing.
+
+### Narration
+
+```ts
+export default defineTake({ url: '/people', voice: { voice: 'Samantha' } }, async ({ page, say, callout }) => {
+  await say('This is everyone on the team.');
+  await callout(page.getByRole('button', { name: 'Invite' }), 'Add someone', { wait: false });
+  await say('To add someone, click Invite.');
+  await page.getByRole('button', { name: 'Invite' }).click();
+});
+```
+
+`say()` speaks the line first, then puts it on the clock and waits until it's said, with a short breath after. So the take's pacing follows the voice, and a script that reads well sounds right without timing anything by hand. Pass `wait: false` to act while it speaks.
+
+The finished video gets the lines as its sound and as captions, cut at sentences so they're short enough to read. `captions.srt` holds the same captions for players and YouTube. Each line is kept in `voice/`, so on the next run, a line that didn't change isn't spoken again and a line you rewrote is.
+
+| `voice` | |
+|---|---|
+| (default) | The computer's own voice: `say` on macOS, `espeak-ng` on Linux |
+| `{ provider: 'openai', voice: 'alloy' }` | OpenAI's speech API, with the key in `OPENAI_API_KEY`. `model` and `instructions` (such as "calm and friendly") are passed on. |
+| `{ voice, speed }` | A voice by name (`say -v '?'` lists them) and a speed, 1 being normal |
+| `{ tts: async (text, file) => { … } }` | Your own text-to-speech: write the line to `file` in any format FFmpeg reads |
+
+Marks become chapters: in the video's metadata, which players show, and in `chapters.txt`, ready to paste into a YouTube description. Saying a line needs FFmpeg while filming, to measure it.
 
 ### Signed-in apps
 
@@ -227,7 +256,7 @@ export default defineReel({
 });
 ```
 
-A reel writes `video.mp4`, `reel.json` (each clip's start and end, and every step on the reel's clock) and `sheet.jpg` with every step of every take. Each take keeps its own folder. A side-by-side clip plays takes filmed apart, so for two people reacting to each other, use `window()` in one take instead. A fade never takes more than half of either clip.
+Each take's spoken lines play where its clips show them, and title cards become the reel's chapters. A reel writes `video.mp4`, `reel.json` (each clip's start and end, and every step on the reel's clock) and `sheet.jpg` with every step of every take. Each take keeps its own folder. A side-by-side clip plays takes filmed apart, so for two people reacting to each other, use `window()` in one take instead. A fade never takes more than half of either clip.
 
 ## Checking every step
 
@@ -355,6 +384,8 @@ Everything needed to draw the finished video, with no camera, timing or cursor c
   "ripples": [{ "t": 4120, "end": 4620, "x": 1062, "y": 166 }],
   "chips": [{ "t": 7651, "end": 8751, "text": "↵ Enter" }],
   "labels": [{ "t": 0, "end": 4200, "text": "Admin" }],          // which window is on camera; only with window()
+  "voice": [{ "t": 280, "end": 1640, "text": "This is everyone on the team.", "file": "voice/f114bb46.wav" }],
+  "captions": [{ "t": 280, "end": 1640, "text": "This is everyone on the team." }],
   "callouts": [{ "t": 5100, "end": 7600, "style": "callout", "text": "Add someone", "box": { "x": 702, "y": 18, "width": 74, "height": 38 } }],
   "steps": [{ "n": 1, "label": "Type 21 characters into \"Add a task\"", "t": 1350, "outT": 3700 }],
   "cursorPath": "M0 0L0 17L4.2 13.2…", "cursorScale": { "base": 1.25, "max": 1.5 }
@@ -363,11 +394,11 @@ Everything needed to draw the finished video, with no camera, timing or cursor c
 
 </details>
 
-Crops and the cursor are in page CSS pixels: draw `sources[source]` cropped to the crop rectangle (times `deviceScaleFactor` in image pixels) wherever the page goes. `sceneFrame(scene, k)` from `scriptcam/scene`, a module with no Node dependencies, works out frame k with its ripples, chip, label and callouts:
+Crops and the cursor are in page CSS pixels: draw `sources[source]` cropped to the crop rectangle (times `deviceScaleFactor` in image pixels) wherever the page goes. `sceneFrame(scene, k)` from `scriptcam/scene`, a module with no Node dependencies, works out frame k with its ripples, chip, label, callouts and caption. The voice files play from `t`; the adapters below don't draw callouts or captions yet, or play the voice.
 
 ```ts
 import { sceneFrame } from 'scriptcam/scene';
-const { source, crop, cursor, ripples, chip, label, callouts } = sceneFrame(scene, k);
+const { source, crop, cursor, ripples, chip, label, callouts, caption } = sceneFrame(scene, k);
 ```
 
 ### Other renderers
@@ -423,7 +454,7 @@ Steps never run ahead of the wall clock, so a machine that can't keep up lets th
 
 <br>
 
-The camera, timing and cursor are planned into `scene.json` first. Each output frame is then drawn from its row with Skia (`@napi-rs/canvas`): the background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays. The frames are piped as raw pixels to FFmpeg (x264 `veryfast`).
+The camera, timing and cursor are planned into `scene.json` first. Each output frame is then drawn from its row with Skia (`@napi-rs/canvas`): the background and shadow once, then the camera's crop of the latest captured frame, the cursor and overlays. The frames are piped as raw pixels to FFmpeg (x264 `veryfast`). Spoken lines are mixed into one audio track at their place on the output clock, which never speeds up while a line plays, and added without re-encoding the picture, along with the chapters.
 
 The video is cut into parts, each drawn and encoded by its own worker thread, then joined without re-encoding. By default there's about one worker per 2.5 cores, and no more than free memory allows at about 250 MB each. A reel is the same machinery with more than one clip: overlapping clips crossfade, and side-by-side clips share one canvas. GIFs use a two-pass palette.
 
@@ -449,11 +480,15 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 - Run an existing `*.spec.ts` directly.
 - `window()` on the virtual clock.
-- Transitions other than a crossfade, and sound.
+- Transitions other than a crossfade, and a music bed that dips under the voice.
+- Callouts, captions and the voice in the Remotion and HyperFrames adapters.
 - Film two windows live, side by side. Today a side-by-side clip plays takes that were filmed apart.
 
 ## Recent changes
 
+- **Narration.** `say()` speaks with the computer's voice, OpenAI's or your own, sets the pace, and adds captions (`captions.srt` too). Marks and title cards become chapters.
+- **Callouts and spotlights** on any element, framed by the camera and listed as steps.
+- **Redaction.** `redact` blurs elements by selector while filming, so private data never reaches a frame.
 - **On npm** as `scriptcam`: `npm install --save-dev scriptcam`.
 - **Reels.** Takes, title cards and side-by-side clips in one video, with cuts or crossfades and trims to marks. `--reuse` joins again in about a second.
 - **Several users in one take.** `window()` gives separate sign-ins, cuts between windows, label pills, and steps that name each window.

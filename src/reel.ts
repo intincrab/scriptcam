@@ -8,7 +8,8 @@ import { limiter } from './limit.ts';
 import { resolveLook, windowRect, type LookOptions } from './look.ts';
 import { hasCommand } from './proc.ts';
 import { loadTake, record } from './record.ts';
-import { renderClips, sceneJson, toGif } from './render.ts';
+import { renderClips, sceneJson, toGif, writeTexts } from './render.ts';
+import { addSoundtrack, type Chapter, type Cue } from './soundtrack.ts';
 import type { Clip, StillRequest, TakeShot, TakeSource } from './render-part.ts';
 import { buildScene } from './scene.ts';
 import { contactSheet, pickSteps, writeSteps, type Issue, type StepRecord } from './steps.ts';
@@ -114,6 +115,10 @@ export interface ReelResult {
   steps: ReelStep[];
   issues: (Issue & { take: string })[];
   sheet: string;
+  /** captions.srt, when a take spoke. */
+  captions?: string;
+  /** chapters.txt: the title cards, as YouTube reads them. */
+  chapters?: string;
 }
 
 const isTitle = (i: ReelItem): i is ReelTitle => typeof i === 'object' && 'title' in i;
@@ -282,6 +287,32 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   const video = path.join(outDir, 'video.mp4');
   const got = await renderClips({ clips, size, fps, stills, video, ffmpeg: 'ffmpeg', ...(opts.workers ? { workers: opts.workers } : {}) });
 
+  // Each place a take is shown plays the lines it spoke there; title cards are the chapters.
+  const ms = (k: number) => Math.round((k * 1000) / fps);
+  const cues: Cue[] = [];
+  const captions: { t: number; end: number; text: string }[] = [];
+  for (const places of shown.values()) {
+    for (const s of places) {
+      const from = ms(s.from);
+      const to = ms(s.from + s.frames);
+      const start = ms(clips[s.clip]!.start);
+      for (const v of s.take.scene.voice ?? []) {
+        const a = Math.max(v.t, from);
+        const b = Math.min(v.end, to);
+        if (b > a) cues.push({ file: path.join(s.take.outDir, v.file), at: start + a - from, from: a - v.t, ms: b - a });
+      }
+      for (const c of s.take.scene.captions ?? []) {
+        const a = Math.max(c.t, from);
+        const b = Math.min(c.end, to);
+        if (b > a) captions.push({ t: start + a - from, end: start + b - from, text: c.text });
+      }
+    }
+  }
+  captions.sort((a, b) => a.t - b.t);
+  const chapters: Chapter[] = clips.flatMap((c) => (c.kind === 'title' ? [{ t: ms(c.start), title: c.title }] : []));
+  await addSoundtrack('ffmpeg', video, ms(end), cues, chapters);
+  const texts = await writeTexts(outDir, captions, chapters);
+
   // Each take's steps go in its own folder, as `record` writes them; reel.json lists them all on the reel's clock.
   const steps: ReelStep[] = [];
   const issues: (Issue & { take: string })[] = [];
@@ -318,7 +349,6 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   }
 
   const frames = end;
-  const ms = (k: number) => Math.round((k * 1000) / fps);
   const info: ReelClipInfo[] = clips.map((c, i) => ({
     kind: c.kind,
     t: ms(c.start),
@@ -337,6 +367,8 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     steps,
     issues,
     sheet: path.join(outDir, sheet),
+    ...(texts.captions ? { captions: texts.captions } : {}),
+    ...(texts.chapterFile ? { chapters: texts.chapterFile } : {}),
   };
   await writeFile(
     path.join(outDir, 'reel.json'),

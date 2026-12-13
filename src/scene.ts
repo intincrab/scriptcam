@@ -2,6 +2,7 @@ import { followCamera, planCamera, viewRect, type CameraKey } from './camera.ts'
 import { chipText, CURSOR_PATH } from './compose.ts';
 import { CursorPath, cursorAt, RIPPLE_MS } from './cursor.ts';
 import { windowRect, type Look } from './look.ts';
+import { captionsFor } from './soundtrack.ts';
 import { pickSteps } from './steps.ts';
 import { Timeline } from './timeline.ts';
 import { CURSOR_SCALE, type Scene, type SceneRow } from './scene-frame.ts';
@@ -82,6 +83,11 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
       box: { x: r1(e.target.box.x), y: r1(e.target.box.y), width: r1(e.target.box.width), height: r1(e.target.box.height) },
     }));
 
+  const voice = track.events
+    .filter((e): e is Extract<TrackEvent, { kind: 'say' }> => e.kind === 'say')
+    .map((e) => ({ t: out(e.t), end: out(e.end), text: e.text, file: e.file }));
+  const captions = voice.flatMap((v) => captionsFor(v.text, v.t, v.end));
+
   // The window on camera: the first, then each one a tab event moves to.
   const labels: NonNullable<Scene['labels']> = [];
   if (look.labels && track.label) {
@@ -114,6 +120,7 @@ export function buildScene(track: Track, look: Look, fps: number): { scene: Scen
     chips,
     ...(labels.length ? { labels } : {}),
     ...(callouts.length ? { callouts } : {}),
+    ...(voice.length ? { voice, captions } : {}),
     steps,
     cursorPath: CURSOR_PATH,
     cursorScale: CURSOR_SCALE,

@@ -30,6 +30,8 @@ export interface LookOptions {
   labels?: boolean;
   /** Colour of callouts: their ring and note. Default a deep violet. */
   accent?: string;
+  /** Show what `say()` speaks as captions at the bottom of the window. Default true. */
+  captions?: boolean;
 }
 
 export type Look = Required<Omit<LookOptions, 'camera' | 'speedUpIdle'>> & {
@@ -50,6 +52,7 @@ export function resolveLook(o: LookOptions = {}): Look {
     keys: o.keys ?? true,
     labels: o.labels ?? true,
     accent: o.accent ?? '#5b4cf5',
+    captions: o.captions ?? true,
   };
 }
 

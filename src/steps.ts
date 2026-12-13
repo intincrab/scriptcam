@@ -7,7 +7,7 @@ import type { Box, PageProblem, Size, Track, TrackEvent } from './types.ts';
 /** One thing the script did, as an agent or reviewer would describe it. */
 export interface Step {
   n: number;
-  kind: Exclude<TrackEvent['kind'], 'mark'>;
+  kind: Exclude<TrackEvent['kind'], 'mark' | 'say'>;
   /** e.g. `Click "Add"`, `Type 21 characters into "Add a task"`. */
   label: string;
   /** The nearest mark before this step, if any. */
@@ -63,6 +63,8 @@ export function pickSteps(events: TrackEvent[], durationMs: number): Step[] {
   let opened: Step | undefined;
   let openedWindow: string | undefined;
   for (const e of events) {
+    // Spoken lines aren't actions.
+    if (e.kind === 'say') continue;
     if (e.kind === 'navigate' && opened && e.t - opened.t <= NEW_TAB_LOAD_MS) {
       opened.label = openedWindow ? `Open ${shortUrl(e.url)} in the ${openedWindow} window` : `Open ${shortUrl(e.url)} in a new tab`;
       opened.at = e.t + 300;

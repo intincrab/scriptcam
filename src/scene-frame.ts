@@ -50,6 +50,10 @@ export interface Scene {
   labels?: { t: number; end: number; text: string }[];
   /** Callouts and spotlights on an element (page CSS px), fading in over 220 ms and out over 260 ms. */
   callouts?: { t: number; end: number; style: 'callout' | 'spotlight'; text?: string; box: Box }[];
+  /** Lines `say()` spoke: WAVs relative to the take's out folder, played from `t` to `end`. */
+  voice?: { t: number; end: number; text: string; file: string }[];
+  /** The spoken lines cut into captions short enough to read, back to back within a line. */
+  captions?: { t: number; end: number; text: string }[];
   /** Each step of the take: when it starts, and the output time of the frame that shows its result. */
   steps: { n: number; label: string; t: number; outT: number }[];
   /** The pointer as an SVG path, tip at (0, 0), about 12.6 × 19.8 units: fill dark, stroke white. */
@@ -70,6 +74,8 @@ export interface SceneFrame {
   chip?: { text: string; alpha: number };
   /** The label of the window on camera. */
   label?: string;
+  /** The caption showing and its opacity, fading only where captions don't run on. */
+  caption?: { text: string; alpha: number };
   /** Callouts and spotlights showing, with their opacity. */
   callouts: { style: 'callout' | 'spotlight'; text?: string; box: Box; alpha: number }[];
 }
@@ -104,6 +110,16 @@ export function sceneFrame(scene: Scene, k: number): SceneFrame {
   if (chip) {
     const alpha = Math.max(0, Math.min(1, (t - chip.t) / 120, (chip.end - t) / 250));
     frame.chip = { text: chip.text, alpha };
+  }
+  const caps = scene.captions ?? [];
+  const ci = caps.findLastIndex((c) => t >= c.t && t < c.end);
+  if (ci >= 0) {
+    const c = caps[ci]!;
+    // Captions that follow one another swap without a fade.
+    const runsIn = ci > 0 && c.t - caps[ci - 1]!.end < 40;
+    const runsOn = ci + 1 < caps.length && caps[ci + 1]!.t - c.end < 40;
+    const alpha = Math.max(0, Math.min(1, runsIn ? 1 : (t - c.t) / 140, runsOn ? 1 : (c.end - t) / 180));
+    frame.caption = { text: c.text, alpha };
   }
   const label = scene.labels?.findLast((l) => t >= l.t && t < l.end);
   if (label) frame.label = label.text;
