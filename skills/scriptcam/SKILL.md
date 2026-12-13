@@ -37,6 +37,8 @@ Find out from the person, or the codebase, before writing anything:
 
 Don't claim the video is good without looking at the step sheet.
 
+`npx scriptcam direct "<goal>" --url <url>` runs this same loop on its own through the Claude API, for a person who wants a video without an agent session, or in a script. It needs `ant auth login` or `ANTHROPIC_API_KEY`, and costs API tokens: offer it, don't run it unasked. Its take lands in `out/direct/direct.take.ts`, and you can tidy it like any other.
+
 ## Writing a take
 
 ```ts
@@ -112,6 +114,8 @@ defineTake({ url: '/people', redact: ['.email', '[data-testid=api-key]'], redact
 
 Blur (the default) keeps the look; `'block'` leaves nothing to read back, for keys and passwords. Check the step sheet afterwards. Prefer a seeded demo account with made-up data over real customer data. Typed text is never recorded, but it is on screen: don't type real secrets in a take. Generated takes read password fields from `process.env.TAKE_PASSWORD`.
 
+`record --dom` saves the page itself in `dom.json`, including its text and what was typed (not redacted elements or password fields). Use it only when the text may need changing later, and treat the file like the app's data.
+
 ## Fixing a video without filming again
 
 ```bash
@@ -134,6 +138,17 @@ A local page for the person to trim, turn a zoom off, rename chapters, retype ca
 ```
 
 Times are milliseconds of the recording; numbers are indexes into `track.json`'s `events` (use `track.original.json` once it exists: that's the recording as filmed). A `say` edit made this way changes the captions only; the editor also speaks the new line. Filming again clears the edits. To change the look for good, edit the take's `look` and run `npx scriptcam render out/<name>`, which is far quicker than filming.
+
+### Changing the app's text, colours or redactions
+
+When the video should say something else (a product name, a customer, an email), hide something more, or use other colours, and the take was filmed with `--dom`, don't film again:
+
+```bash
+npx scriptcam recapture out/<name> --replace "Acme=Northwind" --css brand.css --redact ".total" --redact-style block
+npx scriptcam recapture out/<name> --reset   # back to the frames as filmed
+```
+
+It rebuilds each frame from `dom.json`, so the app needn't be running, then renders. Every recapture starts from the filmed frames, so pass all the changes each time. Canvases, videos and other sites' iframes keep their filmed pixels, and step labels keep the filmed text. Without `dom.json`, add `--dom` and film again. Read the new step sheet afterwards.
 
 ## More than one take
 

@@ -8,6 +8,7 @@ Write a Playwright script. Get a finished product video of your real app.</p>
   <a href="#writing-a-take">Writing a take</a> ·
   <a href="#reels">Reels</a> ·
   <a href="#walkthroughs">Walkthroughs</a> ·
+  <a href="#changing-the-page-after-filming">Recapture</a> ·
   <a href="#checking-every-step">Checking steps</a> ·
   <a href="#in-ci">CI</a> ·
   <a href="#reference">Reference</a>
@@ -43,7 +44,7 @@ export default defineTake({ url: 'https://example.com' }, async ({ page, pause }
 npx scriptcam record hello.take.ts
 ```
 
-Or skip writing it: `npx scriptcam codegen https://example.com -o hello.take.ts` opens a browser, and the clicks you make become the take. See [Recording a take by clicking](#recording-a-take-by-clicking).
+Or skip writing it: `npx scriptcam codegen https://example.com -o hello.take.ts` opens a browser, and the clicks you make become the take. See [Recording a take by clicking](#recording-a-take-by-clicking). Or ask Claude: `npx scriptcam direct "Show how to invite a teammate" --url http://localhost:3000` explores the app, writes the take, films it and checks the result. See [Letting Claude direct](#letting-claude-direct).
 
 Takes are TypeScript and run as they are, with no build step. That writes `out/hello/`:
 
@@ -57,6 +58,8 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 | `captions.srt` · `chapters.txt` | What `say()` spoke, and the marks as YouTube chapters, when the take has them |
 | `walkthrough.html` | With `--walkthrough`: the take to click through, one file |
 | `edits.json` · `track.original.json` | After `scriptcam edit`: your changes, and the recording as filmed |
+| `dom.json` | With `--dom`: the page itself as it changed, for `scriptcam recapture` |
+| `frames.pixels/` | After `scriptcam recapture`: the frames as filmed |
 
 ## What you get
 
@@ -71,6 +74,8 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Several tabs and users.** The video cuts to whichever tab or window the script acts in, with a label saying whose window it is.
 - **Edited videos.** A reel joins takes, title cards and side-by-side clips, with cuts or crossfades.
 - **Fixes without filming again.** Trim, turn zooms off, rename chapters and retype captions in a local editor; it renders again in a few seconds.
+- **The page, changeable after filming.** Film with `--dom` and change the app's text, colours or what's hidden later, from the recording alone.
+- **A director.** `scriptcam direct` has Claude explore your app, write the take, film it, look at the result and film it again until it's right.
 - **Click-through walkthroughs.** The same take as one HTML page the viewer clicks through, step by step.
 - **Speed.** A 28-second video renders in about 4 seconds on a 10-core Mac.
 
@@ -118,6 +123,21 @@ A browser opens with Playwright's recorder. Click through the flow, close the wi
 - a password field reads `process.env.TAKE_PASSWORD` instead: what you typed is never saved, and the recorder's own file is deleted
 
 Lines it doesn't know, such as a popup, are kept as Playwright wrote them. The result is an ordinary take to adjust by hand: add `say()` lines, callouts and longer pauses where the video needs them. `--viewport 1440x900` changes the browser's size, which the take keeps.
+
+### Letting Claude direct
+
+```bash
+npx scriptcam direct "Show how to create a project and invite a teammate" --url http://localhost:3000
+npx scriptcam direct "Tour the billing page" --url https://app.example.com/billing --storage auth.json
+```
+
+Claude opens the app in a headless browser and explores it: it reads each page's accessibility tree, looks at screenshots, and clicks and types to find the way through. Then it writes the take and films it. It reads the step sheet that comes back, as you would, and films again when a step failed or the video doesn't show the goal well, up to `--max-rounds` times. The result is an ordinary take in `out/direct/direct.take.ts`, filmed in `out/direct/`, to keep and adjust by hand like any other.
+
+- **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A link elsewhere is refused and Claude is told so. Text on the pages is treated as data, never as instructions.
+- **The take reads well.** It targets elements by role and label, types key by key, pauses after each action, and adds chapters and callouts. A password field reads `process.env.TAKE_PASSWORD`, never what was typed. `--narrate` lets it write `say()` lines too.
+- **It needs Claude API access.** Sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. It uses `claude-opus-5-5` at `--effort high` by default. A run prints the tokens it used and roughly what they cost.
+
+Claude only sees the pages it explores, through your browser, and acts on them. Point it at a test account or local data, not production.
 
 ### Options
 
@@ -219,6 +239,8 @@ scriptcam also keeps the usual places a secret hides out of what it writes, with
 - **App errors** have email addresses, tokens, named secrets (`password=…`, `"apiKey": "…"`) and the query strings of any addresses in them replaced, before they reach `track.json`, `steps.json` or a CI summary.
 
 Typed text is never recorded, only how many characters were typed.
+
+`--dom` is the exception to both. `dom.json` holds the page itself, so it has the page's text and what was typed into fields, though never redacted elements (they're left out of it) or password fields (they're masked). Treat it like the app's data, and leave `--dom` off when you won't recapture.
 
 ### Tabs and windows
 
@@ -325,6 +347,28 @@ Render saves `edits.json` and renders the take with it, in about 3 seconds for t
 
 The recording as filmed is kept in `track.original.json`. Filming the take again starts without edits, since they name the old recording's actions. A changed line that takes longer to say than the old one runs into what follows; the editor says by how much. The page only answers on `127.0.0.1` and with the token in the address it prints.
 
+## Changing the page after filming
+
+```bash
+npx scriptcam record onboarding.take.ts --dom
+npx scriptcam recapture out/onboarding --replace "Acme Corp=Northwind" --replace "jane@acme.com=you@example.com"
+npx scriptcam recapture out/onboarding --css brand.css --redact ".invoice-total"
+npx scriptcam recapture out/onboarding --reset
+```
+
+`--dom` also saves the page as it changed during the take: its DOM, styles, pictures and fonts, with every change on the take's clock. `recapture` rebuilds the page from it at the moment of each frame, makes your changes, and shoots the frame again, then renders the video. The app isn't needed, so a demo filmed against a staging server can be fixed after the server's gone.
+
+| | |
+|---|---|
+| `--replace "a=b"` | Shows `b` wherever the page said `a`: its text, what was typed into fields, placeholders, titles and alt text. Repeat it for several. |
+| `--css <file>` | Adds a stylesheet to every page: another brand colour, a font, a hidden banner. |
+| `--redact <selector>` | Hides more elements, blurred or as blocks (`--redact-style`). |
+| `--reset` | Puts back the frames as filmed. |
+
+Each recapture starts from the frames as filmed, kept in `frames.pixels/`, so changes don't pile up: give all of them every time. A 5-second take recaptures in about 2 seconds, since each state of the page is shot once and repeated until it changes.
+
+What the DOM can't redraw keeps its filmed pixels: canvases, videos, embeds and iframes from other sites. Text inside them isn't replaced. Step labels and the walkthrough's notes keep the filmed text. Recapture works on takes that stay in one tab, and the clock follows the page, so an animation shows where it was when the page last changed rather than in between.
+
 ## Checking every step
 
 Every take writes `steps/`: for each step, the finished frame that shows its result and a full-resolution close-up of the element it touched. `sheet.jpg` puts them all on one image with plain labels, such as `Type 21 characters into "Add a task"` or `Check "Email me a weekly digest"`.
@@ -386,6 +430,8 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `scriptcam walkthrough <out>` | Write `walkthrough.html` from an earlier take or reel |
 | `scriptcam codegen <url>` | Click through an app; the steps are written as a take |
 | `scriptcam edit <out>` | Open an editor for a filmed take: trim, zooms, chapters, text, look |
+| `scriptcam direct "<goal>" --url <url>` | Claude explores the app, writes the take, films it and checks it |
+| `scriptcam recapture <out>` | Film a take recorded with `--dom` again from its DOM, with other text, CSS or redactions |
 | `scriptcam hyperframes <out> <project>` | Write a take into a HyperFrames project |
 
 | Flag | |
@@ -406,6 +452,12 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `--name <id>` · `--width <px>` | The scene's id and width (`hyperframes`) |
 | `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`) |
 | `--port <n>` · `--no-open` | The editor's port, and print its address instead of opening it (`edit`) |
+| `--dom` | Also save the page's DOM as `dom.json`, for `recapture` (`record`) |
+| `--replace <a=b>` · `--css <file>` · `--redact <sel>` · `--redact-style blur\|block` · `--reset` | What to change (`recapture`) |
+| `--url <url>` · `--take <file>` | Where to start, and the take to write; default `<out>/direct.take.ts` (`direct`) |
+| `--model <id>` · `--effort <level>` | Default `claude-opus-5-5` and `high` (`direct`) |
+| `--max-rounds <n>` · `--max-steps <n>` | Films it may make (3) and actions while exploring (80) (`direct`) |
+| `--narrate` · `--allow-origin <url>` | Let the take speak; another site it may visit (`direct`) |
 
 ### `track.json`
 
@@ -582,6 +634,8 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - **`scriptcam codegen`**: click through an app and the steps are written as a take, typed key by key, with pauses and chapters, and no passwords saved.
 - **`scriptcam edit`**: trim, turn zooms off, rename chapters, retype callouts and narration, and change the look in a local editor, without filming again.
 - **A more reliable virtual clock** on a busy machine.
+- **`scriptcam direct`**: Claude explores the app, writes the take, films it, reads the step sheet and films again until it's right.
+- **`record --dom` and `scriptcam recapture`**: save the page as it changed, then change its text, CSS or redactions later and film it again from the recording, without the app.
 
 **0.3.0**
 
