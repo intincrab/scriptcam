@@ -486,10 +486,14 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
+**0.2.0**
+
 - **Narration.** `say()` speaks with the computer's voice, OpenAI's or your own, sets the pace, and adds captions (`captions.srt` too). Marks and title cards become chapters.
 - **Callouts and spotlights** on any element, framed by the camera and listed as steps.
 - **Redaction.** `redact` blurs elements by selector while filming, so private data never reaches a frame.
-- **On npm** as `scriptcam`: `npm install --save-dev scriptcam`.
+
+**0.1.0**, the first release on npm
+
 - **Reels.** Takes, title cards and side-by-side clips in one video, with cuts or crossfades and trims to marks. `--reuse` joins again in about a second.
 - **Several users in one take.** `window()` gives separate sign-ins, cuts between windows, label pills, and steps that name each window.
 - **2.3× faster rendering**, from parallel parts and x264 `veryfast`. A leak of 8 MB a frame is fixed.
