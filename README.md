@@ -311,7 +311,7 @@ export default defineReel({
 });
 ```
 
-Each take's spoken lines play where its clips show them, and title cards become the reel's chapters. A reel writes `video.mp4`, `reel.json` (each clip's start and end, and every step on the reel's clock) and `sheet.jpg` with every step of every take. Each take keeps its own folder. A side-by-side clip plays takes filmed apart, so for two people reacting to each other, use `window()` in one take instead. A fade never takes more than half of either clip.
+Each take's spoken lines play where its clips show them, and title cards become the reel's chapters. A reel writes `video.mp4`, `reel.json` (each clip's start and end, and every step on the reel's clock) and `sheet.jpg` with every step of every take, into `out/<reel name>`, with each take in its own folder inside it. `scriptcam record` uses `out/<take name>`, so give a reel a name of its own (`launch.reel.ts`, not `create.reel.ts` beside `create.take.ts`): when the folder already holds the other's video, both stop with an error instead of writing over it. A side-by-side clip plays takes filmed apart, so for two people reacting to each other, use `window()` in one take instead. A fade never takes more than half of either clip.
 
 ## Walkthroughs
 
@@ -635,6 +635,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - **`scriptcam edit`**: trim, turn zooms off, rename chapters, retype callouts and narration, and change the look in a local editor, without filming again.
 - **A more reliable virtual clock** on a busy machine.
 - **`scriptcam direct`**: Claude explores the app, writes the take, films it, reads the step sheet and films again until it's right.
+- **A reel and a take of the same name no longer overwrite each other's video** in `out/<name>`: each refuses a folder holding the other's.
 - **`record --dom` and `scriptcam recapture`**: save the page as it changed, then change its text, CSS or redactions later and film it again from the recording, without the app.
 
 **0.3.0**

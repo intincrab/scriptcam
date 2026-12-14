@@ -146,6 +146,11 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   const reelDir = path.dirname(reelFile);
   const reel = await loadReel(reelFile);
   const outDir = path.resolve(opts.outDir);
+  // `record x.take.ts` and `reel x.reel.ts` both default to out/x. The reel's video and step
+  // sheet would land on top of that take's own, so refuse a folder holding a take's recording.
+  if (existsSync(path.join(outDir, 'track.json'))) {
+    throw new Error(`${opts.outDir} holds a take's recording (track.json), which this reel's video would replace: join the reel into another folder (--out), or rename the take or the reel`);
+  }
   const fps = opts.fps ?? 60;
   if (!(await hasCommand('ffmpeg'))) throw new Error('ffmpeg was not found on PATH');
 

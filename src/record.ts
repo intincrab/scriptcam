@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -117,6 +118,11 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const redactStyle = cfg.redactStyle ?? 'blur';
   if (redactStyle !== 'blur' && redactStyle !== 'block') throw new Error(`redactStyle must be 'blur' or 'block', got ${String(redactStyle)}`);
   const outDir = path.resolve(opts.outDir);
+  // A reel keeps its video, step sheet and reel.json at the top of its folder. Recording a take
+  // there would delete them, so a take and a reel of the same name (both out/<name>) can't share it.
+  if (existsSync(path.join(outDir, 'reel.json'))) {
+    throw new Error(`${opts.outDir} holds a reel's video (reel.json), which recording this take there would replace: record into another folder, or rename the take or the reel`);
+  }
   const framesDir = path.join(outDir, 'frames');
   // A take replaces everything an earlier take left in the folder.
   // voice/ stays: lines that didn't change aren't spoken again. Edits name the old
