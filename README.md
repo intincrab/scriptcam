@@ -629,7 +629,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
-**Unreleased**
+**0.4.0**
 
 - **`scriptcam codegen`**: click through an app and the steps are written as a take, typed key by key, with pauses and chapters, and no passwords saved.
 - **`scriptcam edit`**: trim, turn zooms off, rename chapters, retype callouts and narration, and change the look in a local editor, without filming again.
