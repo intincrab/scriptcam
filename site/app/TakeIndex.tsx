@@ -90,10 +90,10 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
       <section className="intro">
         {intro}
         <nav className="links" aria-label="Links">
-          <a href={GITHUB}>
+          <a href={GITHUB} target="_blank" rel="noopener noreferrer">
             <Glitch text="github" start={300} />
           </a>
-          <a href={NPM}>
+          <a href={NPM} target="_blank" rel="noopener noreferrer">
             <Glitch text="npm" start={330} />
           </a>
           <button type="button" className="link" onClick={() => pick(FILM)} aria-pressed={isFilm}>
@@ -217,7 +217,10 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
         </div>
 
         <footer className="foot mute">
-          v0.4.0 · MIT · needs Node 22.18+ and FFmpeg · <a href={GITHUB}>github.com/intincrab/scriptcam</a>
+          v0.4.0 · MIT · needs Node 22.18+ and FFmpeg ·{' '}
+          <a href={GITHUB} target="_blank" rel="noopener noreferrer">
+            github.com/intincrab/scriptcam
+          </a>
         </footer>
       </section>
     </main>
