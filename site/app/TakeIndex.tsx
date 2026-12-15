@@ -11,8 +11,8 @@ const GITHUB = 'https://github.com/intincrab/scriptcam';
 
 // What one take writes, from the README's output table.
 const agent = [
-  ['scriptcam direct', 'Claude explores your app, then films and checks a take'],
-  ['SKILL.md', 'teaches your coding agent the same steps'],
+  ['scriptcam direct', 'Claude explores your app, then films and checks a take', `${GITHUB}#letting-claude-direct`],
+  ['SKILL.md', 'teaches your coding agent the same steps', `${GITHUB}/blob/main/skills/scriptcam/SKILL.md`],
 ];
 
 const outputs = [
@@ -191,10 +191,12 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
         <div className="group outputs agent">
           <h2>Or let your agent film it</h2>
           <dl>
-            {agent.map(([what, how]) => (
+            {agent.map(([what, how, href]) => (
               <div key={what}>
                 <dt>
-                  <code>{what}</code>
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <code>{what}</code>
+                  </a>
                 </dt>
                 <span className="lead" aria-hidden="true" />
                 <dd>{how}</dd>
