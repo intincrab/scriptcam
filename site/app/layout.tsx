@@ -17,9 +17,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'scriptcam — VHS for web apps',
     description: 'Write a Playwright script, like a test, and get a finished product video of your real app.',
-    images: ['/film.jpg'],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'scriptcam: VHS for web apps' }],
   },
-  twitter: { card: 'summary_large_image', images: ['/film.jpg'] },
+  twitter: { card: 'summary_large_image', images: ['/og.png'] },
 };
 
 export const viewport: Viewport = {
