@@ -3,6 +3,8 @@
 <p align="center"><strong>VHS for web apps.</strong><br>
 Write a Playwright script. Get a finished product video of your real app.</p>
 
+<p align="center"><a href="https://scriptcam-phi.vercel.app">scriptcam-phi.vercel.app</a>: takes it filmed, each beside its script</p>
+
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#writing-a-take">Writing a take</a> ·
