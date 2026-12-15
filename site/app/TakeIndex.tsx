@@ -203,19 +203,6 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
               </div>
             ))}
           </dl>
-          <p className="mute">
-            The skill ships in the npm package. For Claude Code, copy{' '}
-            <code>
-              node_modules/
-              <wbr />
-              scriptcam/
-              <wbr />
-              skills/
-              <wbr />
-              scriptcam
-            </code>{' '}
-            into <code>.claude/skills/</code>. <code>direct</code> needs Claude API access.
-          </p>
         </div>
 
         <footer className="foot mute">

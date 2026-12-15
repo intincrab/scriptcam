@@ -517,10 +517,6 @@ button.row:hover .t img,
   white-space: nowrap;
 }
 
-.agent > p code {
-  font-size: 12px;
-}
-
 .foot {
   margin-top: 56px;
 }
