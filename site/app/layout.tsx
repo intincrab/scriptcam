@@ -1,0 +1,44 @@
+import type { Metadata, Viewport } from 'next';
+import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
+import './globals.css';
+
+const sans = Inter_Tight({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-sans' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-mono' });
+
+// Vercel sets the production domain at build time; share images need it as an absolute URL.
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'http://localhost:3210';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site),
+  title: 'scriptcam — VHS for web apps',
+  description: 'Write a Playwright script, like a test, and get a finished product video of your real app.',
+  openGraph: {
+    title: 'scriptcam — VHS for web apps',
+    description: 'Write a Playwright script, like a test, and get a finished product video of your real app.',
+    images: ['/film.jpg'],
+  },
+  twitter: { card: 'summary_large_image', images: ['/film.jpg'] },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#faf9f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#131312' },
+  ],
+};
+
+// Runs before paint so a saved or system dark theme never flashes light first.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})();`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

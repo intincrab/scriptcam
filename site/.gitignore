@@ -1,0 +1,8 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+# Design mockups and screenshots, kept locally
+mockups
+.env*
