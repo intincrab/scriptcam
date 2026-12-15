@@ -456,7 +456,7 @@ button.row:hover .t img,
 
 .glitch-word > span {
   position: relative;
-  animation: glitch-letter 0.24s steps(1, end) var(--d) backwards;
+  animation: glitch-letter 0.16s steps(1, end) var(--d) backwards;
 }
 
 .glitch-word > span::after {
@@ -465,26 +465,10 @@ button.row:hover .t img,
   inset: 0.22em -0.03em 0.12em;
   opacity: 0;
   pointer-events: none;
-  animation: glitch-block 0.24s steps(1, end) var(--d) backwards;
-}
-
-a:hover .glitch-word > span,
-.link:hover .glitch-word > span {
-  animation: glitch-again 0.2s steps(1, end) var(--r);
-}
-
-a:hover .glitch-word > span::after,
-.link:hover .glitch-word > span::after {
-  animation: glitch-block-again 0.2s steps(1, end) var(--r) backwards;
+  animation: glitch-block 0.16s steps(1, end) var(--d) backwards;
 }
 
 @keyframes glitch-letter {
-  0% { color: transparent; }
-  40% { color: oklch(0.68 0.21 var(--h)); }
-  70%, 100% { color: oklch(0.68 0.21 calc(var(--h) + 60deg)); }
-}
-
-@keyframes glitch-again {
   0% { color: transparent; }
   40% { color: oklch(0.68 0.21 var(--h)); }
   70%, 100% { color: oklch(0.68 0.21 calc(var(--h) + 60deg)); }
@@ -496,11 +480,6 @@ a:hover .glitch-word > span::after,
   50%, 100% { opacity: 0; }
 }
 
-@keyframes glitch-block-again {
-  0% { opacity: 1; background: oklch(0.68 0.21 var(--h)); translate: 0; scale: 1; }
-  25% { background: oklch(0.74 0.18 calc(var(--h) + 40deg)); translate: 30%; scale: 0.5 1; }
-  50%, 100% { opacity: 0; }
-}
 
 .row[aria-current='true'] .n {
   color: var(--red);

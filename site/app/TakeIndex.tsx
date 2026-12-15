@@ -86,13 +86,13 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
         {intro}
         <nav className="links" aria-label="Links">
           <a href={GITHUB}>
-            <Glitch text="github" start={700} />
+            <Glitch text="github" start={300} />
           </a>
           <a href={NPM}>
-            <Glitch text="npm" start={760} />
+            <Glitch text="npm" start={330} />
           </a>
           <button type="button" className="link" onClick={() => pick(FILM)} aria-pressed={isFilm}>
-            <Glitch text="launch film" start={800} />
+            <Glitch text="launch film" start={350} />
           </button>
         </nav>
         <figure className="preview" ref={preview}>
@@ -142,7 +142,7 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
                     <span className="n">{String(allTakes.indexOf(t) + 1).padStart(2, '0')}</span>
                     <span className="t">
                       <img src={`/icons/${t.id}.png`} alt="" width={14} height={14} />
-                      {active === t.id ? <Glitch key={`on-${t.id}`} text={t.name} step={14} /> : t.name}
+                      {active === t.id ? <Glitch key={`on-${t.id}`} text={t.name} step={8} /> : t.name}
                     </span>
                     <span className="lead" aria-hidden="true" />
                     <span className="d">{t.does}</span>

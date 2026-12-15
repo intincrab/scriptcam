@@ -27,9 +27,8 @@ export function Glitch({ text, start = 0, step = 9 }: { text: string; start?: nu
               {[...word].map((ch) => {
                 const i = n++;
                 const style = {
-                  '--d': `${start + i * step + jitter(i, 40)}ms`,
+                  '--d': `${start + i * step + jitter(i, 16)}ms`,
                   '--h': `${HUES[i % 3] + jitter(i + 7, 24)}deg`,
-                  '--r': `${(i % 9) * 14}ms`,
                 } as CSSProperties;
                 return (
                   <span key={i} style={style}>

@@ -22,17 +22,17 @@ export default function Home() {
               <span className="dot" aria-hidden="true">
                 ●
               </span>{' '}
-              <Glitch text="scriptcam" start={80} step={30} />
+              <Glitch text="scriptcam" start={0} step={14} />
             </p>
             <ThemeToggle />
           </div>
           <p>
-            <Glitch text="VHS for web apps. Write a" start={300} step={6} />{' '}
+            <Glitch text="VHS for web apps. Write a" start={100} step={3} />{' '}
             <img className="inline-icon" src="/icons/playwright.png" alt="" width={16} height={16} />
             <Glitch
               text="Playwright script, like a test, and get a finished product video of your real app."
-              start={460}
-              step={6}
+              start={180}
+              step={3}
             />
           </p>
           <p className="mute">
