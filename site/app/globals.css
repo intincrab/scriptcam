@@ -519,7 +519,6 @@ button.row:hover .t img,
 
 .agent > p code {
   font-size: 12px;
-  overflow-wrap: anywhere;
 }
 
 .foot {
@@ -531,10 +530,17 @@ button.row:hover .t img,
 }
 
 @media (max-width: 860px) {
+  /* One column, kept to a readable width on tablets and phones held sideways. */
   .wrap {
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
+    max-width: 560px;
     padding: 48px 20px 56px;
+  }
+
+  /* A shorter script box, so the list of takes isn't pushed far down a phone. */
+  .scriptbox pre {
+    max-height: 220px;
   }
 
   .row .lead {
@@ -568,6 +574,20 @@ button.row:hover .t img,
 
   .outputs dd {
     text-align: left;
+  }
+}
+
+/* On touch screens the small links get a thumb-sized hit area; the negative margin keeps the layout unchanged. */
+@media (pointer: coarse) {
+  .links > a,
+  .links > button,
+  .theme {
+    padding: 10px 6px;
+    margin: -10px -6px;
+  }
+
+  .foot a {
+    padding: 12px 0;
   }
 }
 
