@@ -10,6 +10,11 @@ const NPM = 'https://www.npmjs.com/package/scriptcam';
 const GITHUB = 'https://github.com/intincrab/scriptcam';
 
 // What one take writes, from the README's output table.
+const agent = [
+  ['scriptcam direct', 'Claude explores your app, then films and checks a take'],
+  ['SKILL.md', 'teaches your coding agent the same steps'],
+];
+
 const outputs = [
   ['video.mp4', '1920×1080 at 60 fps'],
   ['steps/sheet.jpg', 'every step on one image'],
@@ -181,6 +186,26 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
             ))}
           </dl>
           <p className="mute">A 28-second video renders in about 4 seconds on a 10-core Mac.</p>
+        </div>
+
+        <div className="group outputs agent">
+          <h2>Or let your agent film it</h2>
+          <dl>
+            {agent.map(([what, how]) => (
+              <div key={what}>
+                <dt>
+                  <code>{what}</code>
+                </dt>
+                <span className="lead" aria-hidden="true" />
+                <dd>{how}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mute">
+            The skill ships in the npm package. For Claude Code, copy{' '}
+            <code>node_modules/scriptcam/skills/scriptcam</code> into <code>.claude/skills/</code>. <code>direct</code>{' '}
+            needs Claude API access.
+          </p>
         </div>
 
         <footer className="foot mute">

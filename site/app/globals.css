@@ -513,6 +513,15 @@ button.row:hover .t img,
   margin-top: 10px;
 }
 
+.outputs dt code {
+  white-space: nowrap;
+}
+
+.agent > p code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .foot {
   margin-top: 56px;
 }
