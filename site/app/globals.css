@@ -369,6 +369,162 @@ button.row:hover .t img,
   margin-top: 6px;
 }
 
+.outputs-stack {
+  position: relative;
+}
+
+/* Each sheet is a button: it rises a little under the pointer or keyboard focus. */
+.layer {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.3s;
+}
+
+.layer .lift {
+  transition: transform 0.2s;
+}
+
+.layer:hover .lift,
+.layer:focus-visible .lift {
+  transform: translateY(-5px);
+}
+
+.layer:hover .iso-value,
+.layer:focus-visible .iso-value,
+.layer.is-active .iso-value {
+  fill: var(--red);
+}
+
+.has-open .layer:not(.is-active) {
+  opacity: 0.1;
+}
+
+.layer.is-active .lift {
+  opacity: 0;
+}
+
+/* The sheet that stands up: its faces, drawn over the stack, and the file on its face. */
+.outputs-stack svg.flip-faces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.flip-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  transform-origin: 0 0;
+  outline: none;
+  pointer-events: none;
+}
+
+.flip-card.settled {
+  pointer-events: auto;
+}
+
+/* Once it has landed the sheet floats over the page, so it takes a soft shadow. */
+.flip-card {
+  transition: box-shadow 0.35s;
+}
+
+.flip-card.settled {
+  box-shadow: 0 14px 40px -12px color-mix(in oklab, var(--ink) 28%, transparent);
+}
+
+.flip-close {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  cursor: pointer;
+}
+
+.flip-close:hover,
+.flip-close:focus-visible {
+  color: var(--ink);
+}
+
+.flip-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.flip-head code {
+  font-size: 13px;
+}
+
+.flip-head span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flip-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.flip-body pre {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
+}
+
+.flip-body .tk {
+  color: var(--mute);
+}
+
+.flip-body .ln {
+  display: block;
+}
+
+/* A landed sheet keeps a fainter edge: the shadow already lifts it off the page. */
+.flip-faces .iso-top {
+  transition: stroke 0.35s;
+}
+
+.flip-faces.settled:not(.iso-acc) .iso-top {
+  stroke: var(--iso-etch);
+}
+
+.flip-body img,
+.flip-body video {
+  display: block;
+  width: 100%;
+}
+
+.flip-body video {
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The walkthrough is drawn at twice the size and scaled down, so it lays out as on a laptop. */
+.flip-body iframe {
+  width: 200%;
+  height: 200%;
+  border: 0;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+
 .outputs-stack svg {
   display: block;
   width: 100%;

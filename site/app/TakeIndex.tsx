@@ -121,7 +121,7 @@ export function TakeIndex({ intro }: { intro: ReactNode }) {
           </figcaption>
         </figure>
         <div className="script">
-          <p className="mute">Every take writes</p>
+          <p className="mute">Every take writes. Click a layer to open it.</p>
           <OutputsStack files={outputs} />
         </div>
       </section>

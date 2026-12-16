@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlipPlate } from './FlipPlate';
+import { layerFiles } from './layerFiles';
 
 // The files one take writes, drawn as an isometric stack of sheets with a gap between each. Every
 // point is projected from world units, so strokes stay one pixel at any width. World axes: x runs
 // to the lower right on screen, y to the lower left, z straight up; the viewer looks down from the
 // corner with the largest x and y. When the stack comes into view the sheets land one at a time,
-// from the ground up, and then a playhead runs along the video's filmstrip.
+// from the ground up, and then a playhead runs along the video's filmstrip. Each sheet is a button:
+// it stands up out of the stack with its file on it (FlipPlate.tsx).
 
 type Box = { x: number; y: number; z: number; w: number; d: number; h: number };
 
@@ -98,6 +101,7 @@ function projector(width: number, column: number, count: number) {
     };
   };
   return {
+    view: { ox, oy, scale },
     iso,
     face,
     quad,
@@ -167,6 +171,53 @@ export function OutputsStack({ files }: { files: string[][] }) {
   // Seconds since the stack came into view; Infinity draws it finished.
   const [t, setT] = useState(Infinity);
   const [still, setStill] = useState(false);
+  // The opened sheet; open turns false while it goes back, then the sheet is cleared, or the next
+  // one, clicked while it was out, comes up.
+  const [active, setActive] = useState<{ file: string; open: boolean; next?: string } | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const buttons = useRef<Record<string, SVGGElement | null>>({});
+
+  const toggle = (file: string) =>
+    setActive((a) => {
+      if (!a) return { file, open: true };
+      if (a.file === file) return { file, open: !a.open };
+      return { ...a, open: false, next: file };
+    });
+  const close = useCallback(() => setActive((a) => (a && a.open ? { ...a, open: false } : a)), []);
+  const closed = useCallback(() => {
+    const a = activeRef.current;
+    if (a?.next) return setActive({ file: a.next, open: true });
+    if (a) buttons.current[a.file]?.focus({ preventScroll: true });
+    setActive(null);
+  }, []);
+
+  // Esc or a click anywhere else puts the sheet back, while one is out or on its way back.
+  const out = active !== null;
+  useEffect(() => {
+    if (!out) return;
+    // Esc puts it back; the arrow keys go to the sheet above or below.
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return close();
+      const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      setActive((a) => {
+        const i = a ? files.findIndex(([f]) => f === a.file) + step : -1;
+        return a && a.open && files[i] ? { ...a, open: false, next: files[i][0] } : a;
+      });
+    };
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (!t.closest('.flip-card') && !t.closest('.layer')) close();
+    };
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', down);
+    return () => {
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('pointerdown', down);
+    };
+  }, [out, close, files]);
 
   useEffect(() => {
     const el = box.current;
@@ -235,8 +286,15 @@ export function OutputsStack({ files }: { files: string[][] }) {
   const layers = files.map(([file, what], i) => ({ file, what, j: n - 1 - i })).sort((a, b) => a.j - b.j);
 
   return (
-    <div className="outputs-stack" ref={box} aria-hidden="true">
-      <svg className="iso" viewBox={`0 0 ${k.width} ${k.height}`} width={k.width} height={k.height}>
+    <div className="outputs-stack" ref={box}>
+      <svg
+        className={`iso${active ? ' has-open' : ''}`}
+        viewBox={`0 0 ${k.width} ${k.height}`}
+        width={k.width}
+        height={k.height}
+        role="group"
+        aria-label="The files a take writes. Open one to see inside."
+      >
         {layers.map(({ file, what, j }) => {
           const z = j * GAP;
           const p = t === Infinity ? 1 : easeOut(clamp((t - j * STAGGER) / LAND));
@@ -245,17 +303,36 @@ export function OutputsStack({ files }: { files: string[][] }) {
           const [ax, ay] = k.iso(W, D * 0.5, z + SHEET);
           const lift = -(1 - p) * FALL * k.scale;
           return (
-            <g key={file}>
+            <g
+              key={file}
+              ref={(el) => {
+                buttons.current[file] = el;
+              }}
+              className={`layer${active?.file === file ? ' is-active' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${file}`}
+              aria-expanded={active?.file === file && active.open}
+              onClick={() => toggle(file)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggle(file);
+                }
+              }}
+            >
               <g
                 className={file === 'video.mp4' ? 'iso-acc' : undefined}
                 transform={`translate(0 ${lift.toFixed(2)})`}
                 opacity={shown}
               >
-                <path className="iso-left" d={s.left} />
-                <path className="iso-right" d={s.right} />
-                <path className="iso-edges" d={s.edges} />
-                <path className="iso-top" d={s.top} />
-                {detail(k, file, z, playhead)}
+                <g className="lift">
+                  <path className="iso-left" d={s.left} />
+                  <path className="iso-right" d={s.right} />
+                  <path className="iso-edges" d={s.edges} />
+                  <path className="iso-top" d={s.top} />
+                  {detail(k, file, z, playhead)}
+                </g>
               </g>
               {labels !== 'none' && (
                 <g opacity={p}>
@@ -275,6 +352,23 @@ export function OutputsStack({ files }: { files: string[][] }) {
           );
         })}
       </svg>
+      {active && (
+        <FlipPlate
+          key={active.file}
+          view={k.view}
+          file={active.file}
+          data={layerFiles[active.file]}
+          z0={(n - 1 - files.findIndex(([f]) => f === active.file)) * GAP}
+          w={W}
+          d={D}
+          h={SHEET}
+          card={{ width: k.width, cx: k.width / 2, cy: k.height / 2 }}
+          open={active.open}
+          accent={active.file === 'video.mp4'}
+          onClose={close}
+          onClosed={closed}
+        />
+      )}
     </div>
   );
 }
