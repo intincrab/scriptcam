@@ -170,22 +170,6 @@ export function TakeIndex({ intro }: { intro: ReactNode }) {
           </ol>
         </div>
 
-        <div className="group outputs">
-          <h2>Every take writes</h2>
-          <dl>
-            {outputs.map(([file, what]) => (
-              <div key={file}>
-                <dt>
-                  <code>{file}</code>
-                </dt>
-                <span className="lead" aria-hidden="true" />
-                <dd>{what}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mute">A 28-second video renders in about 4 seconds on a 10-core Mac.</p>
-        </div>
-
         <div className="group outputs agent">
           <h2>Or let your agent film it</h2>
           <dl>
