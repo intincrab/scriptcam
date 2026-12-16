@@ -75,9 +75,10 @@ export function TakeIndex({ intro }: { intro: ReactNode }) {
     let raf = 0;
     const tick = () => {
       const v = video.current;
+      // Rounded to the tenth the counter shows, so React skips the frames where it reads the same.
       if (v) {
-        setTime(v.currentTime);
-        if (Number.isFinite(v.duration)) setLength(v.duration);
+        setTime(Math.round(v.currentTime * 10) / 10);
+        if (Number.isFinite(v.duration)) setLength(Math.round(v.duration * 10) / 10);
       }
       raf = requestAnimationFrame(tick);
     };
