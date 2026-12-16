@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Glitch } from './Glitch';
-import { ScriptBox } from './ScriptBox';
+import { OutputsStack } from './OutputsStack';
 import { allTakes, formatSeconds, groups } from './takes';
 
 const FILM = 'film';
@@ -31,7 +31,7 @@ function clock(s: number) {
   return `${m}:${rest.toFixed(1).padStart(4, '0')}`;
 }
 
-export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Record<string, string> }) {
+export function TakeIndex({ intro }: { intro: ReactNode }) {
   const [active, setActive] = useState(allTakes[0].id);
   const [reduced, setReduced] = useState(false);
   const [time, setTime] = useState(0);
@@ -120,12 +120,10 @@ export function TakeIndex({ intro, scripts }: { intro: ReactNode; scripts: Recor
             </span>
           </figcaption>
         </figure>
-        {!isFilm && (
-          <div className="script">
-            <p className="mute">The script that filmed it</p>
-            <ScriptBox text={scripts[active]} label={`${take?.file}, the script that filmed this take`} />
-          </div>
-        )}
+        <div className="script">
+          <p className="mute">Every take writes</p>
+          <OutputsStack files={outputs} />
+        </div>
       </section>
 
       <section className="index" aria-label="Takes filmed by scriptcam">

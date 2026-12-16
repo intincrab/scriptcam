@@ -191,166 +191,6 @@ button {
   margin-top: 26px;
 }
 
-/* The script box draws its own scrollbars (ScriptBox.tsx), so the browser's are hidden. */
-.scriptbox {
-  position: relative;
-  margin-top: 8px;
-  padding-right: 22px;
-  background: var(--soft);
-}
-
-/* The bars sit in gutters of their own, never over the code. */
-.scriptbox.has-x {
-  padding-bottom: 16px;
-}
-
-.scriptbox pre {
-  max-height: 300px;
-  overflow: auto;
-  padding: 12px 8px 12px 14px;
-  line-height: 1.5;
-  scrollbar-width: none;
-}
-
-.scriptbox pre::-webkit-scrollbar {
-  display: none;
-}
-
-.rail {
-  position: absolute;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.rail-y {
-  top: 10px;
-  bottom: 10px;
-  right: 4px;
-  width: 14px;
-}
-
-.has-x .rail-y {
-  bottom: 22px;
-}
-
-.rail-x {
-  left: 14px;
-  right: 26px;
-  bottom: 1px;
-  height: 14px;
-}
-
-/* One tick per line, or per four columns, like the marks on a tape counter. */
-.tick {
-  position: absolute;
-  background: color-mix(in srgb, var(--mute) 45%, transparent);
-}
-
-.rail-y .tick {
-  right: 0;
-  width: 4px;
-  height: 1px;
-}
-
-.rail-x .tick {
-  bottom: 0;
-  width: 1px;
-  height: 4px;
-}
-
-/* A line that calls mark() is a chapter of the video: a longer tick, in red. */
-.rail-y .tick.mark {
-  width: 10px;
-  height: 2px;
-  background: var(--red);
-}
-
-.thumb {
-  position: absolute;
-  background: var(--ink);
-  transition: background-color 0.15s, width 0.15s, height 0.15s;
-}
-
-.rail-y .thumb {
-  right: 5px;
-  width: 3px;
-}
-
-.rail-x .thumb {
-  bottom: 5px;
-  height: 3px;
-}
-
-.rail:hover .thumb,
-.rail.held .thumb {
-  background: var(--red);
-}
-
-.rail-y:hover .thumb,
-.rail-y.held .thumb {
-  width: 5px;
-}
-
-.rail-x:hover .thumb,
-.rail-x.held .thumb {
-  height: 5px;
-}
-
-/* Moving, the thumb turns red and its colour channels slip apart, like tracking on a worn tape. */
-.scriptbox.live-y .rail-y .thumb,
-.scriptbox.live-x .rail-x .thumb {
-  background: var(--red);
-  animation: tracking 0.32s steps(1, end) infinite;
-}
-
-@keyframes tracking {
-  0% { box-shadow: -2px 0 0 oklch(0.75 0.15 200), 2px 0 0 oklch(0.7 0.2 140); }
-  33% { box-shadow: 2px 1px 0 oklch(0.75 0.15 200), -2px -1px 0 oklch(0.7 0.2 140); }
-  66% { box-shadow: -1px -2px 0 oklch(0.75 0.15 200), 1px 2px 0 oklch(0.7 0.2 140); }
-}
-
-/* The counter: L for the line at the top of the view, C for the column at its left. */
-.count {
-  position: absolute;
-  padding: 1px 4px;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 10px;
-  line-height: 14px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s;
-}
-
-.rail-y .count {
-  right: 12px;
-  top: 0;
-}
-
-.rail-x .count {
-  bottom: 10px;
-  left: 0;
-}
-
-.scriptbox.live-y .rail-y .count,
-.scriptbox.live-x .rail-x .count,
-.rail:hover .count {
-  opacity: 1;
-}
-
-.scriptbox.live-y .rail-y .count,
-.scriptbox.live-x .rail-x .count {
-  background: var(--red);
-  color: #fff;
-}
-
-.script code {
-  font-size: 12px;
-  font-variant-ligatures: none;
-}
-
 .index > .mute {
   margin-bottom: 0;
 }
@@ -525,6 +365,100 @@ button.row:hover .t img,
   color: inherit;
 }
 
+.outputs-stack {
+  margin-top: 6px;
+}
+
+.outputs-stack svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.iso {
+  --iso-top: var(--bg);
+  --iso-left: color-mix(in oklab, var(--bg), var(--ink) 3%);
+  --iso-right: color-mix(in oklab, var(--bg), var(--ink) 7%);
+  --iso-edge: color-mix(in oklab, var(--bg), var(--ink) 32%);
+  --iso-etch: color-mix(in oklab, var(--bg), var(--ink) 16%);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  font-size: 13px;
+}
+
+/* On the dark surface the faces are set by hand, so tops stay the lightest. */
+:root[data-theme='dark'] .iso {
+  --iso-top: #2a2a27;
+  --iso-left: #222220;
+  --iso-right: #1b1b19;
+  --iso-edge: #5c5b56;
+  --iso-etch: #3d3c39;
+}
+
+.iso-top {
+  fill: var(--iso-top);
+  stroke: var(--iso-edge);
+}
+
+.iso-left {
+  fill: var(--iso-left);
+}
+
+.iso-right {
+  fill: var(--iso-right);
+}
+
+.iso-edges,
+.iso-leader {
+  fill: none;
+  stroke: var(--iso-edge);
+}
+
+.iso-etch {
+  fill: none;
+  stroke: var(--iso-etch);
+}
+
+.iso-etch-fill {
+  fill: var(--iso-left);
+  stroke: var(--iso-etch);
+  transition: fill 0.3s, stroke 0.3s;
+}
+
+.iso-acc-fill {
+  fill: color-mix(in oklab, var(--bg), var(--red) 16%);
+  stroke: var(--red);
+  transition: fill 0.3s, stroke 0.3s;
+}
+
+.iso-acc-solid {
+  fill: var(--red);
+  stroke: var(--red);
+}
+
+/* The video sheet: its faces take mixes of the accent, in the same order as the plain roles. */
+.iso-acc {
+  --iso-top: color-mix(in oklab, var(--bg), var(--red) 8%);
+  --iso-left: color-mix(in oklab, var(--bg), var(--red) 16%);
+  --iso-right: color-mix(in oklab, var(--bg), var(--red) 26%);
+  --iso-edge: var(--red);
+}
+
+.iso-anchor {
+  fill: var(--bg);
+  stroke: var(--iso-edge);
+}
+
+.iso-name {
+  fill: var(--mute);
+}
+
+.iso-value {
+  fill: var(--ink);
+}
+
 @media (max-width: 860px) {
   /* One column, kept to a readable width on tablets and phones held sideways. */
   .wrap {
@@ -532,11 +466,6 @@ button.row:hover .t img,
     gap: 48px;
     max-width: 560px;
     padding: 48px 20px 56px;
-  }
-
-  /* A shorter script box, so the list of takes isn't pushed far down a phone. */
-  .scriptbox pre {
-    max-height: 220px;
   }
 
   .row .lead {
@@ -593,8 +522,7 @@ button.row:hover .t img,
   }
 
   .glitch-word > span,
-  .glitch-word > span::after,
-  .scriptbox .thumb {
+  .glitch-word > span::after {
     animation: none !important;
   }
 }

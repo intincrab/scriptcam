@@ -1,20 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { CopyCommand } from './CopyCommand';
 import { Glitch } from './Glitch';
 import { TakeIndex } from './TakeIndex';
 import { ThemeToggle } from './ThemeToggle';
-import { allTakes } from './takes';
-
-// Each take's script is read at build time, so the page shows the exact file that filmed the clip.
-const scripts = Object.fromEntries(
-  allTakes.map((t) => [t.id, readFileSync(join(process.cwd(), 'takes-src', t.file), 'utf8').trimEnd()]),
-);
 
 export default function Home() {
   return (
     <TakeIndex
-      scripts={scripts}
       intro={
         <>
           <div className="top">
