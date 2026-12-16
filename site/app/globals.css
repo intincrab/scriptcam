@@ -1,20 +1,23 @@
 :root {
   --bg: #faf9f6;
   --ink: #161615;
-  --mute: #8f8e89;
+  --mute: #6b6a65;
   --soft: #efeeea;
   --hover: #ecebe6;
   --red: #ff3b1f;
+  /* Small red text needs a darker shade to read on the light ground; fills keep --red. */
+  --red-text: #cc270d;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
   --bg: #131312;
   --ink: #ecebe7;
-  --mute: #7d7c77;
+  --mute: #8f8e89;
   --soft: #1e1e1c;
   --hover: #222220;
   --red: #ff5a40;
+  --red-text: var(--red);
   color-scheme: dark;
 }
 
@@ -184,7 +187,7 @@ button {
 }
 
 .counter .tc {
-  color: var(--red);
+  color: var(--red-text);
 }
 
 .script {
@@ -322,7 +325,7 @@ button.row:hover .t img,
 
 
 .row[aria-current='true'] .n {
-  color: var(--red);
+  color: var(--red-text);
 }
 
 .yours {
