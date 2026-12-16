@@ -16,7 +16,7 @@ export function CopyCommand({ command }: { command: string }) {
   }
 
   return (
-    <button type="button" className="cmd" onClick={copy} aria-label={`Copy ${command}`}>
+    <button type="button" className="cmd" onClick={copy}>
       <code>{command}</code>
       <span className="cmd-hint" aria-live="polite">
         {copied ? 'copied' : 'copy'}
