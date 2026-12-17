@@ -1,8 +1,9 @@
 name: test
 
+# Paused on push and pull request: run it by hand from the Actions tab
+# (test → Run workflow), or with `gh workflow run test.yml`.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

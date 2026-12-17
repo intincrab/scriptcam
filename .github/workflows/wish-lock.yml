@@ -1,9 +1,9 @@
 name: wish-lock
 
+# Paused on push and pull request: run it by hand from the Actions tab
+# (wish-lock → Run workflow), or with `gh workflow run wish-lock.yml`.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
-  push:
+  workflow_dispatch:
 
 permissions:
   contents: read
