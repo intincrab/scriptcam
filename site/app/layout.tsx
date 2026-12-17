@@ -5,10 +5,12 @@ import './globals.css';
 const sans = Inter_Tight({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-mono' });
 
-// Vercel sets the production domain at build time; share images need it as an absolute URL.
-const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : 'http://localhost:3210';
+// Share images need an absolute URL. Vercel sets its production domain at build time; other hosts pass SITE_URL.
+const site =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'http://localhost:3210');
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
