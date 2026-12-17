@@ -43,7 +43,9 @@ jobs:
 
       - run: npm run typecheck
       - run: npm run build
-      - run: npm test
+      # One file at a time: the tests film in real time and check frame pacing, which a
+      # runner's few cores can't keep while several files film at once.
+      - run: node --test --test-concurrency=1 test/*.test.ts
 
       - name: Check the CLI starts
         run: |
