@@ -113,7 +113,10 @@ export async function addSoundtrack(ffmpeg: string, video: string, durationMs: n
           `[${i + 1}:a]atrim=start=${d(c.from ?? 0)}:duration=${d(c.ms)},asetpts=PTS-STARTPTS,adelay=delays=${Math.round(c.at)}:all=1[a${i}]`,
       );
       const inputs = playable.map((_, i) => `[a${i}]`).join('');
-      parts.push(`${inputs}amix=inputs=${playable.length}:normalize=0:dropout_transition=0,apad=whole_dur=${d(durationMs)},atrim=end=${d(durationMs)}[aout]`);
+      // The lines are mixed over silence exactly as long as the video, which sets the length:
+      // padding the mix with apad afterwards sometimes stopped short of the end.
+      parts.push(`aevalsrc=0:c=stereo:s=48000:d=${d(durationMs)}[bed]`);
+      parts.push(`[bed]${inputs}amix=inputs=${playable.length + 1}:duration=first:normalize=0:dropout_transition=0,atrim=end=${d(durationMs)}[aout]`);
       args.push('-filter_complex', parts.join(';'), '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ac', '2');
     } else {
       args.push('-map', '0', '-c', 'copy');
