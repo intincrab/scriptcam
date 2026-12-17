@@ -683,7 +683,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
-**Unreleased**
+**0.5.0**
 
 - **Film a Playwright test as it is**: `scriptcam record tests/signup.spec.ts` runs a spec with its fixtures, hooks, page objects and `playwright.config` settings. `test.step()` becomes a chapter, and `--grep` picks a test.
 - **`scriptcam init`**: writes `scriptcam.config.ts` and a first take, and adds `out/` to `.gitignore`, so starting is one command.

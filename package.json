@@ -1,6 +1,6 @@
 {
   "name": "scriptcam",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "VHS for web apps: a Playwright script in, a polished product video out.",
   "license": "MIT",
   "author": "Ajay Chauhan <exactlyajay.chauhan@gmail.com>",
