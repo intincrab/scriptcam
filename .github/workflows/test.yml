@@ -1,0 +1,51 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Filming depends on the platform's Chrome, fonts and FFmpeg, so test on both.
+        os: [ubuntu-latest, macos-latest]
+        node: ['22.18', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install FFmpeg
+        run: |
+          if command -v ffmpeg >/dev/null; then exit 0; fi
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          else brew install ffmpeg
+          fi
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+      - name: Check the CLI starts
+        run: |
+          node dist/cli.js --version
+          node dist/cli.js doctor || true
