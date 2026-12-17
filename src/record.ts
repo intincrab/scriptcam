@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Locator, type Page } from 'playwright';
 import { startCapture, type FrameCapture } from './capture.ts';
 import { keepNativeFrames, startVirtualCapture, type VirtualCapture } from './virtual.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
+import { findConfig, loadConfig, mergeConfig, moduleUrl } from './config.ts';
 import { encodeFrames } from './encode.ts';
 import { FFMPEG_HINT, findFfmpeg } from './proc.ts';
 import { render } from './render.ts';
@@ -93,13 +93,19 @@ export class TakeError extends Error {
   }
 }
 
-export async function loadTake(script: string): Promise<Take> {
-  const mod: { default?: unknown } = await import(pathToFileURL(path.resolve(script)).href);
+/**
+ * Loads a take, with the settings of the nearest `scriptcam.config.ts` under its own.
+ * Pass `shared: false` for the take's settings alone.
+ */
+export async function loadTake(script: string, opts: { shared?: boolean } = {}): Promise<Take> {
+  const mod: { default?: unknown } = await import(moduleUrl(script));
   const take = mod.default as Partial<Take> | undefined;
   if (!take || typeof take.run !== 'function' || typeof take.config !== 'object') {
     throw new Error(`${script} must \`export default defineTake(...)\``);
   }
-  return take as Take;
+  const configFile = opts.shared === false ? undefined : findConfig(path.dirname(path.resolve(script)));
+  if (!configFile) return take as Take;
+  return { config: mergeConfig(await loadConfig(configFile), take.config), run: take.run };
 }
 
 export async function record(opts: RecordOptions): Promise<RecordResult> {
@@ -108,7 +114,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
   const cfg = take.config;
   const viewport = cfg.viewport ?? { width: 1280, height: 800 };
   const dpr = cfg.deviceScaleFactor ?? 2;
-  const fps = opts.fps ?? 60;
+  const fps = opts.fps ?? cfg.fps ?? 60;
   const clock = opts.clock ?? cfg.clock ?? 'real';
   if (clock !== 'real' && clock !== 'virtual') throw new Error(`clock must be 'real' or 'virtual', got ${String(clock)}`);
   const redact = cfg.redact ?? [];

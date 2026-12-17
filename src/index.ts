@@ -2,6 +2,8 @@ import type { Take, TakeConfig, TakeFn } from './types.ts';
 
 export type * from './types.ts';
 export { record } from './record.ts';
+export { defineConfig } from './config.ts';
+export type { ScriptcamConfig } from './config.ts';
 export { render } from './render.ts';
 export type { RenderOptions, RenderResult } from './render.ts';
 export { buildScene } from './scene.ts';

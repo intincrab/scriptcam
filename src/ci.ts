@@ -165,7 +165,7 @@ async function runTake(
     const r = await record({
       script,
       outDir,
-      fps: opts.fps ?? 60,
+      ...(opts.fps ? { fps: opts.fps } : {}),
       gif: opts.gif ?? false,
       ...(opts.clock ? { clock: opts.clock } : {}),
       renderSlot,

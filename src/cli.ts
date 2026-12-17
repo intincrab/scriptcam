@@ -306,8 +306,9 @@ async function main(argv: string[]): Promise<number> {
     console.error(`--clock must be real or virtual, got ${clock}`);
     return 1;
   }
-  const fps = values.fps ? Number(values.fps) : 60;
-  if (!Number.isFinite(fps) || fps <= 0 || fps > 240) {
+  // Unset, each take's own fps (or its scriptcam.config.ts) decides, then 60.
+  const fps = values.fps ? Number(values.fps) : undefined;
+  if (fps !== undefined && (!Number.isFinite(fps) || fps <= 0 || fps > 240)) {
     console.error(`--fps must be a number between 1 and 240, got ${values.fps}`);
     return 1;
   }
@@ -344,7 +345,7 @@ async function main(argv: string[]): Promise<number> {
         scripts: positionals.slice(1),
         outDir: values.out ?? 'out',
         ...(values.baseline ? { baseline: values.baseline } : {}),
-        fps,
+        ...(fps ? { fps } : {}),
         ...(clock ? { clock } : {}),
         ...(values.jobs ? { jobs: Number(values.jobs) } : {}),
         gif: values.gif ?? false,
@@ -359,7 +360,7 @@ async function main(argv: string[]): Promise<number> {
       const result = await recordReel({
         script: target,
         outDir: values.out ?? path.join('out', name),
-        fps,
+        ...(fps ? { fps } : {}),
         gif: values.gif ?? false,
         headed: values.headed ?? false,
         reuse: values.reuse ?? false,
@@ -428,11 +429,12 @@ async function main(argv: string[]): Promise<number> {
     if (command === 'render' || command === 'recapture') {
       const outDir = path.resolve(target);
       const track = JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track;
-      // Use the take's look, if the script is still where it was.
-      const look = await loadTake(path.resolve(outDir, track.script))
-        .then((t) => t.config.look)
+      // Use the take's look and frame rate, if the script is still where it was.
+      const cfg = await loadTake(path.resolve(outDir, track.script))
+        .then((t) => t.config)
         .catch(() => undefined);
-      const result = await render({ outDir, look, fps, gif: values.gif ?? false, walkthrough: values.walkthrough ?? false });
+      const look = cfg?.look;
+      const result = await render({ outDir, look, fps: fps ?? cfg?.fps ?? 60, gif: values.gif ?? false, walkthrough: values.walkthrough ?? false });
       if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
       else {
         console.log(`Rendered ${(result.durationMs / 1000).toFixed(1)} s, ${result.frames} frames`);
@@ -450,7 +452,7 @@ async function main(argv: string[]): Promise<number> {
     const result = await record({
       script: target,
       outDir: values.out ?? path.join('out', name),
-      fps,
+      ...(fps ? { fps } : {}),
       ...(clock ? { clock } : {}),
       headed: values.headed ?? false,
       noVideo: values['no-video'] ?? false,

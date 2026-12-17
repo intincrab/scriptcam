@@ -72,6 +72,8 @@ export interface TakeConfig {
   voice?: VoiceOptions;
   /** How the finished video looks: size, background, zoom, cursor. */
   look?: LookOptions;
+  /** Frame rate of the finished video. Default 60; `--fps` overrides it. */
+  fps?: number;
 }
 
 /** Options for `window()`. */
