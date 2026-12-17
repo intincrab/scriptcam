@@ -22,7 +22,7 @@ export default function Home() {
               <ThemeToggle />
             </div>
             <p>
-              <Glitch text="VHS for web apps. Write a" start={100} step={3} />{' '}
+              <Glitch text="Write a" start={100} step={3} />{' '}
               <img className="inline-icon" src="/icons/playwright.png" alt="" width={16} height={16} />
               <Glitch
                 text="Playwright script, like a test, and get a finished product video of your real app."
