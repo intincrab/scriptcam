@@ -358,8 +358,22 @@ function priceOf(model: string, u: DirectUsage): number | undefined {
   return (u.inputTokens * input + u.cacheWriteTokens * input * 1.25 + u.cacheReadTokens * read + u.outputTokens * output) / 1e6;
 }
 
+/** How to get the Claude SDK, which only `direct` needs, so it isn't installed with scriptcam. */
+export const CLAUDE_SDK_HINT = 'scriptcam direct needs the Claude SDK: npm install --save-dev @anthropic-ai/sdk';
+
+/** The Claude SDK, an optional peer dependency. Throws with how to install it when it's missing. */
+export async function loadClaudeSdk(): Promise<typeof import('@anthropic-ai/sdk')> {
+  try {
+    return await import('@anthropic-ai/sdk');
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND') throw new Error(CLAUDE_SDK_HINT, { cause: err });
+    throw err;
+  }
+}
+
 async function defaultClient(): Promise<DirectorClient> {
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const { default: Anthropic } = await loadClaudeSdk();
   const sdk = new Anthropic();
   return { stream: (params) => sdk.beta.messages.stream(params) };
 }

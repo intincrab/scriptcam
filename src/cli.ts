@@ -228,7 +228,13 @@ async function main(argv: string[]): Promise<number> {
       console.error('--max-rounds and --max-steps must be whole numbers from 1');
       return 1;
     }
-    const { direct } = await import('./direct.ts');
+    const { direct, loadClaudeSdk } = await import('./direct.ts');
+    try {
+      await loadClaudeSdk();
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      return 1;
+    }
     try {
       const result = await direct({
         goal: target,
@@ -261,8 +267,9 @@ async function main(argv: string[]): Promise<number> {
       return result.video ? 0 : 1;
     } catch (err) {
       console.error(`Directing failed: ${err instanceof Error ? err.message : String(err)}`);
-      const { default: Anthropic } = await import('@anthropic-ai/sdk');
-      if (err instanceof Anthropic.AuthenticationError || (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError))) {
+      const sdk = await loadClaudeSdk().catch(() => undefined);
+      const Anthropic = sdk?.default;
+      if (Anthropic && (err instanceof Anthropic.AuthenticationError || (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError)))) {
         console.error('  Sign in to the Claude API with `ant auth login`, or set ANTHROPIC_API_KEY.');
       }
       return 1;

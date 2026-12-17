@@ -33,13 +33,21 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@napi-rs/canvas": "^1.2.1",
     "@rrweb/record": "^2.4.0",
     "@rrweb/replay": "^2.4.0",
     "playwright": "^1.66.0"
   },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   },
