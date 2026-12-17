@@ -1,3 +1,17 @@
 # Cloudflare serves these headers; Next's built files are fingerprinted, so browsers can keep them for a year.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Videos and pictures keep their names when replaced, so browsers keep them a day, not a year.
+/takes/*
+  Cache-Control: public, max-age=86400
+/layers/*
+  Cache-Control: public, max-age=86400
+/icons/*
+  Cache-Control: public, max-age=86400
+/film.mp4
+  Cache-Control: public, max-age=86400
+/film.jpg
+  Cache-Control: public, max-age=86400
+/og.png
+  Cache-Control: public, max-age=86400
