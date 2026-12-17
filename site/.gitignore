@@ -6,3 +6,5 @@ next-env.d.ts
 # Design mockups and screenshots, kept locally
 mockups
 .env*
+# Wrangler's local state
+.wrangler
