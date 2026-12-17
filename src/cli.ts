@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
 import { codegen } from './codegen.ts';
+import { doctor, formatCheck } from './doctor.ts';
 import { startEditor } from './editor.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
@@ -45,6 +46,8 @@ Usage:
   scriptcam edit <out-dir>                      open an editor for a filmed take: trim, zooms,
                                                 chapters, callout and caption text, the look.
                                                 Saved to edits.json; no filming again
+  scriptcam doctor                              check Node, Chromium, FFmpeg and the config,
+                                                and say how to fix what's missing
 
 Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
@@ -161,6 +164,16 @@ async function main(argv: string[]): Promise<number> {
   if (values.help || !command) {
     console.log(HELP);
     return values.help ? 0 : 1;
+  }
+  if (command === 'doctor') {
+    const result = await doctor();
+    if (values.json) console.log(JSON.stringify(result));
+    else {
+      console.log(`scriptcam ${VERSION}`);
+      for (const c of result.checks) console.log(formatCheck(c));
+      console.log(result.ok ? '\nReady to film.' : '\nFix the items marked ✗, then run scriptcam doctor again.');
+    }
+    return result.ok ? 0 : 1;
   }
   if (command === 'login') {
     if (!target || !values.save) {
