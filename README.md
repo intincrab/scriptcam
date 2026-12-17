@@ -1,12 +1,12 @@
 <h1 align="center"><img src="docs/icon.svg" width="21" height="21" alt=""> scriptcam</h1>
 
+<p align="center"><a href="https://scriptcam.intincrab.com"><b>scriptcam.intincrab.com</b></a></p>
+
 <p align="center">Write a Playwright script. Get a finished product video of your real app.</p>
 
 https://github.com/user-attachments/assets/37d05d37-05ae-4eed-bd69-db6463e48484
 
 <p align="center"><sub>Filmed by scriptcam from <a href="site/takes-src/wiki.take.ts"><code>wiki.take.ts</code></a>: search Wikipedia, then read.</sub></p>
-
-<p align="center"><a href="https://scriptcam.intincrab.com">scriptcam.intincrab.com</a>: takes it filmed, each beside its script</p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
