@@ -53,12 +53,22 @@ test('each line is spoken once, logged with its length, and the take waits for i
 test('the video has the lines as sound where they were said, and silence elsewhere', () => {
   const video = result.video!;
   const [a, b] = scene.voice!;
-  assert.ok(loudness(video, a!.t + 100, 500) > -30, 'first line');
-  assert.ok(loudness(video, b!.t + 300, 800) > -30, 'second line');
-  assert.ok(loudness(video, a!.end + 60, Math.max(60, b!.t - a!.end - 120)) < -60, 'gap between');
-  assert.ok(loudness(video, b!.end + 200, 500) < -60, 'after');
-  // Audio runs the whole video, so players and joins see one length.
   const probe = stderrOf(['-i', video]);
+  const [, h, m, sec] = /Duration: (\d+):(\d+):([\d.]+)/.exec(probe)!;
+  const length = ((Number(h) * 60 + Number(m)) * 60 + Number(sec)) * 1000;
+  const loud = (label: string, from: number, ms: number, check: (db: number) => boolean) => {
+    const db = loudness(video, from, ms);
+    assert.ok(check(db), `${label}: ${db} dB over ${Math.round(from)}–${Math.round(from + ms)} ms of ${Math.round(length)}`);
+  };
+  loud('first line', a!.t + 100, 500, (db) => db > -30);
+  loud('second line', b!.t + 300, 800, (db) => db > -30);
+  loud('gap between', a!.end + 60, Math.max(60, b!.t - a!.end - 120), (db) => db < -60);
+  // The quiet stretch after the last line runs to the end of the video, which comes soon after it
+  // since idle time is sped up: listen to what there is, not past the end.
+  const tail = Math.min(500, length - b!.end - 120);
+  assert.ok(tail >= 60, `the video ends ${Math.round(length - b!.end)} ms after the last line`);
+  loud('after', b!.end + 60, tail, (db) => db < -60);
+  // Audio runs the whole video, so players and joins see one length.
   assert.match(probe, /Audio: aac/);
 });
 
