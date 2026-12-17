@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { feed, pipeTo, write } from './proc.ts';
+import { feed, ffmpegBin, pipeTo, write } from './proc.ts';
 import { X264 } from './render-part.ts';
 import type { FrameRef } from './types.ts';
 
@@ -33,7 +33,7 @@ export async function encodeFrames(opts: {
   const { outDir, frames, durationMs, fps } = opts;
   if (frames.length === 0) throw new Error('No frames were captured');
   const order = resample(frames, durationMs, fps);
-  const enc = pipeTo(opts.ffmpeg ?? 'ffmpeg', [
+  const enc = pipeTo(opts.ffmpeg ?? (await ffmpegBin()), [
     '-y',
     '-loglevel', 'error',
     '-f', 'image2pipe',

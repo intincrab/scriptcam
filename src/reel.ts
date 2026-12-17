@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { defaultJobs, takeName } from './ci.ts';
 import { limiter } from './limit.ts';
 import { resolveLook, windowRect, type LookOptions } from './look.ts';
-import { hasCommand } from './proc.ts';
+import { FFMPEG_HINT, findFfmpeg } from './proc.ts';
 import { loadTake, record } from './record.ts';
 import { renderClips, sceneJson, toGif, writeTexts } from './render.ts';
 import { writeWalkthrough } from './walkthrough.ts';
@@ -152,7 +152,8 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
     throw new Error(`${opts.outDir} holds a take's recording (track.json), which this reel's video would replace: join the reel into another folder (--out), or rename the take or the reel`);
   }
   const fps = opts.fps ?? 60;
-  if (!(await hasCommand('ffmpeg'))) throw new Error('ffmpeg was not found on PATH');
+  const ffmpeg = (await findFfmpeg())?.bin;
+  if (!ffmpeg) throw new Error(`FFmpeg was not found: ${FFMPEG_HINT}`);
 
   // Every take, once, however often the reel shows it.
   const scripts = new Map<string, string>(); // name → absolute script
@@ -300,7 +301,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   }
 
   const video = path.join(outDir, 'video.mp4');
-  const got = await renderClips({ clips, size, fps, stills, video, ffmpeg: 'ffmpeg', ...(opts.workers ? { workers: opts.workers } : {}) });
+  const got = await renderClips({ clips, size, fps, stills, video, ffmpeg, ...(opts.workers ? { workers: opts.workers } : {}) });
 
   // Each place a take is shown plays the lines it spoke there; title cards are the chapters.
   const ms = (k: number) => Math.round((k * 1000) / fps);
@@ -325,7 +326,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   }
   captions.sort((a, b) => a.t - b.t);
   const chapters: Chapter[] = clips.flatMap((c) => (c.kind === 'title' ? [{ t: ms(c.start), title: c.title }] : []));
-  await addSoundtrack('ffmpeg', video, ms(end), cues, chapters);
+  await addSoundtrack(ffmpeg, video, ms(end), cues, chapters);
   const texts = await writeTexts(outDir, captions, chapters);
 
   // Each take's steps go in its own folder, as `record` writes them; reel.json lists them all on the reel's clock.
@@ -360,7 +361,7 @@ export async function recordReel(opts: ReelOptions): Promise<ReelResult> {
   let gif: string | undefined;
   if (opts.gif) {
     gif = path.join(outDir, 'video.gif');
-    await toGif('ffmpeg', video, gif, 800, 15);
+    await toGif(ffmpeg, video, gif, 800, 15);
   }
 
   const frames = end;

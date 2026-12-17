@@ -83,3 +83,46 @@ export async function hasCommand(bin: string): Promise<boolean> {
     return false;
   }
 }
+
+export interface FoundFfmpeg {
+  bin: string;
+  /** Where it came from: SCRIPTCAM_FFMPEG, the PATH, or the optional ffmpeg-static package. */
+  from: 'env' | 'path' | 'ffmpeg-static';
+}
+
+let found: Promise<FoundFfmpeg | undefined> | undefined;
+
+/**
+ * The FFmpeg to use: $SCRIPTCAM_FFMPEG, then `ffmpeg` on the PATH, then the binary of
+ * the `ffmpeg-static` package when it's installed. Looked up once per process.
+ */
+export function findFfmpeg(): Promise<FoundFfmpeg | undefined> {
+  return (found ??= (async () => {
+    const env = process.env.SCRIPTCAM_FFMPEG;
+    if (env && (await hasCommand(env))) return { bin: env, from: 'env' as const };
+    if (await hasCommand('ffmpeg')) return { bin: 'ffmpeg', from: 'path' as const };
+    const bundled = await staticFfmpeg();
+    if (bundled && (await hasCommand(bundled))) return { bin: bundled, from: 'ffmpeg-static' as const };
+    return undefined;
+  })());
+}
+
+/** The FFmpeg command, or plain `ffmpeg` (which fails with its own error) when none was found. */
+export async function ffmpegBin(): Promise<string> {
+  return (await findFfmpeg())?.bin ?? 'ffmpeg';
+}
+
+/** How to get FFmpeg, for messages when it's missing. */
+export const FFMPEG_HINT =
+  'install FFmpeg (brew install ffmpeg, apt install ffmpeg, winget install ffmpeg), or npm install --save-dev ffmpeg-static';
+
+async function staticFfmpeg(): Promise<string | undefined> {
+  // An optional peer dependency: a variable keeps TypeScript from looking for it.
+  const name = 'ffmpeg-static';
+  try {
+    const mod = (await import(name)) as { default?: unknown };
+    return typeof mod.default === 'string' ? mod.default : undefined;
+  } catch {
+    return undefined;
+  }
+}

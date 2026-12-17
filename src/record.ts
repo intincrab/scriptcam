@@ -7,7 +7,7 @@ import { startCapture, type FrameCapture } from './capture.ts';
 import { keepNativeFrames, startVirtualCapture, type VirtualCapture } from './virtual.ts';
 import { buildEvents, type RawEvent } from './collector.ts';
 import { encodeFrames } from './encode.ts';
-import { hasCommand } from './proc.ts';
+import { FFMPEG_HINT, findFfmpeg } from './proc.ts';
 import { render } from './render.ts';
 import type { StepsReport } from './steps.ts';
 import { FrameMapper } from './frames.ts';
@@ -413,10 +413,11 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     }
     let warning: string | undefined;
     const wantsVideo = !opts.noVideo;
-    const ffmpegOk = wantsVideo && (await hasCommand('ffmpeg'));
-    if (wantsVideo && !ffmpegOk) warning = 'ffmpeg was not found on PATH, so no video was written';
+    const ffmpeg = wantsVideo ? (await findFfmpeg())?.bin : undefined;
+    const ffmpegOk = ffmpeg !== undefined;
+    if (wantsVideo && !ffmpegOk) warning = `FFmpeg was not found, so no video was written: ${FFMPEG_HINT}`;
     if (ffmpegOk && opts.raw) {
-      await encodeFrames({ outDir, frames: track.frames, durationMs, fps, file: 'raw.mp4' });
+      await encodeFrames({ outDir, frames: track.frames, durationMs, fps, file: 'raw.mp4', ffmpeg });
       track.video = { file: 'raw.mp4', fps };
     }
     await writeFile(trackFile, JSON.stringify(track, null, 2) + '\n');
@@ -428,7 +429,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
 
     const slot = opts.renderSlot ?? ((fn) => fn());
     const rendered = ffmpegOk
-      ? await slot(() => render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false, walkthrough: opts.walkthrough ?? false }))
+      ? await slot(() => render({ outDir, look: cfg.look, fps, gif: opts.gif ?? false, walkthrough: opts.walkthrough ?? false, ffmpeg }))
       : undefined;
     return {
       outDir,

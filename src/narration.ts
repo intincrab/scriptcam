@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { hasCommand, run } from './proc.ts';
+import { FFMPEG_HINT, ffmpegBin, findFfmpeg, hasCommand, run } from './proc.ts';
 
 /** How `say()` speaks: which text-to-speech, and which voice. */
 export interface VoiceOptions {
@@ -68,7 +68,7 @@ export class Narrator {
       const source = path.join(this.dir, `${key}.source`);
       try {
         await this.synthesize(text, source);
-        await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', source, '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', '-map_metadata', '-1', '-f', 'wav', file]);
+        await run(await ffmpegBin(), ['-y', '-loglevel', 'error', '-i', source, '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', '-map_metadata', '-1', '-f', 'wav', file]);
       } finally {
         await rm(source, { force: true });
       }
@@ -85,7 +85,7 @@ export class Narrator {
   }
 
   private async check(): Promise<void> {
-    if (!(await hasCommand('ffmpeg'))) throw new Error('say() needs FFmpeg on PATH, to measure and mix the voice');
+    if (!(await findFfmpeg())) throw new Error(`say() needs FFmpeg, to measure and mix the voice: ${FFMPEG_HINT}`);
     const o = this.opts;
     if (o.tts || o.provider === 'openai') {
       if (!o.tts && !process.env.OPENAI_API_KEY) throw new Error("voice: { provider: 'openai' } needs OPENAI_API_KEY in the environment");

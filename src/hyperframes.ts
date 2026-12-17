@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { feed, pipeTo, write } from './proc.ts';
+import { feed, ffmpegBin, pipeTo, write } from './proc.ts';
 import type { Scene } from './scene-frame.ts';
 
 export interface HyperframesOptions {
@@ -44,7 +44,7 @@ export async function exportHyperframes(opts: HyperframesOptions): Promise<Hyper
   await mkdir(path.join(projectDir, 'assets'), { recursive: true });
   await mkdir(path.join(projectDir, 'compositions'), { recursive: true });
   const video = path.join(projectDir, 'assets', `${name}.mp4`);
-  await pageVideo(scene, takeDir, video, opts.ffmpeg ?? 'ffmpeg');
+  await pageVideo(scene, takeDir, video, opts.ffmpeg ?? (await ffmpegBin()));
 
   const anim = animation(scene, width);
   const composition = path.join(projectDir, 'compositions', `${name}.html`);

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { editLook, readRecording } from './edits.ts';
 import { resolveLook, type LookOptions } from './look.ts';
-import { run } from './proc.ts';
+import { ffmpegBin, run } from './proc.ts';
 import { renderPart, type Clip, type PartJob, type PartResult, type StillRequest, type TakeSource } from './render-part.ts';
 import { buildScene } from './scene.ts';
 import type { Scene } from './scene-frame.ts';
@@ -74,7 +74,7 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     typeof look.background === 'string'
       ? path.resolve(path.dirname(path.resolve(outDir, track.script)), look.background)
       : undefined;
-  const ffmpeg = opts.ffmpeg ?? 'ffmpeg';
+  const ffmpeg = opts.ffmpeg ?? (await ffmpegBin());
   const take: TakeSource = {
     outDir,
     scene,
