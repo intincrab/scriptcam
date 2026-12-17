@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -8,7 +8,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 import type { DomCapture } from '../src/dom.ts';
 import { recapture } from '../src/recapture.ts';
 import { record } from '../src/record.ts';
-import type { ChangeEvent, Track } from '../src/types.ts';
+import type { ChangeEvent, NavigateEvent, Track } from '../src/types.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = mkdtempSync(path.join(tmpdir(), 'scriptcam-recapture-'));
@@ -72,6 +72,30 @@ test('recapture without changes redraws the filmed frames', async () => {
     const db = await psnr(shot(f), filmed(f));
     assert.ok(db > 22, `${f.file}: ${db.toFixed(1)} dB`);
   }
+});
+
+test('frames of a page filmed before its DOM snapshot keep their filmed pixels', async () => {
+  // rrweb snapshots a page at its load, after it first paints. On a slow machine the
+  // take's last frames can show the next page before that, with nothing to rebuild it from.
+  const slow = path.join(out, 'slow-load');
+  cpSync(take, slow, { recursive: true });
+  const nav = track.events.filter((e): e is NavigateEvent => e.kind === 'navigate').at(-1)!;
+  assert.ok(nav.t > 0, 'the take follows a link while filming');
+  const dom = JSON.parse(readFileSync(path.join(slow, 'dom.json'), 'utf8')) as DomCapture;
+  const late = dom.t0 + track.frames.at(-1)!.t + 1000;
+  const from = dom.events.findIndex((e) => e.timestamp >= dom.t0 + nav.t);
+  const shift = late - dom.events[from]!.timestamp;
+  for (const e of dom.events.slice(from)) e.timestamp += shift;
+  writeFileSync(path.join(slow, 'dom.json'), JSON.stringify(dom));
+
+  const result = await recapture({ outDir: slow });
+  const after = track.frames.filter((f) => f.t >= nav.t);
+  assert.ok(after.length > 0);
+  assert.equal(result.kept, after.length);
+  const original = (f: { file: string }) => path.join(slow, f.file.replace(/^frames\//, 'frames.pixels/'));
+  for (const f of after) assert.ok(readFileSync(path.join(slow, f.file)).equals(readFileSync(original(f))), `${f.file} is the filmed frame`);
+  // Frames before the link are still rebuilt from the DOM.
+  assert.ok(result.shots > 1, `${result.shots} shots`);
 });
 
 test('recapture swaps text and adds CSS; reset puts the filmed frames back', async () => {

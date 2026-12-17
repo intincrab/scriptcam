@@ -28,6 +28,11 @@ export interface RecaptureResult {
   shots: number;
   /** Frames where canvases, videos or embeds were copied from the filmed frame, which the DOM can't redraw. */
   patched: number;
+  /**
+   * Frames kept as filmed because they show a page the DOM capture has no snapshot of
+   * yet: one that painted after a navigation but before its load, when rrweb takes it.
+   */
+  kept: number;
 }
 
 const ORIGINALS = 'frames.pixels';
@@ -59,7 +64,7 @@ export async function recapture(opts: RecaptureOptions): Promise<RecaptureResult
       await rm(framesDir, { recursive: true, force: true });
       await rename(originals, framesDir);
     }
-    return { frames: track.frames.length, shots: 0, patched: 0 };
+    return { frames: track.frames.length, shots: 0, patched: 0, kept: 0 };
   }
 
   const dom = JSON.parse(await readFile(path.join(outDir, 'dom.json'), 'utf8').catch(() => {
@@ -77,6 +82,10 @@ export async function recapture(opts: RecaptureOptions): Promise<RecaptureResult
   const { width, height } = track.viewport;
   const scale = track.frameSize.width / width;
   const first = dom.events[0]!.timestamp;
+  // Page clock times of each navigation and each full snapshot, oldest first.
+  const navigations = track.events.flatMap((e) => (e.kind === 'navigate' ? [dom.t0 + e.t] : []));
+  const snapshots = dom.events.flatMap((e) => (e.type === 2 ? [e.timestamp] : []));
+  const latest = (times: number[], at: number) => times.findLast((t) => t <= at);
 
   let browser: Browser | undefined;
   try {
@@ -86,6 +95,7 @@ export async function recapture(opts: RecaptureOptions): Promise<RecaptureResult
 
     let shots = 0;
     let patched = 0;
+    let kept = 0;
     let lastState = -1;
     let lastFile = '';
     let next = 0; // events at or before the frame's moment
@@ -93,6 +103,14 @@ export async function recapture(opts: RecaptureOptions): Promise<RecaptureResult
       const at = dom.t0 + frame.t + SLACK_MS;
       while (next < dom.events.length && dom.events[next]!.timestamp <= at) next++;
       const file = path.join(outDir, frame.file);
+      // A page that has navigated shows nothing the capture has until its snapshot: keep the filmed frame.
+      const navigated = latest(navigations, dom.t0 + frame.t);
+      if (navigated !== undefined && (latest(snapshots, at) ?? -Infinity) < navigated) {
+        await copyFile(original(frame.file), file);
+        kept++;
+        lastState = -1;
+        continue;
+      }
       // Between events the rebuilt page doesn't change: repeat the last shot.
       if (next === lastState) {
         await copyFile(lastFile, file);
@@ -109,7 +127,7 @@ export async function recapture(opts: RecaptureOptions): Promise<RecaptureResult
       }
       await writeFile(file, jpeg);
     }
-    return { frames: track.frames.length, shots, patched };
+    return { frames: track.frames.length, shots, patched, kept };
   } finally {
     await browser?.close();
   }

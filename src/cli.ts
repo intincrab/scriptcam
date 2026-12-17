@@ -443,7 +443,7 @@ async function main(argv: string[]): Promise<number> {
         console.log(
           values.reset
             ? 'Put back the frames as filmed'
-            : `Filmed ${result.frames} frames again from the DOM (${result.shots} page states${result.patched ? `, ${result.patched} with canvases or videos kept from the filming` : ''})`,
+            : `Filmed ${result.frames} frames again from the DOM (${result.shots} page states${result.patched ? `, ${result.patched} with canvases or videos kept from the filming` : ''}${result.kept ? `, ${result.kept} kept as filmed while a new page loaded` : ''})`,
         );
       }
     }
