@@ -75,11 +75,13 @@ test('typing, keys, checkboxes, scrolling and navigation are each logged once', 
   assert.equal(scrolls.length, 1, `wheel steps should form one gesture, got ${scrolls.length}`);
   assert.ok(scrolls[0]?.kind === 'scroll' && scrolls[0].to.y > 400);
   // scroll() steps every frame, even under slowMo: no long gap between frames mid-scroll.
+  // Stepping once per action would leave a gap of slowMo (200 ms) between frames; a slow
+  // machine can drop one frame at 60 fps or so, hence 150.
   const s = scrolls[0]!;
   const during = track.frames.map((f) => f.t).filter((t) => t >= s.t && t <= s.end);
   const gaps = during.slice(1).map((t, i) => t - during[i]!);
   assert.ok(during.length >= 10, `only ${during.length} frames during the scroll`);
-  assert.ok(Math.max(...gaps) < 100, `a ${Math.max(...gaps)} ms gap between frames mid-scroll`);
+  assert.ok(Math.max(...gaps) < 150, `a ${Math.max(...gaps)} ms gap between frames mid-scroll`);
   const nav = track.events.find((e) => e.kind === 'navigate');
   assert.ok(nav?.kind === 'navigate' && nav.url.endsWith('/next.html'));
   assert.deepEqual(
