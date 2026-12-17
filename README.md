@@ -1,7 +1,6 @@
-<h1 align="center">scriptcam</h1>
+<h1 align="center"><img src="docs/icon.svg" width="26" height="26" alt=""> scriptcam</h1>
 
-<p align="center"><strong>VHS for web apps.</strong><br>
-Write a Playwright script. Get a finished product video of your real app.</p>
+<p align="center">Write a Playwright script. Get a finished product video of your real app.</p>
 
 https://github.com/user-attachments/assets/37d05d37-05ae-4eed-bd69-db6463e48484
 
