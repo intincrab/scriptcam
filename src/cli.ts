@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ci } from './ci.ts';
 import { codegen } from './codegen.ts';
+import { findConfig, reloadModules } from './config.ts';
 import { doctor, formatCheck } from './doctor.ts';
 import { startEditor } from './editor.ts';
 import { exportHyperframes } from './hyperframes.ts';
@@ -85,6 +87,8 @@ Options:
                     time, so a busy machine can't drop frames (record, ci)
       --raw         Also write the unedited screen as raw.mp4 (record)
       --headed      Show the browser while recording (record)
+      --watch       record: film again whenever the take or scriptcam.config.ts
+                    changes; add --no-video for the fastest tries
       --no-video    Write frames and track.json only (record)
       --strict      Exit with code 2 when the take has issues (app errors,
                     blank pages, actions outside the window)
@@ -150,6 +154,7 @@ async function main(argv: string[]): Promise<number> {
       reset: { type: 'boolean' },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
+      watch: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -174,6 +179,9 @@ async function main(argv: string[]): Promise<number> {
       console.log(result.ok ? '\nReady to film.' : '\nFix the items marked ✗, then run scriptcam doctor again.');
     }
     return result.ok ? 0 : 1;
+  }
+  if (command === 'record' && values.watch && target) {
+    return watchTake(target, argv.filter((a) => a !== '--watch'), values.json ?? false);
   }
   if (command === 'login') {
     if (!target || !values.save) {
@@ -505,6 +513,60 @@ async function main(argv: string[]): Promise<number> {
     }
     return 1;
   }
+}
+
+/**
+ * `record --watch`: films the take, then again each time it or the project's
+ * scriptcam.config.ts changes. Changes during a take film once more after it.
+ * Only those two files are watched: Node keeps modules a take imports, so a
+ * helper changed beside it would still run as it was.
+ */
+async function watchTake(target: string, args: string[], json: boolean): Promise<number> {
+  const script = path.resolve(target);
+  const config = findConfig(path.dirname(script));
+  // Folders are watched rather than files, so an editor that saves by replacing the file is still seen.
+  const files = new Map<string, Set<string>>();
+  for (const file of [script, config]) {
+    if (!file) continue;
+    const names = files.get(path.dirname(file)) ?? new Set<string>();
+    names.add(path.basename(file));
+    files.set(path.dirname(file), names);
+  }
+  const say = (line: string) => (json ? undefined : console.log(line));
+
+  let running = false;
+  let again = false;
+  let timer: NodeJS.Timeout | undefined;
+  const film = async (): Promise<void> => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    do {
+      again = false;
+      reloadModules();
+      // A broken take is reported and watched on, so saving a fix films it.
+      await main(args).catch((err: unknown) => console.error(err instanceof Error ? err.message : String(err)));
+      say(`\nWatching ${path.relative(process.cwd(), script)}${config ? ` and ${path.relative(process.cwd(), config)}` : ''}. Press Ctrl+C to stop.`);
+    } while (again);
+    running = false;
+  };
+  const watchers: FSWatcher[] = [...files].map(([dir, names]) =>
+    watch(dir, (_event, name) => {
+      if (!name || !names.has(name)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        say(`\n${name} changed: filming again`);
+        void film();
+      }, 300);
+    }),
+  );
+  await film();
+  await new Promise<void>((resolve) => process.once('SIGINT', resolve));
+  clearTimeout(timer);
+  for (const w of watchers) w.close();
+  return 0;
 }
 
 /** Opens the system's browser, if there is one; the address is printed either way. */
