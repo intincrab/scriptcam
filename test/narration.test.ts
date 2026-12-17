@@ -63,13 +63,17 @@ test('the video has the lines as sound where they were said, and silence elsewhe
   loud('first line', a!.t + 100, 500, (db) => db > -30);
   loud('second line', b!.t + 300, 800, (db) => db > -30);
   loud('gap between', a!.end + 60, Math.max(60, b!.t - a!.end - 120), (db) => db < -60);
+  // Audio runs the whole video, so players and joins see one length.
+  assert.match(probe, /Audio: aac/);
+  const streamMs = (kind: 'a' | 'v') =>
+    Number(spawnSync('ffprobe', ['-v', 'error', '-select_streams', kind, '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout) * 1000;
+  const [audio, picture] = [streamMs('a'), streamMs('v')];
+  assert.ok(audio >= picture - 50, `audio ${Math.round(audio)} ms, video ${Math.round(picture)} ms`);
   // The quiet stretch after the last line runs to the end of the video, which comes soon after it
   // since idle time is sped up: listen to what there is, not past the end.
   const tail = Math.min(500, length - b!.end - 120);
   assert.ok(tail >= 60, `the video ends ${Math.round(length - b!.end)} ms after the last line`);
   loud('after', b!.end + 60, tail, (db) => db < -60);
-  // Audio runs the whole video, so players and joins see one length.
-  assert.match(probe, /Audio: aac/);
 });
 
 test('captions split long lines at sentences and play back to back', () => {
