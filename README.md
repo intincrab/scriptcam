@@ -3,6 +3,9 @@
 <p align="center"><strong>VHS for web apps.</strong><br>
 Write a Playwright script. Get a finished product video of your real app.</p>
 
+<p align="center"><img src="docs/wikipedia.gif" width="800" alt="scriptcam filming Wikipedia: the camera zooms in as &quot;Video tape&quot; is typed into the search box, Enter shows as a key chip, and the Videotape article scrolls into view"></p>
+<p align="center"><sub>Filmed by scriptcam from <a href="site/takes-src/wiki.take.ts"><code>wiki.take.ts</code></a>: search Wikipedia, then read.</sub></p>
+
 <p align="center"><a href="https://scriptcam.intincrab.com">scriptcam.intincrab.com</a>: takes it filmed, each beside its script</p>
 
 <p align="center">
