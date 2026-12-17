@@ -128,7 +128,7 @@ export async function ci(opts: CiOptions): Promise<CiResult> {
   const renderSlot = limiter(1);
   const takes = await Promise.all(opts.scripts.map((script) => slot(() => runTake(script, outRoot, opts, renderSlot))));
 
-  const failed = takes.some((t) => !t.ok || (opts.strict && t.issues.length > 0));
+  const failed = ciFailed(takes, opts.strict ?? false);
   const summary = summarize(takes, outRoot);
   const result: CiResult = { takes, changed: takes.some((t) => t.changed), failed, summary };
   await writeFile(path.join(outRoot, 'summary.md'), summary);
@@ -137,6 +137,10 @@ export async function ci(opts: CiOptions): Promise<CiResult> {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   return result;
 }
+
+/** A run fails when a take broke, or, with `strict`, when a take had issues. */
+export const ciFailed = (takes: Pick<CiTake, 'ok' | 'issues'>[], strict: boolean): boolean =>
+  takes.some((t) => !t.ok || (strict && t.issues.length > 0));
 
 /**
  * Takes recorded at once: Chrome is busy for about a core per take, and each browser
