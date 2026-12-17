@@ -1,0 +1,50 @@
+name: Bug report
+description: Something filmed, rendered or ran wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. The two outputs below show most problems straight away. **Remove anything private** (URLs, names, tokens) before you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+      placeholder: |
+        I ran `npx scriptcam record signup.take.ts`. I expected the camera to zoom in on the Sign up button, but it stayed zoomed out.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `npx scriptcam doctor`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: The failing command, run again with `--json`
+      description: For example `npx scriptcam record signup.take.ts --json`. If it says where a screenshot of the failing step is, please attach that too.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: take
+    attributes:
+      label: The smallest take or spec that shows it
+      description: Against a public site or `examples/demo-app`, if you can.
+      render: ts
+  - type: textarea
+    id: media
+    attributes:
+      label: Stills or video
+      description: Drag in `steps/sheet.jpg`, a frame, or a short clip if it shows the problem.
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15.4, Ubuntu 24.04, Windows 11…
+    validations:
+      required: true

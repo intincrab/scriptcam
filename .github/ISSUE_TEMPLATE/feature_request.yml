@@ -1,0 +1,22 @@
+name: Feature request
+description: An idea for scriptcam
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to make?
+      description: The video or workflow you're after, and where scriptcam gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you'd like it to work. A sketch of the take you'd write is ideal.
+      render: ts
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else
+      description: Workarounds you've tried, or other tools that do this well.

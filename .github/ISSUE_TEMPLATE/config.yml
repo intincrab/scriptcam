@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Security: private data reaching a frame or file"
+    url: mailto:exactlyajay.chauhan@gmail.com
+    about: Please report privacy and redaction problems by email, not in a public issue.
+  - name: Documentation
+    url: https://github.com/intincrab/scriptcam#readme
+    about: Options, outputs and examples are in the README.
