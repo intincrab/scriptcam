@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/icon.svg" width="26" height="26" alt=""> scriptcam</h1>
+<h1 align="center"><img src="docs/icon.svg" width="21" height="21" alt=""> scriptcam</h1>
 
 <p align="center">Write a Playwright script. Get a finished product video of your real app.</p>
 
