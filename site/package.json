@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev -p 3210",
     "build": "next build",
-    "start": "next start -p 3210"
+    "start": "next start -p 3210",
+    "deploy:cloudflare": "STATIC_EXPORT=1 SITE_URL=https://scriptcam.intincrab.com next build && cp worker.js out/_worker.js && cp routes.json out/_routes.json && npx -y wrangler@4 pages deploy --branch main --commit-dirty=true"
   },
   "dependencies": {
     "next": "^16.5.2",

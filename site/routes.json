@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/film.mp4", "/takes/*", "/layers/*"],
+  "exclude": []
+}

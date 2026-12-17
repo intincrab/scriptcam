@@ -1,5 +1,5 @@
-// Cloudflare's static hosting answers byte-range requests with the whole file, and Safari will not
-// play a video that way. This Worker runs only for the video paths and serves the requested bytes.
+// Cloudflare Pages answers byte-range requests with the whole file, and Safari will not
+// play a video that way. routes.json runs this only for the video paths, where it serves the requested bytes.
 export default {
   async fetch(request, env) {
     const res = await env.ASSETS.fetch(request);
