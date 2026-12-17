@@ -14,11 +14,12 @@ Docs: the package README (`node_modules/scriptcam/README.md`) or https://www.npm
 Check these once, and install what is missing:
 
 ```bash
-node --version            # 22.18 or later: takes are TypeScript and run as they are
-ffmpeg -version           # needed to render; brew install ffmpeg / apt install ffmpeg
 npm install --save-dev scriptcam
 npx playwright install chromium
+npx scriptcam doctor      # checks Node 22.18+, Chromium and FFmpeg, and prints the fix for each
 ```
+
+If the project has a `scriptcam.config.ts`, takes inherit its settings (base URL, sign-in, look, redactions); a take only sets what differs.
 
 Find out from the person, or the codebase, before writing anything:
 
@@ -177,7 +178,7 @@ export default defineReel({
 | Symptom | Fix |
 |---|---|
 | A step times out | The locator matched nothing or several things. Read `screenshot` from the JSON, then fix the locator. Don't add sleeps. |
-| `ffmpeg` not found | Install FFmpeg: rendering and `say()` need it. |
+| `ffmpeg` not found | Rendering and `say()` need it: install FFmpeg, or `npm install --save-dev ffmpeg-static`. `npx scriptcam doctor` confirms. |
 | Executable doesn't exist (Chromium) | `npx playwright install chromium` |
 | The video starts on a blank or loading page | Set `url` in the config, and `pause()` once the page settles. |
 | Jumpy scrolling | Use `scroll(dy)`. |

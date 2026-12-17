@@ -22,7 +22,7 @@ scriptcam films your app in Chrome while a script drives it, then edits the foot
 
 You also get a record of the take: every click, keystroke, scroll and page change, with the exact on-screen box of the element it touched, a still of every step, and a list of anything that went wrong. An agent that wrote the script can check one image instead of watching a video.
 
-> **Early release.** Needs Node 22.18 or later, and FFmpeg on your `PATH` for video.
+> **Early release.** Needs Node 22.18 or later, and FFmpeg for video: on your `PATH`, or `npm install --save-dev ffmpeg-static`. `npx scriptcam doctor` checks what you have and says how to fix what's missing.
 
 ## Quick start
 
@@ -137,7 +137,7 @@ Claude opens the app in a headless browser and explores it: it reads each page's
 
 - **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A link elsewhere is refused and Claude is told so. Text on the pages is treated as data, never as instructions.
 - **The take reads well.** It targets elements by role and label, types key by key, pauses after each action, and adds chapters and callouts. A password field reads `process.env.TAKE_PASSWORD`, never what was typed. `--narrate` lets it write `say()` lines too.
-- **It needs Claude API access.** Sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. It uses `claude-opus-5-5` at `--effort high` by default. A run prints the tokens it used and roughly what they cost.
+- **It needs the Claude SDK and API access.** The SDK isn't installed with scriptcam, since only `direct` uses it: `npm install --save-dev @anthropic-ai/sdk`. Then sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. It uses `claude-opus-5-5` at `--effort high` by default. A run prints the tokens it used and roughly what they cost.
 
 Claude only sees the pages it explores, through your browser, and acts on them. Point it at a test account or local data, not production.
 
@@ -159,7 +159,35 @@ Claude only sees the pages it explores, through your browser, and acts on them. 
 | `tail` | 1000 | How long to keep filming after the last step, ms |
 | `quality` | 92 | JPEG quality of captured frames |
 | `clock` | `'real'` | `'virtual'` steps the page's clock a frame at a time; see [How it works](#how-it-works) |
+| `fps` | 60 | Frame rate of the video; `--fps` overrides it |
 | `look` | — | How the video looks; see below |
+
+### Settings for every take
+
+Put what your takes share in `scriptcam.config.ts`, so it isn't repeated in each take or CI command:
+
+```ts
+import { defineConfig } from 'scriptcam';
+
+export default defineConfig({
+  baseURL: 'http://localhost:3000',
+  storageState: 'auth.json',
+  viewport: { width: 1440, height: 900 },
+  redact: ['.api-key', '[data-email]'],
+  fps: 30,
+  look: { background: 'brand/bg.jpg' },
+});
+```
+
+It takes every option above except `url` and `label`, which belong to each take. A take uses the nearest config at or above its folder, up to the project's root (the first folder with a `package.json` or `.git`). Paths in it are relative to the config. A take's own settings win: `look` and `voice` are merged key by key, `redact` lists are joined, and a take with its own `baseURL` isn't served the config's `serve` folder.
+
+### Filming while you write
+
+```bash
+npx scriptcam record signup.take.ts --watch --no-video
+```
+
+`--watch` films the take, then again each time you save it or `scriptcam.config.ts`. With `--no-video` each try skips rendering, and `steps/sheet.jpg` shows whether every step landed. Drop `--no-video` to see the video each time. Helpers the take imports are read once; restart the watch after changing one.
 
 ### The look
 
@@ -435,11 +463,12 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `scriptcam direct "<goal>" --url <url>` | Claude explores the app, writes the take, films it and checks it |
 | `scriptcam recapture <out>` | Film a take recorded with `--dom` again from its DOM, with other text, CSS or redactions |
 | `scriptcam hyperframes <out> <project>` | Write a take into a HyperFrames project |
+| `scriptcam doctor` | Check Node, Chromium, FFmpeg and the config, and say how to fix what's missing |
 
 | Flag | |
 |---|---|
 | `-o, --out <dir>` | Output folder. Default `out/<name>`, or `out` for `ci` |
-| `--fps <n>` | Frame rate of the video. Default 60 |
+| `--fps <n>` | Frame rate of the video. Default the take's `fps`, then 60 |
 | `--gif` | Also write a GIF |
 | `--walkthrough` | Also write `walkthrough.html` (`record`, `render`, `reel`) |
 | `--clock real\|virtual` | Override the take's clock (`record`, `ci`) |
@@ -450,6 +479,7 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `--raw` | Also write the unedited screen as `raw.mp4` (`record`) |
 | `--headed` | Show the browser while recording |
 | `--no-video` | Write frames and `track.json` only (`record`) |
+| `--watch` | Film again each time the take or `scriptcam.config.ts` changes (`record`) |
 | `--json` | Print one JSON object, for agents: steps, issues, and a screenshot path when a step fails |
 | `--name <id>` · `--width <px>` | The scene's id and width (`hyperframes`) |
 | `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`) |
@@ -630,6 +660,15 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 - Film two windows live, side by side. Today a side-by-side clip plays takes that were filmed apart.
 
 ## Recent changes
+
+**Unreleased**
+
+- **`scriptcam.config.ts`**: the look, viewport, sign-in, redactions and frame rate for every take in one place.
+- **`record --watch`**: films the take again each time you save it.
+- **`scriptcam doctor`**: checks Node, Chromium, FFmpeg and the config, and says how to fix each one.
+- **FFmpeg from npm**: when FFmpeg isn't on your `PATH`, the optional `ffmpeg-static` package is used. `SCRIPTCAM_FFMPEG` picks a binary.
+- **A smaller install**: the Claude SDK is now an optional peer dependency, installed only for `scriptcam direct`.
+- **Tests on every push and pull request**, on Linux and macOS.
 
 **0.4.0**
 
