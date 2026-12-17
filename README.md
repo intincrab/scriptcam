@@ -110,6 +110,22 @@ Besides `page` and `context`, a take gets:
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
 | `say(text, { wait })` | Speaks a line over the video, with captions. See [Narration](#narration). |
 
+### Filming a Playwright test
+
+```bash
+npx scriptcam record tests/signup.spec.ts
+npx scriptcam record tests/billing.spec.ts --grep "upgrades to Pro"
+```
+
+A spec written for Playwright Test films as it is, with no changes. scriptcam finds the nearest `playwright.config`, takes `baseURL`, `viewport` and `storageState` from its `use` and the spec's `test.use`, and runs the test with the page it films:
+
+- **Fixtures, hooks and page objects work.** `test.extend`, `beforeEach`, `afterAll`, `test.describe`, `expect`, and helpers imported without a file extension run as they do under Playwright Test. Fixtures are set up only when the test uses them, and torn down after it.
+- **`test.step()` becomes a chapter.** Each step is a `mark()`: a chapter in the video and a label on the step sheet.
+- **One test per video.** With several tests in the file, `--grep` picks one by its title, a regex matched against the full title such as `billing › upgrades to Pro`. The video goes to `out/<spec>-<grep>`. Skipped tests are left out, and `test.only` is respected.
+- **A failing `expect` fails the take**, with a screenshot of the moment it failed, the same as a take that throws.
+
+It films in Chromium only, with scriptcam's own `slowMo` and timing, so tests that depend on `projects`, other browsers, retries or `webServer` need those set up by hand: start the app first, and pick the project's settings with `test.use`. Specs can't call `mark()`, `say()` or `callout()`; to add those, copy the test's body into a take.
+
 ### Recording a take by clicking
 
 ```bash
@@ -453,6 +469,7 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | | |
 |---|---|
 | `scriptcam record <take>` | Film a take and render it |
+| `scriptcam record <spec> [-g <title>]` | Film a test from a Playwright spec as it is |
 | `scriptcam render <out>` | Render an earlier recording again, with a different look |
 | `scriptcam reel <reel>` | Film the takes a reel names and join them |
 | `scriptcam ci <take>...` | Film several takes and compare each with a baseline |
@@ -484,6 +501,7 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `--name <id>` · `--width <px>` | The scene's id and width (`hyperframes`) |
 | `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`) |
 | `--port <n>` · `--no-open` | The editor's port, and print its address instead of opening it (`edit`) |
+| `-g, --grep <title>` | The test of a spec to film, a regex matched against its full title (`record`) |
 | `--dom` | Also save the page's DOM as `dom.json`, for `recapture` (`record`) |
 | `--replace <a=b>` · `--css <file>` · `--redact <sel>` · `--redact-style blur\|block` · `--reset` | What to change (`recapture`) |
 | `--url <url>` · `--take <file>` | Where to start, and the take to write; default `<out>/direct.take.ts` (`direct`) |
@@ -653,7 +671,6 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Roadmap
 
-- Run an existing `*.spec.ts` directly.
 - `window()` on the virtual clock.
 - Transitions other than a crossfade, and a music bed that dips under the voice.
 - Callouts, captions and the voice in the Remotion and HyperFrames adapters.
@@ -663,6 +680,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 **Unreleased**
 
+- **Film a Playwright test as it is**: `scriptcam record tests/signup.spec.ts` runs a spec with its fixtures, hooks, page objects and `playwright.config` settings. `test.step()` becomes a chapter, and `--grep` picks a test.
 - **`scriptcam.config.ts`**: the look, viewport, sign-in, redactions and frame rate for every take in one place.
 - **`record --watch`**: films the take again each time you save it.
 - **`scriptcam doctor`**: checks Node, Chromium, FFmpeg and the config, and says how to fix each one.

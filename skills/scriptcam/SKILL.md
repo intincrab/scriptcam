@@ -21,6 +21,8 @@ npx scriptcam doctor      # checks Node 22.18+, Chromium and FFmpeg, and prints 
 
 If the project has a `scriptcam.config.ts`, takes inherit its settings (base URL, sign-in, look, redactions); a take only sets what differs.
 
+If the project already has Playwright tests that walk through the flow, film one as it is before writing a take: `npx scriptcam record tests/x.spec.ts --grep "<test title>" --json`. Its `test.step()` titles become chapters. Write a take when the video needs `say()`, callouts or a different pace.
+
 Find out from the person, or the codebase, before writing anything:
 
 - **Where the app runs.** A dev server URL (start it if it isn't running), a deployed URL, or a folder of static files.

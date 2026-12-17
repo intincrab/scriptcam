@@ -113,7 +113,7 @@ export interface CiOptions {
   threshold?: number;
 }
 
-export const takeName = (script: string) => path.basename(script).replace(/(\.take)?\.[cm]?[jt]s$/, '');
+export const takeName = (script: string) => path.basename(script).replace(/(\.take|\.spec|\.test)?\.[cm]?[jt]sx?$/, '');
 
 /** Records every take, compares each with the baseline, and writes summary.md and ci.json. */
 export async function ci(opts: CiOptions): Promise<CiResult> {

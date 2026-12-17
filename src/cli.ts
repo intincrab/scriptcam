@@ -25,6 +25,7 @@ const HELP = `scriptcam ${VERSION}: film a Playwright script as a product video
 
 Usage:
   scriptcam record <script.take.ts> [options]   film the script, then render it
+  scriptcam record <file.spec.ts> [-g <title>]  film a test from a Playwright spec as it is
   scriptcam render <out-dir> [options]          render an earlier recording again
   scriptcam ci <script.take.ts>... [options]    film several takes, compare each with a
                                                 baseline, write out/summary.md and ci.json
@@ -66,6 +67,7 @@ Options:
       --narrate     direct: let the take speak, in the computer's voice
       --allow-origin <url>  direct: another site it may visit, such as a sign-in
                     page (repeatable)
+  -g, --grep <text> record: the test of a spec to film, by its title (a regex)
       --dom         record: also save the page's DOM (dom.json) for recapture
       --replace <a=b>   recapture: show b wherever the page said a (repeatable)
       --css <file>  recapture: add this stylesheet to every page
@@ -155,6 +157,7 @@ async function main(argv: string[]): Promise<number> {
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       watch: { type: 'boolean' },
+      grep: { type: 'string', short: 'g' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -407,10 +410,11 @@ async function main(argv: string[]): Promise<number> {
       const outDir = path.resolve(target);
       // The take's or reel's look, for the accent colour and background, if the script is still there.
       const reelJson = await readFile(path.join(outDir, 'reel.json'), 'utf8').catch(() => undefined);
-      const script = reelJson
-        ? path.resolve(outDir, (JSON.parse(reelJson) as { script: string }).script)
-        : path.resolve(outDir, (JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track).script);
-      const look = await (reelJson ? loadReel(script).then((r) => r.look) : loadTake(script).then((t) => t.config.look)).catch(() => undefined);
+      const filmed = reelJson
+        ? (JSON.parse(reelJson) as { script: string; test?: undefined })
+        : (JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track);
+      const script = path.resolve(outDir, filmed.script);
+      const look = await (reelJson ? loadReel(script).then((r) => r.look) : loadTake(script, filmed.test ? { test: filmed.test } : {}).then((t) => t.config.look)).catch(() => undefined);
       const result = await writeWalkthrough({ outDir, ...(look ? { look } : {}) });
       if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
       else console.log(`Wrote a walkthrough of ${result.screens} screens (${(result.bytes / 1024 / 1024).toFixed(1)} MB)\n  page   ${rel(result.file)}`);
@@ -451,7 +455,7 @@ async function main(argv: string[]): Promise<number> {
       const outDir = path.resolve(target);
       const track = JSON.parse(await readFile(path.join(outDir, 'track.json'), 'utf8')) as Track;
       // Use the take's look and frame rate, if the script is still where it was.
-      const cfg = await loadTake(path.resolve(outDir, track.script))
+      const cfg = await loadTake(path.resolve(outDir, track.script), track.test ? { test: track.test } : {})
         .then((t) => t.config)
         .catch(() => undefined);
       const look = cfg?.look;
@@ -469,12 +473,16 @@ async function main(argv: string[]): Promise<number> {
       return exitFor(result.steps);
     }
 
-    const name = path.basename(target).replace(/(\.take)?\.[cm]?[jt]s$/, '');
+    const base = path.basename(target).replace(/(\.take|\.spec|\.test)?\.[cm]?[jt]sx?$/, '');
+    // Each test of a spec films into a folder of its own.
+    const slug = values.grep?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const name = slug ? `${base}-${slug}` : base;
     const result = await record({
       script: target,
       outDir: values.out ?? path.join('out', name),
       ...(fps ? { fps } : {}),
       ...(clock ? { clock } : {}),
+      ...(values.grep !== undefined ? { test: values.grep } : {}),
       headed: values.headed ?? false,
       noVideo: values['no-video'] ?? false,
       raw: values.raw ?? false,

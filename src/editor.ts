@@ -54,7 +54,7 @@ const TYPES: Record<string, string> = {
 export async function startEditor(opts: EditorOptions): Promise<Editor> {
   const outDir = path.resolve(opts.outDir);
   const first = await readOriginal(outDir);
-  const take = await loadTake(path.resolve(outDir, first.script)).catch(() => undefined);
+  const take = await loadTake(path.resolve(outDir, first.script), first.test ? { test: first.test } : {}).catch(() => undefined);
   const look = opts.look ?? take?.config.look ?? {};
   const voice = opts.voice ?? take?.config.voice;
   const token = randomBytes(16).toString('hex');

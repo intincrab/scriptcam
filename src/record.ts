@@ -17,6 +17,7 @@ import { scrubMessage } from './scrub.ts';
 import { Narrator } from './narration.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
+import { importCollecting, specTake } from './spec.ts';
 import type { PageProblem, PointOptions, Take, TargetInfo, Track, WindowOptions } from './types.ts';
 import { VERSION } from './version.ts';
 
@@ -49,6 +50,8 @@ export interface RecordOptions {
   dom?: boolean;
   /** Overrides the take's `clock`. */
   clock?: 'real' | 'virtual';
+  /** For a Playwright spec with several tests: the one to film, matched against its full title. */
+  test?: string;
   /**
    * Runs the render, after the browser has closed. `ci` passes a shared queue here so
    * that takes record side by side but render one at a time: a render uses every core.
@@ -96,21 +99,25 @@ export class TakeError extends Error {
 /**
  * Loads a take, with the settings of the nearest `scriptcam.config.ts` under its own.
  * Pass `shared: false` for the take's settings alone.
+ *
+ * A Playwright spec works too: its test (the only one, or the one `test` matches) is
+ * the take, with playwright.config's `use` and the spec's `test.use` as its settings.
+ * `title` is then the test's full title.
  */
-export async function loadTake(script: string, opts: { shared?: boolean } = {}): Promise<Take> {
-  const mod: { default?: unknown } = await import(moduleUrl(script));
-  const take = mod.default as Partial<Take> | undefined;
-  if (!take || typeof take.run !== 'function' || typeof take.config !== 'object') {
-    throw new Error(`${script} must \`export default defineTake(...)\``);
-  }
+export async function loadTake(script: string, opts: { shared?: boolean; test?: string } = {}): Promise<Take & { title?: string }> {
+  const { mod, tests } = await importCollecting(moduleUrl(script));
+  let take = mod.default as (Partial<Take> & { title?: string }) | undefined;
+  const isTake = !!take && typeof take.run === 'function' && typeof take.config === 'object';
+  if (!isTake && tests.length) take = await specTake(path.resolve(script), tests, opts.test);
+  else if (!isTake) throw new Error(`${script} must \`export default defineTake(...)\`, or be a Playwright spec with a test() in it`);
   const configFile = opts.shared === false ? undefined : findConfig(path.dirname(path.resolve(script)));
   if (!configFile) return take as Take;
-  return { config: mergeConfig(await loadConfig(configFile), take.config), run: take.run };
+  return { config: mergeConfig(await loadConfig(configFile), take!.config!), run: take!.run!, ...(take!.title ? { title: take!.title } : {}) };
 }
 
 export async function record(opts: RecordOptions): Promise<RecordResult> {
   const scriptPath = path.resolve(opts.script);
-  const take = await loadTake(scriptPath);
+  const take = await loadTake(scriptPath, opts.test !== undefined ? { test: opts.test } : {});
   const cfg = take.config;
   const viewport = cfg.viewport ?? { width: 1280, height: 800 };
   const dpr = cfg.deviceScaleFactor ?? 2;
@@ -397,6 +404,7 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
       version: 1,
       tool: { name: 'scriptcam', version: VERSION },
       script: path.relative(outDir, scriptPath),
+      ...(take.title ? { test: take.title } : {}),
       startedAt: new Date(t0).toISOString(),
       durationMs,
       viewport,

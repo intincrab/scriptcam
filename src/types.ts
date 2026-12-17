@@ -280,6 +280,8 @@ export interface Track {
   version: 1;
   tool: { name: 'scriptcam'; version: string };
   script: string;
+  /** Set when the script is a Playwright spec: the full title of the test that was filmed. */
+  test?: string;
   startedAt: string;
   durationMs: number;
   viewport: Size;
