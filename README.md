@@ -717,4 +717,4 @@ The source is TypeScript and runs without a build step on Node 22.18 or later. `
 
 ## License
 
-MIT
+[MIT](LICENSE)
