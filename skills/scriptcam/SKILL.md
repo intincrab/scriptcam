@@ -19,7 +19,7 @@ npx playwright install chromium
 npx scriptcam doctor      # checks Node 22.18+, Chromium and FFmpeg, and prints the fix for each
 ```
 
-If the project has a `scriptcam.config.ts`, takes inherit its settings (base URL, sign-in, look, redactions); a take only sets what differs.
+If the project has a `scriptcam.config.ts`, takes inherit its settings (base URL, sign-in, look, redactions); a take only sets what differs. If it has none, `npx scriptcam init <app url>` writes one and a first take.
 
 If the project already has Playwright tests that walk through the flow, film one as it is before writing a take: `npx scriptcam record tests/x.spec.ts --grep "<test title>" --json`. Its `test.step()` titles become chapters. Write a take when the video needs `say()`, callouts or a different pace.
 

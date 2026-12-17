@@ -29,9 +29,13 @@ You also get a record of the take: every click, keystroke, scroll and page chang
 ```bash
 npm install --save-dev scriptcam
 npx playwright install chromium
+npx scriptcam init http://localhost:3000   # a scriptcam.config.ts and takes/hello.take.ts
+npx scriptcam record takes/hello.take.ts
 ```
 
-Write a take, `hello.take.ts`:
+`init` writes the shared settings, a first take that films your page as it is, and adds `out/` to `.gitignore`. It never overwrites a file that's already there. Already have Playwright tests? Film one as it is: `npx scriptcam record tests/signup.spec.ts`. See [Playwright tests](#filming-a-playwright-test).
+
+Or write a take by hand, `hello.take.ts`:
 
 ```ts
 import { defineTake } from 'scriptcam';
@@ -468,6 +472,7 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 
 | | |
 |---|---|
+| `scriptcam init [url]` | Write `scriptcam.config.ts` and a first take, `takes/hello.take.ts` |
 | `scriptcam record <take>` | Film a take and render it |
 | `scriptcam record <spec> [-g <title>]` | Film a test from a Playwright spec as it is |
 | `scriptcam render <out>` | Render an earlier recording again, with a different look |
@@ -681,6 +686,7 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 **Unreleased**
 
 - **Film a Playwright test as it is**: `scriptcam record tests/signup.spec.ts` runs a spec with its fixtures, hooks, page objects and `playwright.config` settings. `test.step()` becomes a chapter, and `--grep` picks a test.
+- **`scriptcam init`**: writes `scriptcam.config.ts` and a first take, and adds `out/` to `.gitignore`, so starting is one command.
 - **`scriptcam.config.ts`**: the look, viewport, sign-in, redactions and frame rate for every take in one place.
 - **`record --watch`**: films the take again each time you save it.
 - **`scriptcam doctor`**: checks Node, Chromium, FFmpeg and the config, and says how to fix each one.

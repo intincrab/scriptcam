@@ -9,6 +9,7 @@ import { codegen } from './codegen.ts';
 import { findConfig, reloadModules } from './config.ts';
 import { doctor, formatCheck } from './doctor.ts';
 import { startEditor } from './editor.ts';
+import { formatInit, init } from './init.ts';
 import { exportHyperframes } from './hyperframes.ts';
 import { login } from './login.ts';
 import { loadTake, record, TakeError } from './record.ts';
@@ -24,6 +25,8 @@ import { VERSION } from './version.ts';
 const HELP = `scriptcam ${VERSION}: film a Playwright script as a product video
 
 Usage:
+  scriptcam init [url]                          write scriptcam.config.ts and a first take,
+                                                takes/hello.take.ts, to film url
   scriptcam record <script.take.ts> [options]   film the script, then render it
   scriptcam record <file.spec.ts> [-g <title>]  film a test from a Playwright spec as it is
   scriptcam render <out-dir> [options]          render an earlier recording again
@@ -182,6 +185,17 @@ async function main(argv: string[]): Promise<number> {
       console.log(result.ok ? '\nReady to film.' : '\nFix the items marked ✗, then run scriptcam doctor again.');
     }
     return result.ok ? 0 : 1;
+  }
+  if (command === 'init') {
+    try {
+      const result = await init({ dir: process.cwd(), ...(target ? { url: target } : {}) });
+      if (values.json) console.log(JSON.stringify({ ok: true, ...result }));
+      else console.log(formatInit(result));
+      return 0;
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      return 1;
+    }
   }
   if (command === 'record' && values.watch && target) {
     return watchTake(target, argv.filter((a) => a !== '--watch'), values.json ?? false);
