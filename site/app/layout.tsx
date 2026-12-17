@@ -39,6 +39,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Cloudflare Web Analytics: page views and visits, with no cookies. The token is public by design. */}
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "f9f10607d0d34081903b5c4c1165753a"}'
+        />
       </head>
       <body>{children}</body>
     </html>
