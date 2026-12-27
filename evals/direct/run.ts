@@ -158,10 +158,12 @@ interface DirectJson {
   usage: { costUsd?: number; requests: number; outputTokens: number };
 }
 
-async function director(ask: string, url: string, dir: string): Promise<Outcome> {
-  const args = [path.join(repo, 'src/cli.ts'), 'direct', ask, '--url', url, '-o', path.join(dir, 'out'), '--engine', 'claude-code'];
+async function director(ask: string, url: string, dir: string, commit: string): Promise<Outcome> {
+  // The installed copy, so that editing src/ while the benchmark runs changes nothing.
+  const cwd = await environment('scriptcam', commit);
+  const args = [path.join(cwd, 'node_modules/scriptcam/dist/cli.js'), 'direct', ask, '--url', url, '-o', path.join(dir, 'out'), '--engine', 'claude-code'];
   args.push('--model', values.model, '--effort', values.effort, '--json');
-  const { lines, timedOut } = await runCommand(process.execPath, args, repo, path.join(dir, 'transcript.log'));
+  const { lines, timedOut } = await runCommand(process.execPath, args, cwd, path.join(dir, 'transcript.log'));
   if (timedOut) return { stopped: 'ran out of time' };
   const r = parse<DirectJson>(lines.at(-1));
   if (!r.usage) return { stopped: 'failed' };
@@ -172,7 +174,8 @@ const commit = (await exec('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo 
 const { tasks } = (await import(path.join(here, values.split === 'heldout' ? 'tasks-heldout.ts' : 'tasks-tune.ts'))) as { tasks: Task[] };
 const wanted = values.task?.split(',');
 const arms = ARMS.filter((a) => values.arm.split(',').includes(a));
-for (const a of arms) if (a !== 'direct') await environment(a, commit);
+if ((await exec('git', ['status', '--porcelain', 'src', 'skills'], { cwd: repo })).stdout.trim()) throw new Error('commit the changes in src/ and skills/ first: a result has to belong to a commit');
+for (const a of arms) await environment(a === 'raw' ? 'raw' : 'scriptcam', commit);
 
 const queue: { arm: Arm; task: Task; trial: number }[] = [];
 for (let trial = 1; trial <= Number(values.trials); trial++) {
@@ -192,7 +195,7 @@ async function one({ arm, task, trial }: (typeof queue)[number]): Promise<void> 
   const started = Date.now();
   try {
     const ask = brief(task.goal, url);
-    const { video, ...o } = arm === 'direct' ? await director(ask, url, dir) : await claudeCode(arm, ask, dir, commit);
+    const { video, ...o } = arm === 'direct' ? await director(ask, url, dir, commit) : await claudeCode(arm, ask, dir, commit);
     const wallS = Math.round((Date.now() - started) / 1000);
     const ledger = app.ledger();
     await writeFile(path.join(dir, 'ledger.json'), JSON.stringify(ledger, null, 1));
