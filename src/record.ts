@@ -15,6 +15,8 @@ import { DOM_BINDING, domRecorder, type DomCapture, type DomEvent } from './dom.
 import { pageInstrument, redactCss, redactPage } from './instrument.ts';
 import { scrubMessage } from './scrub.ts';
 import { Narrator } from './narration.ts';
+import { smoothDrag } from './drag.ts';
+import { settle, Traffic } from './settle.ts';
 import { smoothScroll } from './scroll.ts';
 import { serveStatic, type StaticServer } from './serve.ts';
 import { importCollecting, specTake } from './spec.ts';
@@ -213,8 +215,10 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
     const note = (p: Omit<PageProblem, 't'>) => {
       if (problems.length < MAX_PROBLEMS) problems.push({ ...p, message: scrubMessage(p.message).slice(0, 300), at: now() });
     };
+    const traffic = new Map<Page, Traffic>();
     const watch = (p: Page): void => {
       tabs.set(p, tabs.size);
+      traffic.set(p, new Traffic(p));
       p.on('pageerror', (err) => note({ kind: 'exception', message: err.message }));
       p.on('console', (msg) => {
         // Chrome echoes every failed request to the console; the response handler has it already.
@@ -370,6 +374,17 @@ export async function record(opts: RecordOptions): Promise<RecordResult> {
           await switching;
           const p = filmed();
           await smoothScroll(await input(p), p, pointer(), dy, scrollOpts, virtual);
+        },
+        drag: async (from, to, o = {}) => {
+          await switching;
+          const p = from.page();
+          await smoothDrag(await input(p), p, from, to, o, virtual ?? { now: () => performance.now(), wait });
+        },
+        // settle() waits for the tab on camera.
+        settle: async (o) => {
+          await switching;
+          const p = filmed();
+          await settle(p, traffic.get(p) ?? new Traffic(p), wait, o);
         },
       });
     } catch (err) {
