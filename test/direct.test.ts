@@ -36,7 +36,7 @@ test('compileTake writes safe Playwright calls with readable pacing', () => {
   assert.equal(passwords, 1);
   assert.match(code, /^import \{ defineTake \} from "scriptcam";/);
   assert.match(code, /\/\/ Written by `scriptcam direct` for: Show the inbox \/\/ and more\n/);
-  assert.match(code, /\{ baseURL: "https:\/\/app\.example\.com", url: "\/inbox\?tab=all", viewport: \{"width":1000,"height":700\} \}/);
+  assert.match(code, /\{ baseURL: "https:\/\/app\.example\.com", url: "\/inbox\?tab=all", look: \{"speedUpIdle":[^)]*, viewport: \{"width":1000,"height":700\} \}/);
   assert.ok(code.includes('page.getByPlaceholder("Search").pressSequentially("it\'s \\"quoted\\"\\n", { delay: 80 })'));
   assert.ok(code.includes("page.getByLabel(\"Password\").fill(process.env.TAKE_PASSWORD ?? '')"));
   assert.ok(!code.includes('hunter2'));
@@ -80,6 +80,7 @@ test('compileTake repeats what the rehearsal learned', () => {
     ],
     facts: [{ replaces: true, reads: 0 }, { whole: true }, { opensTab: true, nth: 1, reads: 80 }, {}, {}, {}, {}],
   });
+  assert.match(code, /look: \{"speedUpIdle":\{"minIdle":3400,"keepAfter":2600\}\}/);
   assert.match(code, /redact: \["#key"\], redactStyle: "block"/);
   assert.match(code, /getByLabel\("Name"\)\.selectText\(\);\n +await page\.getByLabel\("Name"\)\.pressSequentially\("New"/);
   assert.match(code, /getByLabel\("Due"\)\.fill\("2026-03-01"\)/);

@@ -372,6 +372,8 @@ export function compileTake(src: TakeSource): { code: string; actions: number; p
   // The end is what a viewer remembers.
   body.push('await pause(1800);');
   const config: Record<string, Json> = { baseURL: start.origin, url: start.pathname + start.search + start.hash };
+  // The pauses are there to read by: only what is longer, such as slow loading, is sped up.
+  config.look = { speedUpIdle: { minIdle: 3400, keepAfter: 2600 } };
   if (src.viewport) config.viewport = { width: src.viewport.width, height: src.viewport.height };
   if (src.storageState) config.storageState = src.storageState;
   if (src.hide?.length) {
