@@ -40,7 +40,7 @@ Find out from the person, or the codebase, before writing anything:
 
 Don't claim the video is good without looking at the step sheet.
 
-`npx scriptcam direct "<goal>" --url <url>` runs this same loop on its own through the Claude API, for a person who wants a video without an agent session, or in a script. It needs `ant auth login` or `ANTHROPIC_API_KEY`, and costs API tokens: offer it, don't run it unasked. Its take lands in `out/direct/direct.take.ts`, and you can tidy it like any other.
+`npx scriptcam direct "<goal>" --url <url>` runs this same loop on its own, for a person who wants a video without an agent session, or in a script. It uses the Claude API (`ANTHROPIC_API_KEY`, or `ant auth login` with `--engine api`) or else the person's Claude Code sign-in, and either costs them usage: offer it, don't run it unasked. Give it `--reset-data <POST URL or command>` when the app's data can be put back. Its take lands in `out/direct/direct.take.ts`, and you can tidy it like any other.
 
 ## Writing a take
 
@@ -85,6 +85,8 @@ Rules that make the video read well:
 | `mark(label)` | Names a moment: a chapter, and a point reels trim to |
 | `pause(ms)` | Holds the camera still |
 | `scroll(dy, { at, duration })` | Scrolls like a trackpad |
+| `drag(from, to)` | Drags an element onto another, or by `{ dx, dy }`, in one smooth move |
+| `settle()` | Waits until nothing is loading and the page has stopped changing; put it before the `pause()` on a result |
 | `say(text, { wait })` | Speaks a line, with captions; the take waits until it's said unless `wait: false` |
 | `callout(locator, text, { ms, wait })` | Rings an element with a note |
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element |

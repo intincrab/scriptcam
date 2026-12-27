@@ -112,6 +112,8 @@ Besides `page` and `context`, a take gets:
 | `mark(label)` | Names a moment. Reels trim to marks, and steps carry them. |
 | `pause(ms)` | Holds the camera still. |
 | `scroll(dy, { at, duration, dx })` | Scrolls like a trackpad, eased over half a second or more. Use it rather than a loop of `page.mouse.wheel`, which `slowMo` turns into a jump every few hundred milliseconds. |
+| `drag(from, to, { duration })` | Drags an element onto another, or by `{ dx, dy }`, in one smooth move. |
+| `settle({ quiet, timeout })` | Waits until nothing is loading and the page has stopped changing, so the `pause()` after it shows the result and not a spinner. |
 | `window({ label, storageState, url })` | Opens a second browser window as another user. See [Tabs and windows](#tabs-and-windows). |
 | `callout(locator, text, { ms, wait })` | Rings an element and puts a note beside it. See [Pointing at things](#pointing-at-things). |
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
@@ -156,11 +158,25 @@ npx scriptcam direct "Show how to create a project and invite a teammate" --url 
 npx scriptcam direct "Tour the billing page" --url https://app.example.com/billing --storage auth.json
 ```
 
-Claude opens the app in a headless browser and explores it: it reads each page's accessibility tree, looks at screenshots, and clicks and types to find the way through. Then it writes the take and films it. It reads the step sheet that comes back, as you would, and films again when a step failed or the video doesn't show the goal well, up to `--max-rounds` times. The result is an ordinary take in `out/direct/direct.take.ts`, filmed in `out/direct/`, to keep and adjust by hand like any other.
+Claude works out the flow in a headless browser: it reads each page's accessibility tree and tries several steps at a time. Then it hands scriptcam the list of steps to film. It looks at the step sheet that comes back, and films again if something is wrong, up to `--max-rounds` times. The result is an ordinary take in `out/direct/direct.take.ts`, filmed in `out/direct/`, to keep and adjust by hand like any other.
 
-- **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A link elsewhere is refused and Claude is told so. Text on the pages is treated as data, never as instructions.
-- **The take reads well.** It targets elements by role and label, types key by key, pauses after each action, and adds chapters and callouts. A password field reads `process.env.TAKE_PASSWORD`, never what was typed. `--narrate` lets it write `say()` lines too.
-- **It needs the Claude SDK and API access.** The SDK isn't installed with scriptcam, since only `direct` uses it: `npm install --save-dev @anthropic-ai/sdk`. Then sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. It uses `claude-opus-5-5` at `--effort high` by default. A run prints the tokens it used and roughly what they cost.
+Claude decides what to show. scriptcam does the rest, the same way every time:
+
+- **It rehearses first.** The whole flow runs from the start page before anything is filmed, and the last screen has to show the texts Claude named as proof. A flow that breaks isn't filmed.
+- **It starts from fresh data.** Trying a flow out changes the app. `--reset-data` says how to put it back, before each fresh try, rehearsal and film: a URL to POST to, or a shell command such as `"npm run db:seed"`. Without it, Claude is told when the data has changed.
+- **It paces the video.** Text is typed key by key, every step waits for the page to settle, and results stay up long enough to read. A password field reads `process.env.TAKE_PASSWORD`, never what was typed.
+- **It hides keys.** Values that look like keys or tokens are kept from Claude and covered in the film. That's a guess from their shape, so check the video before you share it.
+- **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A click on something like Delete, Cancel or Pay is stopped unless your goal mentions it or Claude confirms the goal needs it. Text on the pages is treated as data, never as instructions.
+- **It has limits and keeps a record.** It stops at about `--max-cost` dollars (default 5), and `out/direct/direct.trace.jsonl` holds every step it took and what it was told.
+
+It runs on either of these, and `--engine` picks one:
+
+| Engine | Needs |
+|---|---|
+| `api` | The Claude SDK, `npm install --save-dev @anthropic-ai/sdk`, and `ANTHROPIC_API_KEY` or `ant auth login` |
+| `claude-code` | [Claude Code](https://claude.com/claude-code), installed and signed in. Used by default when it's there and `ANTHROPIC_API_KEY` isn't set. It only gets the tools above: no files, no shell |
+
+It uses `claude-opus-5-6` at `--effort medium` by default. A run prints the tokens it used and roughly what they cost.
 
 Claude only sees the pages it explores, through your browser, and acts on them. Point it at a test account or local data, not production.
 
