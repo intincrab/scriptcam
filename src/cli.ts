@@ -63,11 +63,14 @@ Options:
       --viewport <WxH>  codegen: the browser's size in CSS px (default: 1280x800)
       --url <url>   direct: the page to start on
       --take <file> direct: the take to write (default: <out>/direct.take.ts)
-      --model <id>  direct: the Claude model (default: claude-opus-5-5)
-      --effort <e>  direct: low, medium, high, xhigh or max (default: high)
+      --model <id>  direct: the Claude model (default: claude-opus-5-6)
+      --effort <e>  direct: low, medium, high, xhigh or max (default: medium)
       --engine <e>  direct: api (the Claude API) or claude-code (your Claude Code sign-in)
       --max-rounds <n>  direct: times it may film the take (default: 3)
-      --max-steps <n>   direct: actions while exploring (default: 80)
+      --max-steps <n>   direct: steps it may try before filming (default: 80)
+      --max-cost <usd>  direct: stop at about this cost (default: 5)
+      --reset-data <how>  direct: puts the app's data back before each try and film: a URL
+                        to POST to, or a shell command
       --narrate     direct: let the take speak, in the computer's voice
       --allow-origin <url>  direct: another site it may visit, such as a sign-in
                     page (repeatable)
@@ -151,6 +154,8 @@ async function main(argv: string[]): Promise<number> {
       engine: { type: 'string' },
       'max-rounds': { type: 'string' },
       'max-steps': { type: 'string' },
+      'max-cost': { type: 'string' },
+      'reset-data': { type: 'string' },
       narrate: { type: 'boolean' },
       'allow-origin': { type: 'string', multiple: true },
       dom: { type: 'boolean' },
@@ -268,6 +273,11 @@ async function main(argv: string[]): Promise<number> {
       console.error('--max-rounds and --max-steps must be whole numbers from 1');
       return 1;
     }
+    const maxCost = values['max-cost'] === undefined ? undefined : Number(values['max-cost']);
+    if (maxCost !== undefined && !(maxCost > 0)) {
+      console.error(`--max-cost must be a number of dollars, got ${values['max-cost']}`);
+      return 1;
+    }
     const { direct, loadClaudeSdk, pickEngine } = await import('./direct.ts');
     const engine = values.engine ?? pickEngine();
     if (engine !== 'api' && engine !== 'claude-code') {
@@ -293,6 +303,8 @@ async function main(argv: string[]): Promise<number> {
         ...(effort ? { effort } : {}),
         ...(maxRounds ? { maxRounds } : {}),
         ...(maxSteps ? { maxSteps } : {}),
+        ...(maxCost ? { maxCostUsd: maxCost } : {}),
+        ...(values['reset-data'] ? { reset: values['reset-data'] } : {}),
         narrate: values.narrate ?? false,
         allowOrigins: values['allow-origin'] ?? [],
         headed: values.headed ?? false,
@@ -302,9 +314,10 @@ async function main(argv: string[]): Promise<number> {
       if (values.json) {
         console.log(JSON.stringify(result));
       } else {
-        console.log(result.approved ? `Done: ${result.summary ?? 'the take is filmed'}` : 'Stopped before Claude called the take done.');
+        console.log(result.approved ? `Done: ${result.summary ?? 'the take is filmed'}` : `Stopped early: ${result.stopped}.`);
         console.log(`  take   ${rel(result.take)}`);
         if (result.video) console.log(`  video  ${rel(result.video)}`);
+        console.log(`  trace  ${rel(result.trace)}`);
         const u = result.usage;
         console.log(
           `  usage  ${u.requests} requests, ${u.inputTokens + u.cacheWriteTokens + u.cacheReadTokens} tokens in (${u.cacheReadTokens} from cache), ${u.outputTokens} out${u.costUsd !== undefined ? `, about $${u.costUsd.toFixed(2)}` : ''}`,

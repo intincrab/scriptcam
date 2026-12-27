@@ -17,6 +17,7 @@ function session(over: Partial<Session> = {}): { s: Session; lines: string[]; or
     tools: [{ name: 'slow', description: 'Waits.', input_schema: { type: 'object' } }],
     first: [{ type: 'text', text: 'Hello' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } }],
     maxTurns: 5,
+    maxCostUsd: 1,
     usage,
     log: (l) => lines.push(l),
     runTool: async (name, input) => {

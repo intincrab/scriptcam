@@ -47,6 +47,8 @@ export interface Session {
   first: Block[];
   /** Model turns the run may take. */
   maxTurns: number;
+  /** Where to stop spending, US dollars. The API engine leaves it to `finished`. */
+  maxCostUsd: number;
   usage: DirectUsage;
   log: (line: string) => void;
   runTool(name: string, input: unknown): Promise<ToolReply>;
@@ -68,7 +70,7 @@ export interface DirectorClient {
 }
 
 /** Models that take the server-side refusal fallback. */
-const FALLBACK_MODELS = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 
 /** Talks to the Claude API itself, one request per turn. */
 export function apiEngine(client: DirectorClient): Engine {
@@ -215,7 +217,7 @@ export function claudeCodeEngine(command = 'claude'): Engine {
       await writeFile(config, JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'http', url: tools.url, headers: { Authorization: `Bearer ${tools.token}` } } } }), { mode: 0o600 });
       const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--model', s.model, '--effort', s.effort];
       args.push('--system-prompt', s.system, '--tools', '', '--strict-mcp-config', '--mcp-config', config, '--allowedTools', `mcp__${MCP_NAME}`);
-      args.push('--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--max-turns', String(s.maxTurns));
+      args.push('--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--max-turns', String(s.maxTurns), '--max-budget-usd', String(s.maxCostUsd));
       const child = spawn(command, args, {
         cwd: dir,
         stdio: ['pipe', 'pipe', 'pipe'],
