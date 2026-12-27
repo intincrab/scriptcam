@@ -75,7 +75,7 @@ export async function doctor(opts: { cwd?: string } = {}): Promise<DoctorResult>
     name: 'Claude SDK',
     ok: sdk,
     optional: true,
-    detail: sdk ? 'installed, for scriptcam direct' : 'not installed; only scriptcam direct needs it',
+    detail: sdk ? 'installed, for scriptcam direct with an API key' : 'not installed; scriptcam direct needs it with an API key, not with Claude Code',
     ...(sdk ? {} : { fix: 'npm install --save-dev @anthropic-ai/sdk' }),
   });
 
