@@ -20,7 +20,7 @@ export interface Target {
 }
 
 export const STEP_KINDS = [
-  'click', 'dblclick', 'hover', 'fill', 'press', 'select', 'check', 'uncheck', 'drag', 'upload', 'goto', 'back', 'close_tab', 'scroll', 'wait_for',
+  'click', 'dblclick', 'hover', 'fill', 'type', 'press', 'select', 'check', 'uncheck', 'drag', 'upload', 'goto', 'back', 'close_tab', 'scroll', 'wait_for',
   'pause', 'mark', 'callout', 'say',
 ] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
@@ -31,7 +31,7 @@ export interface FilmStep {
   target?: Target;
   /** drag: what to drop it on. */
   to?: Target;
-  /** fill: the text; press: the key ("Enter", "Meta+K"); select: the option's label; goto: a URL or path; upload: the file's name. */
+  /** fill, type: the text; press: the key ("Enter", "Meta+K"); select: the option's label; goto: a URL or path; upload: the file's name. */
   value?: string;
   /** mark: the chapter; callout: the note; say: the line spoken; upload: what the file holds. */
   text?: string;
@@ -59,7 +59,7 @@ export interface StepFacts {
 
 const BY = ['role', 'label', 'placeholder', 'text', 'testId', 'css'] as const;
 const NEEDS_TARGET = new Set(['click', 'dblclick', 'hover', 'fill', 'select', 'check', 'uncheck', 'drag', 'upload', 'wait_for', 'callout']);
-const NEEDS_VALUE = new Set(['fill', 'press', 'select', 'goto', 'upload']);
+const NEEDS_VALUE = new Set(['fill', 'type', 'press', 'select', 'goto', 'upload']);
 const NEEDS_TEXT = new Set(['mark', 'callout', 'say']);
 /** Locators that point at a password field: the take reads TAKE_PASSWORD instead. */
 const PASSWORD = /password|passwort|contraseña|mot de passe|passcode|\bpin\b/i;
@@ -232,6 +232,20 @@ export interface TakeSource {
   importFrom?: string;
 }
 
+/** Runs in the page: puts the text cursor after what a field or a rich-text editor holds. */
+export function cursorToEnd(el: HTMLElement | SVGElement): void {
+  el.focus();
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    el.setSelectionRange(el.value.length, el.value.length);
+    return;
+  }
+  getSelection()?.selectAllChildren(el);
+  getSelection()?.collapseToEnd();
+}
+/** The same, written into a take. */
+const CURSOR_TO_END =
+  '(el) => { el.focus(); if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el.setSelectionRange(el.value.length, el.value.length); getSelection()?.selectAllChildren(el); getSelection()?.collapseToEnd(); }';
+
 /** Long enough to read what a step changed, and over a second for anything worth reading. */
 function hold(f: StepFacts | undefined): number {
   if (!f) return 1300;
@@ -336,6 +350,11 @@ export function compileTake(src: TakeSource): { code: string; actions: number; p
         act(`${target}.pressSequentially(${q(s.value!)}, { delay: ${delay} })`, Math.max(700, hold(f)));
         return;
       }
+      case 'type':
+        // Moved by script: a key such as End would show in the video, and differs per system.
+        if (s.target) body.push(`await ${target}.evaluate(${CURSOR_TO_END});`);
+        act(`${tab}.keyboard.type(${q(s.value!)}, { delay: ${s.value!.length > 60 ? 30 : 80} })`, Math.max(700, hold(f)));
+        return;
       case 'press':
         act(s.target ? `${target}.press(${q(s.value!)})` : `${tab}.keyboard.press(${q(s.value!)})`);
         return;

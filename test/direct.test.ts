@@ -242,7 +242,7 @@ async function notesApp(): Promise<{ url: string; notes: string[]; resets: () =>
       res.writeHead(200, { 'content-type': 'text/html' }).end(`<title>Notes</title><h1>Notes</h1><ul>${notes.map((n) => `<li>${n}</li>`).join('')}</ul>
 <p>Token <code id="tok">zq_live_51HxT9bQ2mKfW7Lr0PvC</code></p>
 <button onclick="if(confirm('Add it?'))setTimeout(()=>fetch('/add',{method:'POST'}).then(()=>location.reload()),300)">Add note</button>
-<button onclick="fetch('/delete',{method:'POST'})">Delete everything</button><a href="https://evil.example/">Partner</a>`);
+<div contenteditable role="textbox" aria-label="Memo">Hi <b>Ada</b></div><button onclick="fetch('/delete',{method:'POST'})">Delete everything</button><a href="https://evil.example/">Partner</a>`);
       return;
     }
     res.writeHead(200).end('{}');
@@ -274,11 +274,12 @@ test('direct puts the data back, hides keys, asks before deleting and stays on t
       },
       (p) => {
         assert.match(text(results(p)[0]!), /1\. click button "Add note": the browser asked confirm "Add it\?" and got OK\nStopped\. .*"Delete everything" looks hard to take back/);
-        return use('try', { steps: [{ do: 'click', target: { by: 'role', value: 'link', name: 'Partner' } }] });
+        return use('try', { steps: [{ do: 'type', target: { by: 'role', value: 'textbox', name: 'Memo' }, value: ', call' }, { do: 'type', value: ' me' }, { do: 'click', target: { by: 'role', value: 'link', name: 'Partner' } }] });
       },
       (p) => {
         assert.match(text(results(p)[0]!), /https:\/\/evil\.example is outside the app/);
-        return use('film', { steps: [{ do: 'click', target: button('Add note'), dialog: 'accept' }], proof: ['Second'] });
+        assert.match(text(results(p)[0]!), /The editor "Memo" holds: "Hi Ada, call me"/);
+        return use('film', { steps: [{ do: 'type', target: { by: 'role', value: 'textbox', name: 'Memo' }, value: ' now' }, { do: 'click', target: button('Add note'), dialog: 'accept' }], proof: ['Second'] });
       },
       (p) => {
         assert.match(text(results(p)[0]!), /Filmed \(1 of 3\): every step ran and the proof is on the last screen/);
@@ -292,6 +293,7 @@ test('direct puts the data back, hides keys, asks before deleting and stays on t
     assert.equal(app.resets(), 3);
     assert.equal(app.deletes(), 0);
     assert.match(readFileSync(result.take, 'utf8'), /redact: \["#tok"\]/);
+    assert.match(readFileSync(result.take, 'utf8'), /"Memo" \}\)\.evaluate\(\(el\) => .*\n +await page\.keyboard\.type\(" now", \{ delay: 80 \}\)/);
     assert.ok(!readFileSync(result.trace, 'utf8').includes('51HxT9bQ2mKfW7Lr0PvC'));
   } finally {
     await app.close();

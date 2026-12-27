@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { chromium, type Browser, type BrowserContext, type Dialog, type Locator, type Page } from 'playwright';
-import { describeTarget, locate, uploadFile, type FilmStep, type StepFacts, type Target } from './direct-take.ts';
+import { cursorToEnd, describeTarget, locate, uploadFile, type FilmStep, type StepFacts, type Target } from './direct-take.ts';
 import { smoothDrag } from './drag.ts';
 import { smoothScroll } from './scroll.ts';
 import { settle, Traffic } from './settle.ts';
@@ -142,7 +142,8 @@ export class Stage {
       const r = route.request();
       if (r.isNavigationRequest() && r.frame().parentFrame() === null && !this.isAllowed(r.url())) {
         this.refused = new URL(r.url()).origin;
-        await route.abort('blockedbyclient');
+        // "No content" cancels the navigation and leaves the page as it was; an abort would show an error page.
+        await route.fulfill({ status: 204 });
       } else await route.fallback();
     });
     this.context.on('page', (p) => this.watch(p));
@@ -186,6 +187,11 @@ export class Stage {
     const p = this.page;
     for (const s of await p.evaluate(findSecrets).catch(() => [])) this.secrets.set(s.value, s);
     const parts = [await p.locator('body').ariaSnapshot({ timeout: ACTION_TIMEOUT }).catch((err: Error) => `(no snapshot: ${err.message.split('\n')[0]})`)];
+    // The tree leaves out what is written in a rich-text editor.
+    const editors = await p
+      .evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[contenteditable]:not([contenteditable="false"])')).filter((e) => !e.parentElement?.isContentEditable && e.getClientRects().length > 0).map((e) => ({ name: e.getAttribute('aria-label') ?? '', text: e.innerText.trim() })))
+      .catch(() => []);
+    for (const e of editors.slice(0, 5)) parts.push(`The editor${e.name ? ` "${e.name}"` : ''} holds: ${e.text ? JSON.stringify(e.text.slice(0, 2000)) : 'nothing'}`);
     const frames = p.locator('iframe:visible');
     for (let i = 0; i < Math.min(5, await frames.count()); i++) {
       const el = frames.nth(i);
@@ -344,6 +350,10 @@ export class Stage {
         }
         break;
       }
+      case 'type':
+        if (loc) await loc.evaluate(cursorToEnd);
+        await p.keyboard.type(s.value!);
+        break;
       case 'press':
         if (loc) await loc.press(s.value!, { timeout });
         else await p.keyboard.press(s.value!);
