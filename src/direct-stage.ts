@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { chromium, type Browser, type BrowserContext, type Dialog, type Locator, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Dialog, type Locator, type Page, type Request } from 'playwright';
 import { cursorToEnd, describeTarget, locate, uploadFile, type FilmStep, type StepFacts, type Target } from './direct-take.ts';
 import { smoothDrag } from './drag.ts';
 import { smoothScroll } from './scroll.ts';
@@ -61,6 +61,15 @@ export async function resetData(how: string): Promise<void> {
     child.on('close', resolve);
   });
   if (code !== 0) throw new Error(`--reset-data: \`${how}\` failed (exit code ${code})${err.trim() ? `: ${err.trim()}` : ''}`);
+}
+
+/** Whether a navigation is the tab's own and not an iframe's. A new tab's first request comes before its frame exists. */
+function isTopLevel(r: Request): boolean {
+  try {
+    return r.frame().parentFrame() === null;
+  } catch {
+    return true;
+  }
 }
 
 /** Runs in the page: values that look like keys or tokens, with a selector for each. */
@@ -140,7 +149,7 @@ export class Stage {
     // A link that leaves the app is stopped before it loads, not taken back afterwards.
     await this.context.route('**/*', async (route) => {
       const r = route.request();
-      if (r.isNavigationRequest() && r.frame().parentFrame() === null && !this.isAllowed(r.url())) {
+      if (r.isNavigationRequest() && isTopLevel(r) && !this.isAllowed(r.url())) {
         this.refused = new URL(r.url()).origin;
         // "No content" cancels the navigation and leaves the page as it was; an abort would show an error page.
         await route.fulfill({ status: 204 });
@@ -275,7 +284,11 @@ export class Stage {
     this.answer = s.dialog ?? 'dismiss';
     const facts = await this.perform(s);
     if (s.do !== 'callout') await this.settle();
-    if (this.refused) throw new StepError(this.refusal(this.refused));
+    if (this.refused) {
+      // A refused link that opens a new tab leaves an empty one.
+      for (const p of this.tabs.slice(tabs)) await p.close();
+      throw new StepError(this.refusal(this.refused));
+    }
     if (this.tabs.length > tabs) facts.opensTab = true;
     this.snapshot = await this.read();
     const old = new Set(before.split('\n').map((l) => l.trim()));

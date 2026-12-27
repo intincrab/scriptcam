@@ -322,3 +322,55 @@ test('without a reset, direct says the data was changed, and a run over its budg
     await app.close();
   }
 });
+
+test('direct tries and films uploads, dates, menus, drags, iframes and new tabs', { timeout: 120_000 }, async () => {
+  const pages: Record<string, string> = {
+    '/': `<title>Kit</title><style>.b{display:inline-block;width:120px;height:50px;background:#ddd;margin:8px}</style>
+<label>File <input type="file" onchange="this.files[0].text().then(t=>out.textContent='Got '+this.files[0].name+': '+t)"></label><p id="out"></p>
+<label>Due <input type="date" onchange="due.textContent='Due '+this.value"></label><p id="due"></p>
+<label>Size <select onchange="chosen.textContent='Size '+this.value"><option>Small</option><option>Large</option></select></label><p id="chosen"></p>
+<div class="b" id="card">Card</div><div class="b" id="bin">Shelf</div><p id="moved"></p>
+<iframe id="pay" src="/frame" title="Extras" width="300" height="70"></iframe>
+<a href="/report" target="_blank">Report</a> <a href="https://evil.example/" target="_blank">Elsewhere</a>
+<script>card.onpointerdown=(e)=>{e.preventDefault();onpointerup=(u)=>{onpointerup=null;if(document.elementFromPoint(u.clientX,u.clientY)===bin)moved.textContent='Card shelved'}}</script>`,
+    '/frame': `<button onclick="this.textContent='Extra added'">Add extra</button>`,
+    '/report': `<title>Report</title><h1>Report ready</h1>`,
+  };
+  const server = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(pages[req.url!] ?? ''));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const inTab = [
+      { do: 'upload', target: { by: 'label', value: 'File' }, value: 'people.csv', text: 'Ada' },
+      { do: 'fill', target: { by: 'label', value: 'Due' }, value: '2027-03-01' },
+      { do: 'select', target: { by: 'label', value: 'Size' }, value: 'Large' },
+      { do: 'drag', target: { by: 'text', value: 'Card', exact: true }, to: { by: 'text', value: 'Shelf' } },
+      { do: 'click', target: { by: 'role', value: 'button', name: 'Add extra', frame: '#pay' } },
+    ];
+    const open = { do: 'click', target: { by: 'role', value: 'link', name: 'Report' } };
+    const client = scripted([
+      () => use('try', { steps: inTab }),
+      (p) => {
+        const t = text(results(p)[0]!);
+        for (const s of ['Got people.csv: Ada', 'Due 2027-03-01', 'Size Large', 'Card shelved', 'Extra added', '"frame": "#pay"']) assert.ok(t.includes(s), `${s} is missing from:\n${t}`);
+        return use('try', { steps: [{ do: 'click', target: { by: 'role', value: 'link', name: 'Elsewhere' } }] });
+      },
+      (p) => {
+        const t = text(results(p)[0]!);
+        assert.match(t, /https:\/\/evil\.example is outside the app/);
+        assert.match(t, /Title: Kit/);
+        assert.doesNotMatch(t, /This is tab 2/);
+        return use('film', { steps: [...inTab, open], proof: ['Report ready'] });
+      },
+      (p) => {
+        assert.match(text(results(p)[0]!), /Filmed \(1 of 3\): every step ran and the proof is on the last screen/);
+        return use('done', { summary: 'Everything.' });
+      },
+    ]);
+    const result = await direct({ goal: 'Fill in the kit', url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, outDir: path.join(out, 'kit'), client });
+    assert.equal(result.approved, true);
+    assert.match(readFileSync(result.take, 'utf8'), /const \[tab2\] = await Promise\.all/);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
