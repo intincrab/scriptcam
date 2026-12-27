@@ -14,8 +14,9 @@ export interface Milestone {
 
 export interface Task {
   id: string;
-  /** `tune` tasks are looked at while improving the harness; `heldout` ones only at the end. */
-  split: 'tune' | 'heldout';
+  /** `tune` tasks are looked at while improving the harness; `heldout` ones only at the end,
+   * and `heldout2` ones after what the first held-out run showed was fixed. */
+  split: 'tune' | 'heldout' | 'heldout2';
   app: EvalApp;
   /** Path to start on. */
   start: string;

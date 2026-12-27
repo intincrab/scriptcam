@@ -1,6 +1,6 @@
 // Runs the contestants on the tasks and scores what they make.
 //
-//   node evals/direct/run.ts --label baseline [--split tune|heldout] [--task a,b]
+//   node evals/direct/run.ts --label baseline [--split tune|heldout|heldout2] [--task a,b]
 //     [--arm raw,scriptcam,direct] [--trials 1] [--model claude-sonnet-5-6] [--effort medium] [--jobs 3]
 //
 // raw        Claude Code with Playwright and FFmpeg, no scriptcam
@@ -171,7 +171,7 @@ async function director(ask: string, url: string, dir: string, commit: string): 
 }
 
 const commit = (await exec('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo })).stdout.trim();
-const { tasks } = (await import(path.join(here, values.split === 'heldout' ? 'tasks-heldout.ts' : 'tasks-tune.ts'))) as { tasks: Task[] };
+const { tasks } = (await import(path.join(here, `tasks-${values.split}.ts`))) as { tasks: Task[] };
 const wanted = values.task?.split(',');
 const arms = ARMS.filter((a) => values.arm.split(',').includes(a));
 if ((await exec('git', ['status', '--porcelain', 'src', 'skills'], { cwd: repo })).stdout.trim()) throw new Error('commit the changes in src/ and skills/ first: a result has to belong to a commit');

@@ -12,7 +12,7 @@ import type { Task } from './task.ts';
 
 const here = import.meta.dirname;
 const want = process.argv.slice(2);
-const files = ['tasks-tune.ts', 'tasks-heldout.ts'].filter((f) => existsSync(path.join(here, f)));
+const files = ['tasks-tune.ts', 'tasks-heldout.ts', 'tasks-heldout2.ts'].filter((f) => existsSync(path.join(here, f)));
 const tasks = (await Promise.all(files.map(async (f) => ((await import(path.join(here, f))) as { tasks: Task[] }).tasks))).flat();
 
 // EVAL_URL is read when a take is loaded, so each one runs in a process of its own.
