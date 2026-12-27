@@ -63,16 +63,6 @@ The [full write-up](evals/direct/README.md) has the first scores, a run with a s
 
 ## Quick start
 
-> **The `direct` described here isn't on npm yet.** npm has 0.5.0, with an earlier version that does far worse on the same benchmark. Until the next release, run it from source:
->
-> ```bash
-> git clone https://github.com/intincrab/scriptcam.git && cd scriptcam
-> npm install && npm run build && npx playwright install chromium
-> node src/cli.ts direct "Show how to invite a teammate" --url http://localhost:3000
-> ```
-
-From npm, once that release is out:
-
 ```bash
 npm install --save-dev scriptcam
 npx playwright install chromium
@@ -763,12 +753,13 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
-**Unreleased**
+**0.6.0**
 
 - **`scriptcam direct` does more of the work itself.** It tries several steps at once, rehearses the flow before filming, puts the app's data back with `--reset-data`, hides keys, and stops risky clicks. It can also drag, upload files, answer the browser's own dialogs, and work in iframes, new tabs and rich-text editors.
 - **`direct` runs on a Claude Code sign-in** as well as the API (`--engine`), stops at `--max-cost`, and writes a trace of every step. The default is now `claude-opus-5-6` at medium effort.
 - **[A benchmark against plain Claude Code](evals/direct/README.md)**: the same pass rate on eight unseen tasks, at about 40% of the cost.
 - **`drag()` and `settle()`** in takes: a smooth drag, and a wait until the page has stopped loading and changing.
+- **Works in a project made with `npm init`.** Takes, specs, configs and reels failed to load when `package.json` said `"type": "commonjs"`, which npm now writes.
 
 **0.5.0**
 
