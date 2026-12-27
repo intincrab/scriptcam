@@ -176,7 +176,7 @@ It runs on either of these, and `--engine` picks one:
 | `api` | The Claude SDK, `npm install --save-dev @anthropic-ai/sdk`, and `ANTHROPIC_API_KEY` or `ant auth login` |
 | `claude-code` | [Claude Code](https://claude.com/claude-code), installed and signed in. Used by default when it's there and `ANTHROPIC_API_KEY` isn't set. It only gets the tools above: no files, no shell |
 
-It uses `claude-opus-5-6` at `--effort medium` by default. A run prints the tokens it used and roughly what they cost.
+It uses `claude-opus-5-6` at `--effort medium` by default. A run prints the tokens it used and roughly what they cost. On the same tasks and model it costs less than half of what plain Claude Code does: [see the benchmark](evals/direct/README.md).
 
 Claude only sees the pages it explores, through your browser, and acts on them. Point it at a test account or local data, not production.
 
