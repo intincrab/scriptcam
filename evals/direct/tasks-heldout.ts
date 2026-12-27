@@ -39,7 +39,8 @@ export const tasks: Task[] = [
     start: '/',
     goal: 'Make a short video that shows how to chase a late payment: filter the invoices to the overdue ones, open the one with the largest amount and send its customer a reminder.',
     shows: [
-      { name: 'the overdue invoices', all: ['Overdue', 'Northpass Freight', /\b16 invoices/i], seconds: 0.5 },
+      { name: 'the overdue invoices', all: ['Overdue', /\b16 invoices/i], seconds: 0.5 },
+      { name: 'the largest one', all: ['Northpass Freight', '$8,420.00'], seconds: 0.5 },
       { name: 'the reminder before it is sent', all: ['Send a reminder', 'ap@northpassfreight.example'], seconds: 0.5 },
       { name: 'the reminder was sent', all: ['Northpass Freight', 'Reminder sent to ap@northpassfreight.example'] },
     ],
