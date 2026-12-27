@@ -1,3 +1,5 @@
+import type { DragOptions, DragTo } from './drag.ts';
+import type { SettleOptions } from './settle.ts';
 import type { BrowserContext, Locator, Page } from 'playwright';
 import type { LookOptions } from './look.ts';
 import type { VoiceOptions } from './narration.ts';
@@ -106,6 +108,16 @@ export interface TakeContext {
    * which slowMo turns into a jump every few hundred ms.
    */
   scroll: (dy: number, opts?: ScrollOptions) => Promise<void>;
+  /**
+   * Drags an element onto another one, or by a distance, in one smooth move:
+   * `drag(card, doneColumn)`, `drag(handle, { dx: 120, dy: 0 })`.
+   */
+  drag: (from: Locator, to: DragTo, opts?: DragOptions) => Promise<void>;
+  /**
+   * Waits until the page has nothing left to load and has stopped changing, so that a
+   * `pause()` after it shows the result and not a spinner.
+   */
+  settle: (opts?: SettleOptions) => Promise<void>;
   /**
    * Draws a ring around the element and a note next to it, such as "Counts per
    * person". The element is scrolled into view first; the camera frames it.

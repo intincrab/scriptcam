@@ -53,7 +53,7 @@ export default defineTake({ url: 'https://example.com' }, async ({ page, pause }
 npx scriptcam record hello.take.ts
 ```
 
-Or skip writing it: `npx scriptcam codegen https://example.com -o hello.take.ts` opens a browser, and the clicks you make become the take. See [Recording a take by clicking](#recording-a-take-by-clicking). Or ask Claude: `npx scriptcam direct "Show how to invite a teammate" --url http://localhost:3000` explores the app, writes the take, films it and checks the result. See [Letting Claude direct](#letting-claude-direct).
+Or skip writing it: `npx scriptcam codegen https://example.com -o hello.take.ts` opens a browser, and the clicks you make become the take. See [Recording a take by clicking](#recording-a-take-by-clicking). Or ask Claude: `npx scriptcam direct "Show how to invite a teammate" --url http://localhost:3000` works out the flow, rehearses it, films it and checks the result. See [Letting Claude direct](#letting-claude-direct).
 
 Takes are TypeScript and run as they are, with no build step. That writes `out/hello/`:
 
@@ -84,7 +84,7 @@ Takes are TypeScript and run as they are, with no build step. That writes `out/h
 - **Edited videos.** A reel joins takes, title cards and side-by-side clips, with cuts or crossfades.
 - **Fixes without filming again.** Trim, turn zooms off, rename chapters and retype captions in a local editor; it renders again in a few seconds.
 - **The page, changeable after filming.** Film with `--dom` and change the app's text, colours or what's hidden later, from the recording alone.
-- **A director.** `scriptcam direct` has Claude explore your app, write the take, film it, look at the result and film it again until it's right.
+- **A director.** Give `scriptcam direct` a goal in plain words. Claude finds the way through your app; scriptcam rehearses it, films it and has Claude check the result.
 - **Click-through walkthroughs.** The same take as one HTML page the viewer clicks through, step by step.
 - **Speed.** A 28-second video renders in about 4 seconds on a 10-core Mac.
 
@@ -112,6 +112,8 @@ Besides `page` and `context`, a take gets:
 | `mark(label)` | Names a moment. Reels trim to marks, and steps carry them. |
 | `pause(ms)` | Holds the camera still. |
 | `scroll(dy, { at, duration, dx })` | Scrolls like a trackpad, eased over half a second or more. Use it rather than a loop of `page.mouse.wheel`, which `slowMo` turns into a jump every few hundred milliseconds. |
+| `drag(from, to, { duration })` | Drags an element onto another, or by `{ dx, dy }`, in one smooth move. |
+| `settle({ quiet, timeout })` | Waits until nothing is loading and the page has stopped changing, so the `pause()` after it shows the result and not a spinner. |
 | `window({ label, storageState, url })` | Opens a second browser window as another user. See [Tabs and windows](#tabs-and-windows). |
 | `callout(locator, text, { ms, wait })` | Rings an element and puts a note beside it. See [Pointing at things](#pointing-at-things). |
 | `spotlight(locator, { text, ms, wait })` | Dims the page around an element. |
@@ -154,13 +156,28 @@ Lines it doesn't know, such as a popup, are kept as Playwright wrote them. The r
 ```bash
 npx scriptcam direct "Show how to create a project and invite a teammate" --url http://localhost:3000
 npx scriptcam direct "Tour the billing page" --url https://app.example.com/billing --storage auth.json
+npx scriptcam direct "Show how to add a task" --url http://localhost:3000 --reset-data "npm run db:seed"
 ```
 
-Claude opens the app in a headless browser and explores it: it reads each page's accessibility tree, looks at screenshots, and clicks and types to find the way through. Then it writes the take and films it. It reads the step sheet that comes back, as you would, and films again when a step failed or the video doesn't show the goal well, up to `--max-rounds` times. The result is an ordinary take in `out/direct/direct.take.ts`, filmed in `out/direct/`, to keep and adjust by hand like any other.
+Claude works out the flow in a headless browser: it reads each page's accessibility tree and tries several steps at a time. Then it hands scriptcam the list of steps to film. It looks at the step sheet that comes back, and films again if something is wrong, up to `--max-rounds` times. The result is an ordinary take in `out/direct/direct.take.ts`, filmed in `out/direct/`, to keep and adjust by hand like any other.
 
-- **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A link elsewhere is refused and Claude is told so. Text on the pages is treated as data, never as instructions.
-- **The take reads well.** It targets elements by role and label, types key by key, pauses after each action, and adds chapters and callouts. A password field reads `process.env.TAKE_PASSWORD`, never what was typed. `--narrate` lets it write `say()` lines too.
-- **It needs the Claude SDK and API access.** The SDK isn't installed with scriptcam, since only `direct` uses it: `npm install --save-dev @anthropic-ai/sdk`. Then sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. It uses `claude-opus-5-5` at `--effort high` by default. A run prints the tokens it used and roughly what they cost.
+Claude decides what to show. scriptcam does the rest, the same way every time:
+
+- **It rehearses first.** The whole flow runs from the start page before anything is filmed, and the last screen has to show the texts Claude named as proof. A flow that breaks isn't filmed. When trying it out changed the app's data and there's no `--reset-data`, it films without a rehearsal, so as not to change the data again.
+- **It starts from fresh data.** Trying a flow out changes the app. `--reset-data` says how to put it back, before each fresh try, rehearsal and film: a URL to POST to, or a shell command such as `"npm run db:seed"`. Without it, Claude is told when the data has changed.
+- **It paces the video.** Text is typed key by key, every step waits for the page to settle, and results stay up long enough to read. A password field reads `process.env.TAKE_PASSWORD`, never what was typed.
+- **It hides keys.** Values that look like keys or tokens are kept from Claude and covered in the film. That's a guess from their shape, so check the video before you share it.
+- **It stays on your app.** The browser can only visit the start page's site, plus any `--allow-origin` you give it, such as a sign-in page. A click on something like Delete, Cancel or Pay is stopped unless your goal mentions it or Claude confirms the goal needs it. Text on the pages is treated as data, never as instructions.
+- **It has limits and keeps a record.** It stops at about `--max-cost` dollars (default 5), and `out/direct/direct.trace.jsonl` holds every step it took and what it was told.
+
+It runs on either of these, and `--engine` picks one:
+
+| Engine | Needs |
+|---|---|
+| `api` | The Claude SDK, `npm install --save-dev @anthropic-ai/sdk`, and `ANTHROPIC_API_KEY` or `ant auth login` |
+| `claude-code` | [Claude Code](https://claude.com/claude-code), installed and signed in. Used by default when it's there and `ANTHROPIC_API_KEY` isn't set. There, Claude only gets scriptcam's own tools: no files, no shell |
+
+It uses `claude-opus-5-6` at `--effort medium` by default. A run prints the tokens it used and roughly what they cost. On the same tasks and model it costs less than half of what plain Claude Code does: [see the benchmark](evals/direct/README.md).
 
 Claude only sees the pages it explores, through your browser, and acts on them. Point it at a test account or local data, not production.
 
@@ -485,7 +502,7 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `scriptcam walkthrough <out>` | Write `walkthrough.html` from an earlier take or reel |
 | `scriptcam codegen <url>` | Click through an app; the steps are written as a take |
 | `scriptcam edit <out>` | Open an editor for a filmed take: trim, zooms, chapters, text, look |
-| `scriptcam direct "<goal>" --url <url>` | Claude explores the app, writes the take, films it and checks it |
+| `scriptcam direct "<goal>" --url <url>` | Claude works out the flow; it's rehearsed, filmed and checked |
 | `scriptcam recapture <out>` | Film a take recorded with `--dom` again from its DOM, with other text, CSS or redactions |
 | `scriptcam hyperframes <out> <project>` | Write a take into a HyperFrames project |
 | `scriptcam doctor` | Check Node, Chromium, FFmpeg and the config, and say how to fix what's missing |
@@ -507,14 +524,16 @@ Other agents that read `SKILL.md` files take the same folder. For one that doesn
 | `--watch` | Film again each time the take or `scriptcam.config.ts` changes (`record`) |
 | `--json` | Print one JSON object, for agents: steps, issues, and a screenshot path when a step fails |
 | `--name <id>` · `--width <px>` | The scene's id and width (`hyperframes`) |
-| `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`) |
+| `--storage <file>` · `--viewport <WxH>` | Start signed in, and the browser's size (`codegen`, `direct`) |
 | `--port <n>` · `--no-open` | The editor's port, and print its address instead of opening it (`edit`) |
 | `-g, --grep <title>` | The test of a spec to film, a regex matched against its full title (`record`) |
 | `--dom` | Also save the page's DOM as `dom.json`, for `recapture` (`record`) |
 | `--replace <a=b>` · `--css <file>` · `--redact <sel>` · `--redact-style blur\|block` · `--reset` | What to change (`recapture`) |
 | `--url <url>` · `--take <file>` | Where to start, and the take to write; default `<out>/direct.take.ts` (`direct`) |
-| `--model <id>` · `--effort <level>` | Default `claude-opus-5-5` and `high` (`direct`) |
-| `--max-rounds <n>` · `--max-steps <n>` | Films it may make (3) and actions while exploring (80) (`direct`) |
+| `--engine api\|claude-code` | How to reach Claude: the API, or your Claude Code sign-in (`direct`) |
+| `--model <id>` · `--effort <level>` | Default `claude-opus-5-6` and `medium` (`direct`) |
+| `--reset-data <how>` | Puts the app's data back before each try and film: a URL to POST to, or a shell command (`direct`) |
+| `--max-rounds <n>` · `--max-steps <n>` · `--max-cost <usd>` | Films it may make (3), steps it may try first (80), and about what it may cost (5) (`direct`) |
 | `--narrate` · `--allow-origin <url>` | Let the take speak; another site it may visit (`direct`) |
 
 ### `track.json`
@@ -686,6 +705,13 @@ Filming happens in real time, so a 17-second take takes 17 seconds to film. The 
 
 ## Recent changes
 
+**Unreleased**
+
+- **`scriptcam direct` does more of the work itself.** It tries several steps at once, rehearses the flow before filming, puts the app's data back with `--reset-data`, hides keys, and stops risky clicks. It can also drag, upload files, answer the browser's own dialogs, and work in iframes, new tabs and rich-text editors.
+- **`direct` runs on a Claude Code sign-in** as well as the API (`--engine`), stops at `--max-cost`, and writes a trace of every step. The default is now `claude-opus-5-6` at medium effort.
+- **[A benchmark against plain Claude Code](evals/direct/README.md)**: the same pass rate on eight unseen tasks, at about 40% of the cost.
+- **`drag()` and `settle()`** in takes: a smooth drag, and a wait until the page has stopped loading and changing.
+
 **0.5.0**
 
 - **Film a Playwright test as it is**: `scriptcam record tests/signup.spec.ts` runs a spec with its fixtures, hooks, page objects and `playwright.config` settings. `test.step()` becomes a chapter, and `--grep` picks a test.
@@ -739,6 +765,8 @@ npm test            # unit tests, plus recordings of real pages: boxes, timing, 
 npm run typecheck
 npm run bench
 ```
+
+[evals/direct](evals/direct/README.md) compares `scriptcam direct` with plain Claude Code. It needs macOS and uses your Claude plan.
 
 The source is TypeScript and runs without a build step on Node 22.18 or later. `npm run build` writes `dist/` for the package.
 

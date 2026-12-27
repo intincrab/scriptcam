@@ -33,6 +33,7 @@ Many tests film real pages in real time and check frame timing, so run test file
 - **Keep the outputs stable.** `track.json` and `scene.json` are read by other renderers. Add fields rather than renaming or removing them, and update the types in `src/types.ts` and the README's reference.
 - **Never let private data reach a frame or a file.** Redaction, query-string stripping and typed values never being recorded are deliberate. Changes near them need a test.
 - **`bench/` and `tests/locked/` are locked.** Only a maintainer changes them, with `wish-lock: approved` in the commit message.
+- **Changing `scriptcam direct`?** Run its [benchmark](evals/direct/README.md) on the practice tasks before and after, and say what changed. Don't read the unseen tasks to improve it.
 - **Write the README in plain words.** Say what something does for the person using it, and keep the examples runnable.
 
 ## Reporting a bug
