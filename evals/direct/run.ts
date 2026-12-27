@@ -161,7 +161,7 @@ interface DirectJson {
 async function director(ask: string, url: string, dir: string, commit: string): Promise<Outcome> {
   // The installed copy, so that editing src/ while the benchmark runs changes nothing.
   const cwd = await environment('scriptcam', commit);
-  const args = [path.join(cwd, 'node_modules/scriptcam/dist/cli.js'), 'direct', ask, '--url', url, '-o', path.join(dir, 'out'), '--engine', 'claude-code'];
+  const args = [path.join(cwd, 'node_modules/scriptcam/dist/cli.js'), 'direct', ask, '--url', url, '-o', path.join(dir, 'out'), '--engine', 'claude-code', '--reset-data', new URL('/__reset', url).href];
   args.push('--model', values.model, '--effort', values.effort, '--json');
   const { lines, timedOut } = await runCommand(process.execPath, args, cwd, path.join(dir, 'transcript.log'));
   if (timedOut) return { stopped: 'ran out of time' };
