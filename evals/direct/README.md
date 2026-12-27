@@ -34,6 +34,7 @@ With a much smaller model, `claude-haiku-5-5`, on the second four tasks:
   - With Haiku, Claude Code first scored 9/12, because text recognition skipped small text.
   - Both were fixed for everyone, and all 120 finished runs were scored again from the same videos.
 - **The first four unseen tasks led to changes in `direct`.** The second four were written after that and run once the code was final.
+- **One fix came later.** No task opens a link in a new tab, and that crashed `direct` until a test found it. The results above are from just before that fix.
 - **The apps are small,** a few screens each and written for this. They say little about a large real product.
 - **Passing isn't the same as looking good.** Text height is measured, but taste isn't. `direct` films in a frame with a zooming camera, which makes text a little smaller than Claude Code's full-window videos.
 - **It covers one job.** Claude Code can do far more than film an app.

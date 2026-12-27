@@ -59,8 +59,9 @@ Options:
   -o, --out <dir>   Output folder for record (default: out/<script name>);
                     for ci, the folder that holds one folder per take (default: out)
       --baseline <dir>  ci: an out folder from an earlier run to compare with
-      --storage <file>  codegen: start signed in, from a file scriptcam login saved
-      --viewport <WxH>  codegen: the browser's size in CSS px (default: 1280x800)
+      --storage <file>  codegen, direct: start signed in, from a file scriptcam login saved
+      --viewport <WxH>  codegen, direct: the browser's size in CSS px (default: 1280x800,
+                        direct 1152x720)
       --url <url>   direct: the page to start on
       --take <file> direct: the take to write (default: <out>/direct.take.ts)
       --model <id>  direct: the Claude model (default: claude-opus-5-6)
