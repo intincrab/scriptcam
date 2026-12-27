@@ -292,8 +292,10 @@ export class Stage {
     await all
       .first()
       .waitFor({ state: 'attached', timeout: ACTION_TIMEOUT })
-      .catch(() => {
-        throw new StepError(`nothing matches ${describeTarget(t)}`);
+      .catch(async () => {
+        const text = t.by === 'text' ? undefined : (t.name ?? (t.by === 'css' || t.by === 'testId' ? undefined : t.value));
+        const other = text ? await locate(this.page, { by: 'text', value: text, ...(t.frame ? { frame: t.frame } : {}) }).count() : 0;
+        throw new StepError(`nothing matches ${describeTarget(t)}${other ? `, but the text is on the page: try {"by":"text","value":${JSON.stringify(text)}}` : ''}`);
       });
     const n = await all.count();
     if (n === 1 || t.nth !== undefined) return all;
