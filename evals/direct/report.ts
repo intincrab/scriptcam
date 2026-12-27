@@ -1,5 +1,6 @@
 // Prints the results of one or more labels as Markdown.
-// Usage: node evals/direct/report.ts <label>...
+// Usage: node evals/direct/report.ts [--regraded] <label>...
+// --regraded uses the scores from regrade.ts where there are any.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -22,15 +23,20 @@ function interval(passed: number, n: number): string {
   return `${Math.round(100 * Math.max(0, mid - half))}–${Math.round(100 * Math.min(1, mid + half))}%`;
 }
 
-for (const label of process.argv.slice(2)) {
+const regraded = process.argv.includes('--regraded');
+for (const label of process.argv.slice(2).filter((a) => a !== '--regraded')) {
   const dir = path.join(ROOT, label);
   const runs = readdirSync(dir)
     .map((d) => path.join(dir, d, 'result.json'))
     .filter((f) => existsSync(f))
-    .map((f) => JSON.parse(readFileSync(f, 'utf8')) as RunResult);
+    .map((f) => {
+      const r = JSON.parse(readFileSync(f, 'utf8')) as RunResult;
+      const again = path.join(path.dirname(f), 'regrade.json');
+      return regraded && existsSync(again) ? { ...r, grade: JSON.parse(readFileSync(again, 'utf8')) as RunResult['grade'] } : r;
+    });
   const arms = (['raw', 'scriptcam', 'direct'] as const).filter((a) => runs.some((r) => r.arm === a));
   const tasks = [...new Set(runs.map((r) => r.task))].sort();
-  console.log(`## ${label} (${[...new Set(runs.map((r) => `${r.model}, ${r.effort} effort`))].join('; ')})\n`);
+  console.log(`## ${label}${regraded ? ', scored again' : ''} (${[...new Set(runs.map((r) => `${r.model}, ${r.effort} effort`))].join('; ')})\n`);
   console.log('| | Passed | 95% range | Cost per run | Cost per pass | Time, median | Turns | Text height |\n|---|---|---|---|---|---|---|---|');
   for (const a of arms) {
     const mine = runs.filter((r) => r.arm === a);

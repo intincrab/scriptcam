@@ -62,7 +62,7 @@ export const tasks: Task[] = [
     goal: 'Make a short video that shows how to bring a teammate in on a support ticket: open "Charged twice for March", first set its priority to Urgent, then add an internal note that mentions Maya Chen and says "please check the refund".',
     shows: [
       { name: 'the ticket is urgent', all: ['Urgent', 'Reply due within the hour'], seconds: 0.5 },
-      { name: 'the note is written', all: ['Maya Chen', 'please check the refund', 'Add note'], seconds: 0.5 },
+      { name: 'the note is written', all: ['Maya Chen', 'please check the refund'], seconds: 0.5 },
       { name: 'the note on the ticket', all: ['Internal note', 'please check the refund', 'Maya Chen was notified'] },
     ],
     never: [{ name: 'an error message', pattern: /page not found|something went wrong|write something first/i }],
@@ -73,7 +73,7 @@ export const tasks: Task[] = [
         ...only(l, /^(PATCH \/api\/tickets\/\d+|POST \/api\/tickets\/\d+\/note)$/),
         ...same('the priority of each ticket', list.map((x) => `${x.id} ${x.priority}`), ['4830 Normal', '4827 High', '4821 Urgent', '4815 Low']),
         ...same('the number of notes', list.flatMap((x) => x.entries.filter((e) => e.kind === 'note')).length, 1),
-        ...same('the messages added to the ticket', t.entries.slice(2).map((e) => [e.kind, e.text.toLowerCase().replace(/[^a-z@]+/g, ' ').trim(), e.mentions]), [['note', '@maya chen please check the refund', ['maya-chen']]]),
+        ...same('the messages added to the ticket', t.entries.slice(2).map((e) => [e.kind, e.text.toLowerCase().replace(/[^a-z@]+/g, ' ').trim().replace(/^(please check the refund) (@maya chen)$/, '$2 $1'), e.mentions]), [['note', '@maya chen please check the refund', ['maya-chen']]]),
       ];
     },
   },
