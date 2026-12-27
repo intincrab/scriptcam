@@ -325,7 +325,9 @@ export class Stage {
       case 'hover':
       case 'check':
       case 'uncheck':
-        await loc![s.do]({ timeout });
+        await loc![s.do]({ timeout }).catch(async (err: unknown) => {
+          throw (await loc!.isDisabled().catch(() => false)) ? new StepError(`${describeTarget(s.target!)} is disabled`) : err;
+        });
         break;
       case 'fill': {
         const field = await loc!.evaluate((e) => ({

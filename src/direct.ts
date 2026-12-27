@@ -7,6 +7,7 @@ import type { BetaImageBlockParam, BetaTool } from '@anthropic-ai/sdk/resources/
 import { resetData, Stage } from './direct-stage.ts';
 import { checkSteps, compileTake, looksLikePassword, STEP_KINDS, type FilmStep, type StepFacts } from './direct-take.ts';
 import { apiEngine, claudeCodeEngine, type Block, type DirectorClient, type DirectUsage, type Effort, type Engine, type ToolReply } from './direct-engine.ts';
+import { ffmpegBin, run } from './proc.ts';
 import { record, TakeError, type RecordResult } from './record.ts';
 import type { Size, Track } from './types.ts';
 
@@ -99,7 +100,7 @@ How to work:
 - try runs a list of steps on the live page and returns what changed and where you are now. Send as many steps at once as you can foresee, not one at a time. When a step fails, the ones before it have been done: go on from there, or use fresh to start over.
 - Then call film once with the whole flow, from the start page: only the steps that belong in the video, without dead ends. Everything is taken care of around it: the app's data is put back, the steps are rehearsed, waits for loading are added, text is typed at a readable speed, and every result is held long enough to read.
 - In proof, name the texts on the last screen that show the goal was reached. The flow must end with them in the window: scroll to them if needed.
-- film returns a contact sheet of the finished video. If it shows the goal, call done: the first good film is the one to keep. Film again only when something is wrong that a viewer would notice, such as a wrong value, a missing step or a result that can't be read, not to add notes or polish.
+- film returns a contact sheet of the finished video, and its last frame. If it shows the goal, call done: the first good film is the one to keep. Film again only when something is wrong that a viewer would notice, such as a wrong value, a missing step or a result that can't be read, not to add notes or polish.
 
 Rules:
 - Point at elements by role and accessible name ({"by":"role","value":"button","name":"Save"}), then label or placeholder; css only when nothing else works. A name is what the page text shows in quotes; in "- article: Fix login" the words are text, so use {"by":"text","value":"Fix login"}.
@@ -198,13 +199,24 @@ function textList(v: unknown, what: string, max: number): string[] {
 }
 
 /** Scales an image down to fit the model's limit and returns it as a JPEG block. */
-async function imageBlock(file: string): Promise<BetaImageBlockParam> {
+async function imageBlock(file: string, side = IMAGE_SIDE): Promise<BetaImageBlockParam> {
   const img = await loadImage(await readFile(file));
-  const scale = Math.min(1, IMAGE_SIDE / Math.max(img.width, img.height));
+  const scale = Math.min(1, side / Math.max(img.width, img.height));
   const canvas = createCanvas(Math.round(img.width * scale), Math.round(img.height * scale));
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
   const jpeg = await canvas.encode('jpeg', 80);
   return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } };
+}
+
+/** The last frame of a video: the sheet shows each step as it happens, not where it all ends. */
+async function lastFrame(video: string, seconds: number, outDir: string): Promise<BetaImageBlockParam> {
+  const png = path.join(outDir, `.last-${process.pid}.png`);
+  try {
+    await run(await ffmpegBin(), ['-y', '-v', 'error', '-ss', String(Math.max(0, seconds - 0.3)), '-i', video, '-frames:v', '1', png]);
+    return await imageBlock(png, 960);
+  } finally {
+    await rm(png, { force: true });
+  }
 }
 
 /**
@@ -431,10 +443,11 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
           report ? `Steps in the video:\n${report.steps.map((s) => `${s.n}. ${s.label}${s.mark ? `  [${s.mark}]` : ''}`).join('\n')}` : '',
           report?.issues.length ? `Problems found:\n${report.issues.map((i) => `- ${i.message}`).join('\n')}` : 'No problems found.',
           ...notes,
-          last ? 'That was the last film you can make. Call done with a summary.' : 'The contact sheet shows every step. If it shows the goal clearly, call done; otherwise film again with fixed steps.',
+          last ? 'That was the last film you can make. Call done with a summary.' : `The contact sheet shows every step as it happens${rec.video ? ', and the last picture is how the video ends' : ''}.${steps.some((s) => s.do === 'drag') ? ' A drag is listed as a click.' : ''} If they show the goal, call done; otherwise film again with fixed steps.`,
         ].filter(Boolean);
         const content: Block[] = [{ type: 'text', text: stage.mask(lines.join('\n\n')) }];
         if (report) content.push(await imageBlock(path.join(outDir, report.sheet)));
+        if (rec.video) content.push(await lastFrame(rec.video, seconds, outDir));
         return { content, isError: false };
       } catch (err) {
         const message = stage.mask(err instanceof Error ? err.message : String(err));
