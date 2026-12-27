@@ -70,7 +70,7 @@ export interface DirectorClient {
 }
 
 /** Models that take the server-side refusal fallback. */
-const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-6', 'claude-sonnet-5-5']);
 
 /** Talks to the Claude API itself, one request per turn. */
 export function apiEngine(client: DirectorClient): Engine {
