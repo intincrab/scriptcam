@@ -17,15 +17,15 @@ let installed = false;
 /**
  * Lets Node import a Playwright project's specs as Playwright Test would:
  * `@playwright/test` is scriptcam's stand-in, relative imports may leave out the
- * extension, and TypeScript that only strips can't run (enums, parameter properties)
- * is transformed.
+ * extension, TypeScript that only strips can't run (enums, parameter properties) is
+ * transformed, and files with `import` or `export` are ES modules whatever package.json says.
  */
 export function installSpecHooks(): void {
   if (installed) return;
   installed = true;
   const { registerHooks, stripTypeScriptTypes } = module as unknown as {
     registerHooks?: (hooks: Record<string, Fn>) => void;
-    stripTypeScriptTypes?: (code: string, opts: { mode: 'transform'; sourceMap?: boolean }) => string;
+    stripTypeScriptTypes?: (code: string, opts: { mode: 'strip' | 'transform' }) => string;
   };
   if (!registerHooks) return; // Node before 22.15; engines asks for 22.18
   // Playwright projects are seldom "type": "module", and Node warns about each spec it
@@ -52,19 +52,39 @@ export function installSpecHooks(): void {
         throw err;
       }
     },
-    load(url: string, context: unknown, next: Fn) {
+    load(url: string, context: { format?: string | null }, next: Fn) {
+      if (!isProjectModule(url, context.format)) return next(url, context);
+      const file = fileURLToPath(url);
+      if (!stripTypeScriptTypes || !/\.(?:tsx?|mts)$/.test(file)) return next(url, { ...context, format: 'module' });
+      const code = readFileSync(file, 'utf8');
+      let source: string;
       try {
-        return next(url, context);
+        source = stripTypeScriptTypes(code, { mode: 'strip' }); // keeps line numbers
       } catch (err) {
-        if ((err as { code?: string }).code !== 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX' || !stripTypeScriptTypes) throw err;
-        const source = stripTypeScriptTypes(readFileSync(fileURLToPath(url), 'utf8'), { mode: 'transform' });
-        return { format: 'module', source, shortCircuit: true };
+        if ((err as { code?: string }).code !== 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX') throw err;
+        source = stripTypeScriptTypes(code, { mode: 'transform' });
       }
+      return { format: 'module', source, shortCircuit: true };
     },
   });
 }
 
 type Fn = (...args: any[]) => any;
+
+/** A line that starts an import or export statement, which only an ES module can hold. */
+const MODULE_SYNTAX = /^(?:import\s*(?:["'{*]|[\w$]+\s*(?:,|from\b)|type\b)|export\s*(?:[{*]|(?:default|const|let|var|function|class|async|enum|interface|type|abstract)\b))/m;
+
+/**
+ * Whether a file of the project's, rather than a package's, is an ES module. Node goes by
+ * package.json first, so in a `"type": "commonjs"` project, which is what `npm init` makes,
+ * it would read a take as CommonJS and fail on its first import.
+ */
+function isProjectModule(url: string, format: string | null | undefined): boolean {
+  if (!url.startsWith('file:') || url.includes('/node_modules/')) return false;
+  const file = fileURLToPath(url);
+  if (!/\.(?:tsx?|mts|js)$/.test(file)) return false; // .cts and .cjs say what they are
+  return !!format?.startsWith('module') || file.endsWith('.mts') || MODULE_SYNTAX.test(readFileSync(file, 'utf8'));
+}
 
 const seen = new Map<string, { mod: { default?: unknown }; tests: SpecTest[] }>();
 

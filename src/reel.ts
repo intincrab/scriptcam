@@ -8,6 +8,7 @@ import { limiter } from './limit.ts';
 import { resolveLook, windowRect, type LookOptions } from './look.ts';
 import { FFMPEG_HINT, findFfmpeg } from './proc.ts';
 import { loadTake, record } from './record.ts';
+import { installSpecHooks } from './spec.ts';
 import { renderClips, sceneJson, toGif, writeTexts } from './render.ts';
 import { writeWalkthrough } from './walkthrough.ts';
 import { addSoundtrack, type Chapter, type Cue } from './soundtrack.ts';
@@ -134,6 +135,7 @@ const isFade = (i: ReelItem): i is ReelFade => typeof i === 'object' && 'fade' i
 const asTake = (i: string | ReelTake): ReelTake => (typeof i === 'string' ? { take: i } : i);
 
 export async function loadReel(script: string): Promise<ReelConfig> {
+  installSpecHooks();
   const mod: { default?: unknown } = await import(pathToFileURL(path.resolve(script)).href);
   const reel = (mod.default as Partial<Reel> | undefined)?.reel;
   if (!reel || !Array.isArray(reel.clips)) throw new Error(`${script} must \`export default defineReel({ clips: [...] })\``);

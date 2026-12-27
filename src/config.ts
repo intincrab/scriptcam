@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { installSpecHooks } from './spec.ts';
 import type { TakeConfig } from './types.ts';
 
 /**
@@ -52,6 +53,7 @@ export function moduleUrl(file: string): string {
 
 /** Loads a config file. Paths in it (storageState, serve, an image background) are made absolute from its folder. */
 export async function loadConfig(file: string): Promise<ScriptcamConfig> {
+  installSpecHooks();
   const mod: { default?: unknown } = await import(moduleUrl(file));
   const cfg = mod.default;
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) {
