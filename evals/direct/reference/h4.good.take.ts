@@ -1,6 +1,6 @@
 import { defineTake } from '../../../src/index.ts';
 
-export default defineTake({ url: process.env.EVAL_URL! }, async ({ page, pause }) => {
+export default defineTake({ url: process.env.EVAL_URL!, look: { speedUpIdle: false } }, async ({ page, pause }) => {
   await pause(1000);
   await page.getByRole('link', { name: 'New checkout', exact: true }).click();
   await page.getByRole('button', { name: /Environment/ }).click();

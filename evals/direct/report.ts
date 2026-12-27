@@ -1,8 +1,11 @@
 // Prints the results of one or more labels as Markdown.
 // Usage: node evals/direct/report.ts <label>...
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import type { Arm, RunResult } from './run.ts';
+
+const ROOT = path.join(homedir(), '.cache', 'demo-video-runs');
 
 const NAMES: Record<Arm, string> = { raw: 'Claude Code', scriptcam: 'Claude Code + scriptcam', direct: 'scriptcam direct' };
 const mean = (n: number[]) => (n.length ? n.reduce((a, b) => a + b, 0) / n.length : NaN);
@@ -20,7 +23,7 @@ function interval(passed: number, n: number): string {
 }
 
 for (const label of process.argv.slice(2)) {
-  const dir = path.join(import.meta.dirname, 'runs', label);
+  const dir = path.join(ROOT, label);
   const runs = readdirSync(dir)
     .map((d) => path.join(dir, d, 'result.json'))
     .filter((f) => existsSync(f))

@@ -14,6 +14,7 @@ import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createWriteStream, existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 import { serveApp } from './app.ts';
@@ -22,6 +23,8 @@ import { brief, type Task } from './task.ts';
 
 const exec = promisify(execFile);
 const here = import.meta.dirname;
+/** Outside the repo, so an agent looking around its folder can't come across the tasks and the scorer. */
+const ROOT = path.join(homedir(), '.cache', 'demo-video-runs');
 const repo = path.resolve(here, '../..');
 const TIMEOUT_MS = 20 * 60_000;
 const MAX_USD = 4;
@@ -60,13 +63,13 @@ const { values } = parseArgs({
 
 /** A folder with what a person would have installed, made once and copied for each run. */
 async function environment(arm: 'raw' | 'scriptcam', commit: string): Promise<string> {
-  const cache = path.join(here, '.cache');
+  const cache = path.join(ROOT, 'env');
   const name = arm === 'raw' ? 'env-raw' : `env-scriptcam-${commit}`;
   const pointer = path.join(cache, `${name}.path`);
   if (existsSync(pointer)) return readFile(pointer, 'utf8');
   await mkdir(cache, { recursive: true });
   const dir = await mkdtemp(path.join(cache, `${name}-`));
-  await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo-video', private: true, type: 'module' }));
+  await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo-video', version: '1.0.0', private: true }));
   const { version } = JSON.parse(await readFile(path.join(repo, 'node_modules/playwright/package.json'), 'utf8')) as { version: string };
   const install = (...what: string[]) => exec('npm', ['install', '--no-audit', '--no-fund', '--prefer-offline', ...what], { cwd: dir });
   if (arm === 'raw') await install(`playwright@${version}`);
@@ -176,7 +179,7 @@ for (let trial = 1; trial <= Number(values.trials); trial++) {
   for (const task of tasks) for (const arm of arms) if (!wanted || wanted.includes(task.id)) queue.push({ arm, task, trial });
 }
 
-const label = path.join(here, 'runs', values.label);
+const label = path.join(ROOT, values.label);
 await mkdir(label, { recursive: true });
 
 async function one({ arm, task, trial }: (typeof queue)[number]): Promise<void> {
