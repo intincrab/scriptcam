@@ -16,7 +16,7 @@ export interface AppRequest {
 export interface AppResponse {
   status?: number;
   html?: string;
-  json?: Json;
+  json?: Json | object;
   /** Answer after this many ms, like a real server. */
   delay?: number;
   redirect?: string;

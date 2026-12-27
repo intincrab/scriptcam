@@ -65,6 +65,7 @@ Options:
       --take <file> direct: the take to write (default: <out>/direct.take.ts)
       --model <id>  direct: the Claude model (default: claude-opus-5-5)
       --effort <e>  direct: low, medium, high, xhigh or max (default: high)
+      --engine <e>  direct: api (the Claude API) or claude-code (your Claude Code sign-in)
       --max-rounds <n>  direct: times it may film the take (default: 3)
       --max-steps <n>   direct: actions while exploring (default: 80)
       --narrate     direct: let the take speak, in the computer's voice
@@ -147,6 +148,7 @@ async function main(argv: string[]): Promise<number> {
       take: { type: 'string' },
       model: { type: 'string' },
       effort: { type: 'string' },
+      engine: { type: 'string' },
       'max-rounds': { type: 'string' },
       'max-steps': { type: 'string' },
       narrate: { type: 'boolean' },
@@ -266,9 +268,14 @@ async function main(argv: string[]): Promise<number> {
       console.error('--max-rounds and --max-steps must be whole numbers from 1');
       return 1;
     }
-    const { direct, loadClaudeSdk } = await import('./direct.ts');
+    const { direct, loadClaudeSdk, pickEngine } = await import('./direct.ts');
+    const engine = values.engine ?? pickEngine();
+    if (engine !== 'api' && engine !== 'claude-code') {
+      console.error(`--engine must be api or claude-code, got ${engine}`);
+      return 1;
+    }
     try {
-      await loadClaudeSdk();
+      if (engine === 'api') await loadClaudeSdk();
     } catch (err) {
       console.error(err instanceof Error ? err.message : String(err));
       return 1;
@@ -277,6 +284,7 @@ async function main(argv: string[]): Promise<number> {
       const result = await direct({
         goal: target,
         url: values.url,
+        engine,
         outDir: values.out ?? 'out/direct',
         ...(values.take ? { takeFile: values.take } : {}),
         ...(values.storage ? { storageState: values.storage } : {}),

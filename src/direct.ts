@@ -1,32 +1,16 @@
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import type {
-  BetaContentBlockParam,
-  BetaImageBlockParam,
-  BetaMessage,
-  BetaMessageParam,
-  BetaMessageStreamParams,
-  BetaTextBlockParam,
-  BetaTool,
-  BetaToolResultBlockParam,
-  BetaToolUseBlock,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import type { BetaImageBlockParam, BetaTool } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { checkAction, checkSteps, compileTake, describeTarget, locate, type Action, type FilmStep } from './direct-take.ts';
+import { apiEngine, claudeCodeEngine, type Block, type DirectorClient, type DirectUsage, type Effort, type Engine, type ToolReply } from './direct-engine.ts';
 import { record, TakeError, type RecordResult } from './record.ts';
 import type { Size, Track } from './types.ts';
 
-/**
- * What `direct` needs from the Claude API: one streamed request at a time. The SDK's
- * `client.beta.messages` fits; tests pass a scripted stand-in.
- */
-export interface DirectorClient {
-  stream(params: BetaMessageStreamParams): { finalMessage(): Promise<BetaMessage> };
-}
-
-export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type { DirectorClient, DirectUsage, Effort } from './direct-engine.ts';
 
 export interface DirectOptions {
   /** What the video should show, such as "Invite a teammate and give them the Editor role". */
@@ -57,18 +41,14 @@ export interface DirectOptions {
   headed?: boolean;
   /** Progress lines. Default: none. */
   log?: (line: string) => void;
-  /** The Claude API client. Default: the SDK, signed in from the environment. */
+  /**
+   * Who calls Claude: `api` is the Claude API, billed per token; `claude-code` is the Claude
+   * Code installed here, signed in as it is. Default: `api` when ANTHROPIC_API_KEY is set, else
+   * `claude-code` when it is installed, else `api`.
+   */
+  engine?: 'api' | 'claude-code';
+  /** The Claude API client, for the `api` engine. Default: the SDK, signed in from the environment. */
   client?: DirectorClient;
-}
-
-export interface DirectUsage {
-  requests: number;
-  inputTokens: number;
-  cacheWriteTokens: number;
-  cacheReadTokens: number;
-  outputTokens: number;
-  /** About what the requests cost in US dollars, at list prices; absent for a model scriptcam has no price for. */
-  costUsd?: number;
 }
 
 export interface DirectResult {
@@ -87,10 +67,10 @@ export interface DirectResult {
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
-/** Models that take the server-side refusal fallback. */
-const FALLBACK_MODELS = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 /** List prices per million tokens: input, output, cache read. A 5-minute cache write is 1.25× input. */
 const PRICES: Record<string, [number, number, number]> = {
+  'claude-opus-5-6': [4, 20, 0.2],
+  'claude-sonnet-5-6': [2, 10, 0.1],
   'claude-opus-5-5': [4, 20, 0.2],
   'claude-sonnet-5-5': [2, 10, 0.1],
   'claude-haiku-5-5': [0.1, 0.5, 0.01],
@@ -342,15 +322,6 @@ function importableFrom(takeFile: string): boolean {
   }
 }
 
-function addUsage(total: DirectUsage, msg: BetaMessage): void {
-  const u = msg.usage;
-  total.requests++;
-  total.inputTokens += u.input_tokens;
-  total.cacheWriteTokens += u.cache_creation_input_tokens ?? 0;
-  total.cacheReadTokens += u.cache_read_input_tokens ?? 0;
-  total.outputTokens += u.output_tokens;
-}
-
 function priceOf(model: string, u: DirectUsage): number | undefined {
   const p = PRICES[model];
   if (!p) return undefined;
@@ -370,6 +341,16 @@ export async function loadClaudeSdk(): Promise<typeof import('@anthropic-ai/sdk'
     if (code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND') throw new Error(CLAUDE_SDK_HINT, { cause: err });
     throw err;
   }
+}
+
+/** Whether a command is on the PATH. */
+function installed(command: string): boolean {
+  const names = process.platform === 'win32' ? [`${command}.exe`, `${command}.cmd`] : [command];
+  return (process.env.PATH ?? '').split(path.delimiter).some((dir) => dir && names.some((n) => existsSync(path.join(dir, n))));
+}
+
+export function pickEngine(): 'api' | 'claude-code' {
+  return !process.env.ANTHROPIC_API_KEY && installed('claude') ? 'claude-code' : 'api';
 }
 
 async function defaultClient(): Promise<DirectorClient> {
@@ -397,7 +378,7 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
   const maxSteps = opts.maxSteps ?? 80;
   const narrate = opts.narrate ?? false;
   const log = opts.log ?? (() => {});
-  const client = opts.client ?? (await defaultClient());
+  const engine: Engine = opts.client || (opts.engine ?? pickEngine()) === 'api' ? apiEngine(opts.client ?? (await defaultClient())) : claudeCodeEngine();
   const storageState = opts.storageState ? path.resolve(opts.storageState) : undefined;
 
   await mkdir(outDir, { recursive: true });
@@ -437,17 +418,16 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
 
   const explorer = await Explorer.open({ url: start.href, viewport, ...(storageState ? { storageState } : {}), allowOrigins: opts.allowOrigins ?? [], headed: opts.headed ?? false });
   try {
-    const first: BetaContentBlockParam[] = [
+    const first: Block[] = [
       {
         type: 'text',
         text: `Goal for the video: ${goal}\n\nStart page: ${start.href}\nViewport: ${viewport.width}×${viewport.height}\nYou can film up to ${maxRounds} times and take up to ${maxSteps} looks and actions while exploring.${narrate ? ' Narration is on: say steps speak over the video.' : ' Narration is off.'}\n\nThe browser is on the start page:\n${await explorer.describe()}`,
       },
       await explorer.screenshot(),
     ];
-    const messages: BetaMessageParam[] = [{ role: 'user', content: first }];
     let nudges = 0;
 
-    const film = async (steps: FilmStep[]): Promise<(BetaTextBlockParam | BetaImageBlockParam)[]> => {
+    const film = async (steps: FilmStep[]): Promise<Block[]> => {
       result.rounds++;
       log(`Filming round ${result.rounds}…`);
       lastFilmOk = false;
@@ -464,12 +444,12 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
             ? 'That was the last film you can make. Call done with a summary.'
             : 'The contact sheet below shows every step. Review it: if it shows the goal clearly, call done; otherwise film again with fixed steps.',
         ].filter(Boolean);
-        const blocks: (BetaTextBlockParam | BetaImageBlockParam)[] = [{ type: 'text', text: lines.join('\n\n') }];
+        const blocks: Block[] = [{ type: 'text', text: lines.join('\n\n') }];
         if (report) blocks.push(await imageBlock(path.join(outDir, report.sheet)));
         return blocks;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        const blocks: (BetaTextBlockParam | BetaImageBlockParam)[] = [
+        const blocks: Block[] = [
           {
             type: 'text',
             text: `Filmed round ${result.rounds} of ${maxRounds}: it failed. ${message}${result.rounds >= maxRounds ? '\nThat was the last film you can make. Call done with a summary.' : '\nFix the steps (the screenshot shows the moment it broke) and film again.'}`,
@@ -480,16 +460,11 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
       }
     };
 
-    const runTool = async (call: BetaToolUseBlock): Promise<BetaToolResultBlockParam> => {
-      const reply = (content: string | (BetaTextBlockParam | BetaImageBlockParam)[], isError = false): BetaToolResultBlockParam => ({
-        type: 'tool_result',
-        tool_use_id: call.id,
-        content,
-        ...(isError ? { is_error: true } : {}),
-      });
-      const input = call.input as Record<string, unknown>;
+    const runTool = async (name: string, raw: unknown): Promise<ToolReply> => {
+      const reply = (content: string | Block[], isError = false): ToolReply => ({ content: typeof content === 'string' ? [{ type: 'text', text: content }] : content, isError });
+      const input = raw as Record<string, unknown>;
       try {
-        switch (call.name) {
+        switch (name) {
           case 'look': {
             if (++stepsUsed > maxSteps) throw new ToolError(`you've used all ${maxSteps} looks and actions; film the take now, or call done`);
             const text = await explorer.describe();
@@ -514,10 +489,10 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
             return reply('Thanks. The session is over.');
           }
           default:
-            throw new ToolError(`there is no tool called ${call.name}`);
+            throw new ToolError(`there is no tool called ${name}`);
         }
       } catch (err) {
-        const blocks = (err as { blocks?: (BetaTextBlockParam | BetaImageBlockParam)[] }).blocks;
+        const blocks = (err as { blocks?: Block[] }).blocks;
         if (blocks) return reply(blocks, true);
         // Playwright's messages carry a call log; its first line says what went wrong.
         const message = err instanceof Error ? err.message.split('\n')[0]! : String(err);
@@ -525,41 +500,22 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
       }
     };
 
-    const toolList = tools(narrate);
-    const maxTurns = maxSteps + maxRounds * 3 + 10;
-    for (let turn = 0; turn < maxTurns && !result.approved; turn++) {
-      const params: BetaMessageStreamParams = {
-        model,
-        max_tokens: 32_000,
-        system: SYSTEM,
-        tools: toolList,
-        messages,
-        thinking: { type: 'adaptive' },
-        output_config: { effort: opts.effort ?? 'high' },
-        // Caches the conversation so far: each turn re-sends it.
-        cache_control: { type: 'ephemeral' },
-        ...(FALLBACK_MODELS.has(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-      };
-      const msg = await client.stream(params).finalMessage();
-      addUsage(usage, msg);
-      if (msg.stop_reason === 'refusal') {
-        throw new Error(`Claude declined to go on${msg.stop_details?.explanation ? `: ${msg.stop_details.explanation}` : ''}`);
-      }
-      if (msg.stop_reason === 'max_tokens') throw new Error('the reply ran past its length limit; try a narrower goal');
-      messages.push({ role: 'assistant', content: msg.content });
-      for (const block of msg.content) if (block.type === 'text' && block.text.trim()) log(`Claude: ${block.text.trim()}`);
-      const calls = msg.content.filter((b): b is BetaToolUseBlock => b.type === 'tool_use');
-      if (calls.length === 0) {
-        if (msg.stop_reason === 'pause_turn') continue;
-        if (nudges++ >= 2) break;
-        messages.push({ role: 'user', content: lastGood ? 'If the last film is good, call done. Otherwise film again.' : 'Use the tools: explore with act and look, then film the take.' });
-        continue;
-      }
-      const results: BetaToolResultBlockParam[] = [];
-      // One at a time: they act on the same page.
-      for (const call of calls) results.push(await runTool(call));
-      messages.push({ role: 'user', content: results });
-    }
+    await engine({
+      model,
+      effort: opts.effort ?? 'high',
+      system: SYSTEM,
+      tools: tools(narrate),
+      first,
+      maxTurns: maxSteps + maxRounds * 3 + 10,
+      usage,
+      log,
+      runTool,
+      finished: () => result.approved,
+      nudge: () => {
+        if (nudges++ >= 2) return undefined;
+        return lastGood ? 'If the last film is good, call done. Otherwise film again.' : 'Use the tools: explore with act and look, then film the take.';
+      },
+    });
   } finally {
     await explorer.close();
   }
@@ -570,7 +526,6 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     lastGood.rec = await shoot(lastGood.steps);
   }
   if (lastGood?.rec.video) result.video = lastGood.rec.video;
-  const cost = priceOf(model, usage);
-  if (cost !== undefined) usage.costUsd = cost;
+  usage.costUsd ??= priceOf(model, usage);
   return result;
 }
